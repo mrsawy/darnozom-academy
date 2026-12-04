@@ -58,23 +58,20 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/$WEB/privkey.pem;
     include             /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam         /etc/letsencrypt/ssl-dhparams.pem;
-    # One hostname serves both apps. The Next.js client owns the locale pages (localePrefix is
-    # 'always'), its own /api routes, build assets and the public/ files; every other path is the
-    # NestJS server (REST, OAuth callback, payment webhooks, Socket.io).
-    location ~ ^/(ar|en|api|_next|images|fonts)(/|\$) {
-$(proxy_block $CLIENT_PORT)
+    # One hostname serves both apps. Only the NestJS routes the public needs are proxied to the
+    # server: Socket.io, auth (login proxy, Google OAuth + callback), the AI chat proxy and the
+    # Paymob webhook. Every other server route (wallets, transactions, ...) stays unreachable from
+    # outside; anything else is the Next.js client.
+    location ~ ^/(socket\.io|auth|ai)(/|\$) {
+$(proxy_block $SERVER_PORT)
     }
 
-    location ~ ^/[^/]+\.(png|svg|ico|jpg|jpeg|webp|webmanifest|txt|xml|json)\$ {
-$(proxy_block $CLIENT_PORT)
-    }
-
-    location = / {
-$(proxy_block $CLIENT_PORT)
+    location ^~ /payment/webhook/ {
+$(proxy_block $SERVER_PORT)
     }
 
     location / {
-$(proxy_block $SERVER_PORT)
+$(proxy_block $CLIENT_PORT)
     }
 }
 

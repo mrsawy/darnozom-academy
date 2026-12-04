@@ -95,7 +95,7 @@ export class PayrollScheduleService {
     if (items.length === 0) return [];
 
     const users = await this.userModel
-      .find({ _id: { $in: [...new Set(items.map((i) => i.teacherId))].map(oid) } })
+      .find({ _id: { $in: [...new Set(items.map((i) => i.teacherId))].map(oid) }, organizationId: oid(organizationId) })
       .select('firstName lastName')
       .lean<{ _id: Types.ObjectId; firstName?: string; lastName?: string }[]>()
       .exec();
