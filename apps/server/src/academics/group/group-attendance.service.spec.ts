@@ -30,8 +30,21 @@ function setup(group: unknown = { _id: GROUP, name: 'G', teacherId: id(1), stude
     ),
   };
   const userModel = { find: jest.fn().mockReturnValue(mockQuery([{ _id: A, firstName: 'Amal', lastName: 'K' }])) };
-  const service = new GroupAttendanceService(groupModel as never, sessionModel as never, userModel as never);
-  return { service, groupModel, sessionModel, userModel };
+  const presenceModel = {
+    find: jest.fn().mockReturnValue(
+      mockQuery([
+        {
+          sessionId: id(11),
+          userId: A,
+          firstJoinedAt: new Date('2026-01-01T10:03:00Z'),
+          lastSeenAt: new Date('2026-01-01T10:40:00Z'),
+          segments: [{ joinedAt: new Date('2026-01-01T10:03:00Z'), leftAt: new Date('2026-01-01T10:33:00Z') }],
+        },
+      ])
+    ),
+  };
+  const service = new GroupAttendanceService(groupModel as never, sessionModel as never, userModel as never, presenceModel as never);
+  return { service, groupModel, sessionModel, userModel, presenceModel };
 }
 
 describe('GroupAttendanceService.matrix', () => {
@@ -42,6 +55,14 @@ describe('GroupAttendanceService.matrix', () => {
     expect(result.students.map((s) => s.studentId)).toEqual([String(A)]);
     expect(result.students[0]).toMatchObject({ name: 'Amal K', attendedRate: 1 });
     expect(result.teacherAttendedRate).toBe(1);
+  });
+
+  it('adds join time, minutes and source per student cell, scoped to the group and organization', async () => {
+    const { service, presenceModel } = setup();
+    const result = await service.matrix(actorOf(Roles.ADMIN), String(GROUP));
+    expect(presenceModel.find.mock.calls[0][0]).toMatchObject({ groupId: GROUP, organizationId: new Types.ObjectId(ORG) });
+    expect(result.students[0].details[String(id(11))]).toMatchObject({ minutes: 30, joinedAt: new Date('2026-01-01T10:03:00Z') });
+    expect(result.students[0].totalMinutes).toBe(30);
   });
 
   it("limits a teacher to their own groups", async () => {

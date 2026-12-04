@@ -314,7 +314,8 @@ export function useCourseEnrollment({ course, user }: UseCourseEnrollmentOptions
           router.push(ROUTE_STUDENT_COURSES);
         }
       } else {
-        globalThis.open((response as PaymentResponse).paymentUrl, '_blank');
+        // Same-tab redirect: window.open after an async call is blocked by popup blockers
+        globalThis.location.assign((response as PaymentResponse).paymentUrl);
       }
     },
     onError: handleEnrollmentError,
@@ -359,7 +360,8 @@ export function useCourseEnrollment({ course, user }: UseCourseEnrollmentOptions
           router.push(ROUTE_STUDENT_COURSES);
         }
       } else {
-        globalThis.open((response as PaymentResponse).paymentUrl, '_blank');
+        // Same-tab redirect: window.open after an async call is blocked by popup blockers
+        globalThis.location.assign((response as PaymentResponse).paymentUrl);
       }
     },
     onError: () => {

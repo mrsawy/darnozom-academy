@@ -3,8 +3,8 @@
   "compilerOptions": {
     "paths": {
       "src/*": ["src/*"],
-      "@darnozom/shared-types": ["../../lib/shared-types/src/index.ts"],
-      "@darnozom/shared-types/dto": ["../../lib/shared-types/src/lib/dto/index.ts"]
+      "@darnozom/shared-types": ["../../lib/shared-types/src/index"],
+      "@darnozom/shared-types/dto": ["../../lib/shared-types/src/lib/dto/index"]
     }
   },
   "exclude": ["node_modules", "test", "dist", "**/*spec.ts"]

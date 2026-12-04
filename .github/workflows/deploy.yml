@@ -1,92 +1,125 @@
 name: Build & Deploy
 
+# Builds the server + client images, pushes them to GitHub Container Registry,
+# then SSHes into the academy server and restarts the stack.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   SSH_HOST      server IP / hostname
+#   SSH_USER      SSH login user on the server
+#   SSH_PASSWORD  SSH password for that user
+#   ENV_AGE_KEY   age private key that decrypts secrets/env.production.age
+#
+# App secrets live encrypted in secrets/env.production.age (commit-safe). Edit
+# .env.production locally, run scripts/env-encrypt.sh, commit and push: the deploy
+# decrypts it on the runner and writes ~/darnozom-academy/.env.production (mode 600)
+# on the server.
+
 on:
   push:
     branches: [production]
   workflow_dispatch:
 
 concurrency:
-  group: deploy-production
+  group: deploy-academy
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  packages: write
+
 env:
-  DOCKERHUB_USER: mrsawy
+  DEPLOY_DIR: darnozom-academy
+  # Public (non-secret) values inlined into the Next.js bundle at build time.
+  # No separate API host: the client reaches the server's Socket.io via /socket.io/ on the same origin.
+  NEXT_PUBLIC_API_URL: https://academy.darnozom.com
+  NEXT_PUBLIC_S3_BUCKET_NAME: safeerlms
+  NEXT_PUBLIC_S3_REGION: eu-central-1
+  NEXT_PUBLIC_CLOUDFRONT_DOMAIN: d1yhufq36f8jas.cloudfront.net
 
 jobs:
-  # ── Build images in parallel ────────────────────────────────────────
-
-  build-server:
+  build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        app: [server, client]
     steps:
       - uses: actions/checkout@v4
+
+      # GHCR image names must be lowercase.
+      - name: Compute image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-${{ matrix.app }}" >> "$GITHUB_ENV"
+
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
-          username: ${{ env.DOCKERHUB_USER }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: apps/server/DockerFile
-          push: true
-          tags: |
-            ${{ env.DOCKERHUB_USER }}/lms-server:latest
-            ${{ env.DOCKERHUB_USER }}/lms-server:${{ github.sha }}
-          cache-from: type=gha,scope=server
-          # mode=min: only cache the final image (avoids multi-GB intermediate exports).
-          cache-to: type=gha,mode=min,scope=server
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-  build-client:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          username: ${{ env.DOCKERHUB_USER }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: docker/build-push-action@v6
         with:
           context: .
-          file: apps/client/DockerFile
+          file: apps/${{ matrix.app }}/Dockerfile
           push: true
           tags: |
-            ${{ env.DOCKERHUB_USER }}/lms-client:latest
-            ${{ env.DOCKERHUB_USER }}/lms-client:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          # Build args the server Dockerfile does not declare are ignored.
           build-args: |
-            NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
-            NEXT_PUBLIC_S3_BUCKET_NAME=${{ secrets.NEXT_PUBLIC_S3_BUCKET_NAME }}
-            NEXT_PUBLIC_S3_REGION=${{ secrets.NEXT_PUBLIC_S3_REGION }}
-            NEXT_PUBLIC_CLOUDFRONT_DOMAIN=${{ secrets.NEXT_PUBLIC_CLOUDFRONT_DOMAIN }}
-          cache-from: type=gha,scope=client
-          # mode=min: only cache the final image (avoids multi-GB intermediate exports).
-          cache-to: type=gha,mode=min,scope=client
-
-  # ── Deploy to EC2 ──────────────────────────────────────────────────
+            NEXT_PUBLIC_API_URL=${{ env.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_S3_BUCKET_NAME=${{ env.NEXT_PUBLIC_S3_BUCKET_NAME }}
+            NEXT_PUBLIC_S3_REGION=${{ env.NEXT_PUBLIC_S3_REGION }}
+            NEXT_PUBLIC_CLOUDFRONT_DOMAIN=${{ env.NEXT_PUBLIC_CLOUDFRONT_DOMAIN }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+          # mode=min: cache only the final image (avoids multi-GB intermediate exports).
+          cache-to: type=gha,mode=min,scope=${{ matrix.app }}
 
   deploy:
-    needs: [build-server, build-client]
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Copy compose + Caddyfile to EC2
+      - name: Compute image prefix
+        run: echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Decrypt production env
+        env:
+          AGE_KEY: ${{ secrets.ENV_AGE_KEY }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq age >/dev/null
+          scripts/env-decrypt.sh
+
+      - name: Copy compose, nginx script + env to server
         uses: appleboy/scp-action@v0.1.7
         with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ec2-user
-          key: ${{ secrets.EC2_SSH_KEY }}
-          source: "docker-compose.prod.yml,Caddyfile"
-          target: ~/lms
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          source: "docker-compose.prod.yml,deploy/setup-nginx.sh,.env.production"
+          target: ${{ env.DEPLOY_DIR }}
 
       - name: Pull new images & restart
         uses: appleboy/ssh-action@v1.2.0
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_TAG: ${{ github.sha }}
         with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ec2-user
-          key: ${{ secrets.EC2_SSH_KEY }}
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          envs: GHCR_USER,GHCR_TOKEN,IMAGE_PREFIX,IMAGE_TAG
+          script_stop: true
           script: |
-            cd ~/lms
+            cd ~/${{ env.DEPLOY_DIR }}
+            chmod 600 .env.production
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            export IMAGE_PREFIX IMAGE_TAG
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            docker logout ghcr.io
             docker image prune -f
+            bash deploy/setup-nginx.sh
+            docker compose -f docker-compose.prod.yml ps

@@ -4954,7 +4954,9 @@
     "enrolledInCourse": "تم التسجيل في الدورة بنجاح!",
     "enrolledChildInCourse": "تم تسجيل طفلك في الدورة بنجاح!",
     "enrollmentFailed": "فشل التسجيل. يرجى المحاولة مرة أخرى.",
-    "alreadyEnrolledInCourse": "أنت مسجل بالفعل في هذه الدورة."
+    "alreadyEnrolledInCourse": "أنت مسجل بالفعل في هذه الدورة.",
+    "paymentSuccessProcessing": "تم استلام الدفع! جارٍ تفعيل تسجيلك…",
+    "paymentFailed": "لم تكتمل عملية الدفع. لم يتم خصم أي مبلغ."
   },
   "auth": {
     "common": {
@@ -7403,6 +7405,8 @@
         "locked": "الحضور مغلق.",
         "auto": "تلقائي",
         "gridTitle": "نظرة عامة على الحضور",
+        "totalMinutes": "إجمالي الدقائق",
+        "autoLegend": "* سُجّل تلقائيًا عند انضمام الشخص عبر المنصة.",
         "rate": "النسبة",
         "short": {
           "PRESENT": "ح",

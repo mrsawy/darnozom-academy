@@ -41,6 +41,14 @@ export class PaymobWebhookService {
    */
   async handleCoursePurchase(result: ProcessedWebhook, metadata: PaymobWebhookMetadata, rawBody: PaymobWebhookTransaction) {
     const { courseId, billingCycle, parentId, childId, userId } = metadata;
+
+    // Paymob retries callbacks: the org revenue credit uses the Paymob txn id as its reference,
+    // so an existing transaction means this payment was already fulfilled.
+    if (await this.transactionService.findByReference(result.transactionId)) {
+      this.logger.warn(`Duplicate Paymob course purchase webhook ignored – txn=${result.transactionId}`);
+      return { received: true, success: true, duplicate: true };
+    }
+
     const enrolleeUserId = childId ?? userId!;
 
     const accessType = billingCycle === BillingCycle.ONE_TIME ? AccessType.PAID_ONCE : AccessType.SUBSCRIPTION;

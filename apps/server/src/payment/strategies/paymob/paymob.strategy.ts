@@ -26,6 +26,7 @@ import { QueryService } from 'src/database/query';
 import { UserDocument } from 'src/user/entities/user.entity';
 import type { SubscriptionWebhookDto } from 'src/subscription/dto/subscription-webhook.dto';
 import { SubscriptionStatus } from 'src/utils/enums/subscriptionStatus.enum';
+import { verifyPaymobHmac } from './paymob-hmac.util';
 
 const PAYMOB_SUBSCRIPTION_PLANS_PATH = '/api/acceptance/subscription-plans';
 const PAYMOB_INTENTION_PATH = '/v1/intention/';
@@ -165,14 +166,15 @@ export class PaymobStrategy implements IPaymentStrategy {
 
     const courseIdStr = resolveCourseIdForPaymobExtras(request);
 
+    const amountCents = Math.round(request.amount * 100);
     const requestBody = {
-      amount: request.amount * 100,
+      amount: amountCents,
       currency: request.currency,
       payment_methods: resolveIntentionPaymentMethods(),
       items: [
         {
           name: itemName,
-          amount: request.amount * 100,
+          amount: amountCents,
           description: itemDescription,
           quantity: 1,
         },
@@ -278,10 +280,10 @@ export class PaymobStrategy implements IPaymentStrategy {
     });
   }
 
-  verifyWebhook(_payload: unknown, _signature?: string, _rawBody?: string): boolean {
-    // Implement Paymob webhook signature verification
-    // This is a simplified version - implement actual verification
-    return true;
+  /** `signature` is the `hmac` query param Paymob appends to the callback URL. */
+  verifyWebhook(payload: unknown, signature?: string, _rawBody?: string): boolean {
+    const obj = (payload as { obj?: unknown } | null)?.obj;
+    return verifyPaymobHmac(obj, signature, process.env.PAYMOB_HMAC_SECRET);
   }
 
   async getPaymentStatus(paymentId: string): Promise<ProcessedWebhook> {

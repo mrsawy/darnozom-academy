@@ -68,3 +68,5 @@ coverage/
 /.nx
 .claude/worktrees
 .claude/settings.local.json
+# age private key for secrets/*.age (never commit)
+.env.age-key

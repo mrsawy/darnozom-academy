@@ -23,7 +23,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
     suspendedUsersCount: 2,
     courses: [
       {
-        name: 'الرياضيات - الصف الأول الثانوي',
+        name: 'الرياضيات - ١٣-١٧ سنة',
         isPaid: true,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.PUBLISHED,
@@ -66,7 +66,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
         ],
       },
       {
-        name: 'الفيزياء - الصف الثاني الثانوي',
+        name: 'الفيزياء - ١٣-١٧ سنة',
         isPaid: true,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.PUBLISHED,
@@ -114,7 +114,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
         ],
       },
       {
-        name: 'الحاسوب - الصف الثالث الثانوي',
+        name: 'الحاسوب - ١٣-١٧ سنة',
         isPaid: false,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.DRAFT,
@@ -141,7 +141,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
     adminsCount: 1,
     courses: [
       {
-        name: 'التربية الفنية - الصف الأول الإعدادي',
+        name: 'التربية الفنية - ١٣-١٧ سنة',
         isPaid: true,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.PUBLISHED,
@@ -186,7 +186,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
         ],
       },
       {
-        name: 'اللغة العربية - الصف الثاني الإعدادي',
+        name: 'اللغة العربية - ١٣-١٧ سنة',
         isPaid: false,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.PUBLISHED,
@@ -214,7 +214,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
     parentAccountsCount: 4,
     courses: [
       {
-        name: 'الكيمياء - الصف الأول الثانوي',
+        name: 'الكيمياء - ١٣-١٧ سنة',
         isPaid: true,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.PUBLISHED,
@@ -262,7 +262,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
         ],
       },
       {
-        name: 'الأحياء - الصف الثاني الثانوي',
+        name: 'الأحياء - ١٣-١٧ سنة',
         isPaid: true,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.PUBLISHED,
@@ -303,7 +303,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
         ],
       },
       {
-        name: 'التاريخ - الصف الثالث الثانوي',
+        name: 'التاريخ - ١٣-١٧ سنة',
         isPaid: true,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.PUBLISHED,
@@ -322,7 +322,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
         ],
       },
       {
-        name: 'الجغرافيا - الصف الأول الثانوي',
+        name: 'الجغرافيا - ١٣-١٧ سنة',
         isPaid: true,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.PUBLISHED,
@@ -359,7 +359,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
     adminsCount: 1,
     courses: [
       {
-        name: 'اللغة الإنجليزية - الصف الثاني الثانوي',
+        name: 'اللغة الإنجليزية - ١٣-١٧ سنة',
         isPaid: true,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.PUBLISHED,
@@ -407,7 +407,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
         ],
       },
       {
-        name: 'اللغة الفرنسية - الصف الأول الثانوي',
+        name: 'اللغة الفرنسية - ١٣-١٧ سنة',
         isPaid: false,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.DRAFT,
@@ -433,7 +433,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
     adminsCount: 2,
     courses: [
       {
-        name: 'التربية الرياضية - الصف الثالث الإعدادي',
+        name: 'التربية الرياضية - ١٣-١٧ سنة',
         isPaid: false,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.PUBLISHED,
@@ -453,7 +453,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
         ],
       },
       {
-        name: 'العلوم - الصف الثاني الإعدادي',
+        name: 'العلوم - ١٣-١٧ سنة',
         isPaid: true,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.DRAFT,
@@ -472,7 +472,7 @@ export const ORGANIZATIONS_CONFIG: OrganizationSeedConfig[] = [
         ],
       },
       {
-        name: 'التربية الدينية - الصف الأول الإعدادي',
+        name: 'التربية الدينية - ١٣-١٧ سنة',
         isPaid: false,
         approvalStatus: ApprovalStatus.APPROVED,
         publishStatus: PublishStatus.PUBLISHED,

@@ -8,6 +8,8 @@
   "main": "index.js",
   "scripts": {
     "postinstall": "node scripts/prune-nested-assistant-ui.cjs && node scripts/patch-radix-compose-refs.cjs",
+    "start:all": "bash scripts/start-all.sh",
+    "infra:down": "docker compose stop redis nats",
     "dev": "concurrently --kill-others-on-fail \"cross-env PORT=5065 pnpm --filter server dev\" \"pnpm --filter client dev\"",
     "test": "echo \"Error: no test specified\" && exit 1",
     "lint": "nx run-many -t lint --exclude=darnozom-academy",

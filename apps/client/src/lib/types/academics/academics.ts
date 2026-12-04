@@ -319,22 +319,34 @@ export interface EvaluationQuery {
   to?: string;
 }
 
+/** Under a status in the grid: when the person joined through the platform and for how long. */
+export interface IAttendanceCellDetail {
+  source: AttendanceSource | null;
+  joinedAt: string | null;
+  minutes: number | null;
+}
+
 export interface IAttendanceMatrix {
   sessions: {
     id: string;
     sequence: number;
     startsAt: string;
+    endsAt: string;
     status: SessionStatus;
     teacherAttendance: AttendanceStatus | null;
+    teacherDetail: IAttendanceCellDetail | null;
   }[];
   students: {
     studentId: string;
     name: string;
     cells: Record<string, AttendanceStatus | null>;
+    details: Record<string, IAttendanceCellDetail | null>;
+    totalMinutes: number;
     /** attended (present or late) / held sessions; null before any session was held. */
     attendedRate: number | null;
   }[];
   teacherAttendedRate: number | null;
+  teacherTotalMinutes: number;
 }
 
 export const EVALUATION_CRITERIA = [

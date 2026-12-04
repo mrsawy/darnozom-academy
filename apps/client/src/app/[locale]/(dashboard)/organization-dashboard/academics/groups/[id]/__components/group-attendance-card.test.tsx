@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import { AttendanceStatus, SessionStatus } from '@darnozom/shared-types';
+import { AttendanceSource, AttendanceStatus, SessionStatus } from '@darnozom/shared-types';
 import type { IAttendanceMatrix } from '@/lib/types/academics/academics';
 import { GroupAttendanceCard } from './group-attendance-card';
 
@@ -17,14 +17,15 @@ vi.mock('@/lib/hooks/academics/use-academics.hook', () => ({
 
 const matrix: IAttendanceMatrix = {
   sessions: [
-    { id: 's1', sequence: 1, startsAt: '2026-01-05T10:00:00Z', status: SessionStatus.COMPLETED, teacherAttendance: AttendanceStatus.PRESENT },
-    { id: 's2', sequence: 2, startsAt: '2026-01-12T10:00:00Z', status: SessionStatus.COMPLETED, teacherAttendance: AttendanceStatus.LATE },
+    { id: 's1', sequence: 1, startsAt: '2026-01-05T10:00:00Z', status: SessionStatus.COMPLETED, teacherAttendance: AttendanceStatus.PRESENT, endsAt: '2026-01-05T11:00:00Z', teacherDetail: { source: null, joinedAt: '2026-01-05T09:58:00Z', minutes: 62 } },
+    { id: 's2', sequence: 2, startsAt: '2026-01-12T10:00:00Z', status: SessionStatus.COMPLETED, teacherAttendance: AttendanceStatus.LATE, endsAt: '2026-01-12T11:00:00Z', teacherDetail: null },
   ],
   students: [
-    { studentId: 'a', name: 'Amal K', cells: { s1: AttendanceStatus.PRESENT, s2: AttendanceStatus.ABSENT }, attendedRate: 0.5 },
-    { studentId: 'b', name: 'Bilal R', cells: { s1: AttendanceStatus.LATE, s2: null }, attendedRate: 0.5 },
+    { studentId: 'a', name: 'Amal K', cells: { s1: AttendanceStatus.PRESENT, s2: AttendanceStatus.ABSENT }, details: { s1: { source: AttendanceSource.AUTO, joinedAt: '2026-01-05T10:02:00Z', minutes: 55 }, s2: null }, totalMinutes: 55, attendedRate: 0.5 },
+    { studentId: 'b', name: 'Bilal R', cells: { s1: AttendanceStatus.LATE, s2: null }, details: {}, totalMinutes: 0, attendedRate: 0.5 },
   ],
   teacherAttendedRate: 1,
+  teacherTotalMinutes: 62,
 };
 
 describe('GroupAttendanceCard', () => {
@@ -40,6 +41,17 @@ describe('GroupAttendanceCard', () => {
     expect(bilal.getByText('—')).toBeInTheDocument();
   });
 
+  it('shows join time, minutes and an auto marker under a status, and total minutes per person', () => {
+    state.data = matrix;
+    render(<GroupAttendanceCard groupId="g1" />);
+    const amal = within(screen.getByRole('row', { name: /Amal K/ }));
+    expect(amal.getByText(/sessions.presence.minutes:{"count":55}/)).toBeInTheDocument();
+    expect(amal.getByText(/sessions.presence.joinedAt/)).toBeInTheDocument();
+    expect(amal.getByText('*')).toBeInTheDocument();
+    expect(amal.getByText('55')).toBeInTheDocument();
+    expect(within(screen.getAllByRole('row')[1]).getByText('62')).toBeInTheDocument();
+  });
+
   it('shows the teacher row first with their own rate', () => {
     state.data = matrix;
     render(<GroupAttendanceCard groupId="g1" />);
@@ -50,13 +62,13 @@ describe('GroupAttendanceCard', () => {
   });
 
   it('shows a dash instead of a rate before any session was held', () => {
-    state.data = { ...matrix, students: [{ studentId: 'a', name: 'Amal K', cells: { s1: null, s2: null }, attendedRate: null }], teacherAttendedRate: null };
+    state.data = { ...matrix, students: [{ studentId: 'a', name: 'Amal K', cells: { s1: null, s2: null }, details: {}, totalMinutes: 0, attendedRate: null }], teacherAttendedRate: null, teacherTotalMinutes: 0 };
     render(<GroupAttendanceCard groupId="g1" />);
     expect(within(screen.getByRole('row', { name: /Amal K/ })).getAllByText('—').length).toBe(3);
   });
 
   it('says so when the group has no sessions yet', () => {
-    state.data = { sessions: [], students: [], teacherAttendedRate: null };
+    state.data = { sessions: [], students: [], teacherAttendedRate: null, teacherTotalMinutes: 0 };
     render(<GroupAttendanceCard groupId="g1" />);
     expect(screen.getByText('sessions.empty')).toBeInTheDocument();
   });

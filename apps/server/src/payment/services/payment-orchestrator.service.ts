@@ -126,8 +126,11 @@ export class PaymentOrchestratorService {
     return [...this.strategies.keys()];
   }
 
-  async processWebhook(provider: PaymentProvider, payload: unknown) {
+  async processWebhook(provider: PaymentProvider, payload: unknown, signature?: string) {
     const strategy = this.getStrategy(provider);
+    if (!strategy.verifyWebhook(payload, signature)) {
+      throw new BadRequestException('Invalid webhook signature');
+    }
     const payloadObj = payload as { type?: string };
     const processed = await strategy.processWebhook({
       provider,

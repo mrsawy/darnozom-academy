@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Logger } from '@nestjs/common';
+import { Controller, Post, Body, Logger, Query } from '@nestjs/common';
 import { PaymentOrchestratorService } from 'src/payment/services/payment-orchestrator.service';
 import { PaymobWebhookService } from 'src/payment/services/paymob-webhook.service';
 import { PaymentProvider } from 'src/payment/strategies/interfaces/payment-strategy.interface';
@@ -23,10 +23,10 @@ export class PaymobHttpController {
    * actual business logic (enrollment, wallet credit) lives in PaymobWebhookService.
    */
   @Post('/webhook/paymob')
-  async handlePaymobWebhook(@Body() body: PaymobWebhookTransaction) {
+  async handlePaymobWebhook(@Body() body: PaymobWebhookTransaction, @Query('hmac') hmac?: string) {
     this.logger.log(`Paymob webhook received – txn=${body.obj?.id} success=${body.obj?.success}`);
 
-    const result = await this.paymentOrchestrator.processWebhook(PaymentProvider.PAYMOB, body);
+    const result = await this.paymentOrchestrator.processWebhook(PaymentProvider.PAYMOB, body, hmac);
 
     if (!result.success) {
       this.logger.warn(`Paymob payment unsuccessful – txn=${result.transactionId}`);

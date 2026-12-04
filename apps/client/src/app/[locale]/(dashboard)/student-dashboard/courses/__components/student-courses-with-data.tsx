@@ -4,6 +4,7 @@ import { Skeleton } from '@/components/atoms/skeleton';
 import { useStudentEnrollments } from '@/lib/hooks/enrollment/enrollments.hook';
 import type { PaginationOptions } from '@/lib/types/Paginated';
 import Enrollments from './courses-view';
+import { PaymentReturnHandler } from './payment-return-handler';
 
 interface StudentCoursesWithDataProps {
   paginationOptions: PaginationOptions;
@@ -39,6 +40,7 @@ export function StudentCoursesWithData({ paginationOptions }: StudentCoursesWith
 
   return (
     <div>
+      <PaymentReturnHandler />
       <Enrollments enrollments={data?.docs ?? []} />
     </div>
   );

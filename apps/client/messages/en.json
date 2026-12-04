@@ -4954,7 +4954,9 @@
     "enrolledInCourse": "Successfully enrolled in the course!",
     "enrolledChildInCourse": "Successfully enrolled your child in the course!",
     "enrollmentFailed": "Enrollment failed. Please try again.",
-    "alreadyEnrolledInCourse": "You are already enrolled in this course."
+    "alreadyEnrolledInCourse": "You are already enrolled in this course.",
+    "paymentSuccessProcessing": "Payment received! Your enrollment is being activated…",
+    "paymentFailed": "Payment was not completed. You have not been charged."
   },
   "auth": {
     "common": {
@@ -5374,7 +5376,8 @@
       "tier": "Tier",
       "billingCycle": "Billing cycle",
       "dates": "Period",
-      "startsAt": "Starts",
+      "startsAt": "Starts"
+,
       "endsAt": "Ends",
       "nextBillingAt": "Next billing",
       "noSubscription": "No subscription",
@@ -7403,6 +7406,8 @@
         "locked": "Attendance is closed.",
         "auto": "Auto",
         "gridTitle": "Attendance overview",
+        "totalMinutes": "Total minutes",
+        "autoLegend": "* Recorded automatically when the person joined through the platform.",
         "rate": "Rate",
         "short": {
           "PRESENT": "P",
