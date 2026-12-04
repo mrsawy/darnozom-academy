@@ -6,6 +6,7 @@ import { IUserContext } from 'src/utils/types/IUserContext.interface';
 import { PayrollControllerMessage } from './payroll.controller.message';
 import { TeacherPayProfileService } from './services/teacher-pay-profile.service';
 import { PayrollService } from './services/payroll.service';
+import { PayrollScheduleService } from './services/payroll-schedule.service';
 import { SessionDisputeService } from './services/session-dispute.service';
 
 const proto = PayrollControllerMessage.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
@@ -18,6 +19,7 @@ const expected: [string, string, Actions, Subjects][] = [
   ['lookup', 'payroll.lookup', Actions.MANAGE, Subjects.PAYROLL],
   ['upsertGroupRule', 'payroll.groupRules.upsert', Actions.MANAGE, Subjects.PAYROLL],
   ['removeGroupRule', 'payroll.groupRules.remove', Actions.MANAGE, Subjects.PAYROLL],
+  ['dueInRange', 'payroll.schedule.due', Actions.MANAGE, Subjects.PAYROLL],
   ['generateStatements', 'payroll.statements.generate', Actions.MANAGE, Subjects.PAYROLL],
   ['findStatements', 'payroll.statements.find', Actions.READ, Subjects.PAYROLL],
   ['getStatementById', 'payroll.statements.getById', Actions.READ, Subjects.PAYROLL],
@@ -34,7 +36,7 @@ describe('PayrollControllerMessage', () => {
     expect(Reflect.getMetadata(PERMISSIONS_KEY, proto[method])).toEqual([{ action, subject }]);
   });
 
-  it('exposes exactly the 15 documented handlers', () => {
+  it('exposes exactly the 16 documented handlers', () => {
     const handlers = Object.getOwnPropertyNames(PayrollControllerMessage.prototype).filter((name) => name !== 'constructor');
     // eslint-disable-next-line unicorn/no-array-sort -- Test assertion comparing sorted arrays
     expect(handlers.sort()).toEqual(expected.map(([method]) => method).sort());
@@ -45,6 +47,7 @@ describe('PayrollControllerMessage', () => {
     let mockProfileService: Partial<Record<keyof TeacherPayProfileService, jest.Mock>>;
     let mockPayrollService: Partial<Record<keyof PayrollService, jest.Mock>>;
     let mockDisputeService: Partial<Record<keyof SessionDisputeService, jest.Mock>>;
+    let mockScheduleService: Partial<Record<keyof PayrollScheduleService, jest.Mock>>;
 
     const mockContext = {
       userPayload: {
@@ -71,6 +74,10 @@ describe('PayrollControllerMessage', () => {
         markPaid: jest.fn().mockResolvedValue({ id: 's1' }),
       };
 
+      mockScheduleService = {
+        dueInRange: jest.fn().mockResolvedValue([{ dueDate: '2026-12-06' }]),
+      };
+
       mockDisputeService = {
         disputeSession: jest.fn().mockResolvedValue({ id: 'sess-1', disputed: true }),
         resolveDispute: jest.fn().mockResolvedValue({ id: 'sess-1', disputed: false }),
@@ -81,6 +88,7 @@ describe('PayrollControllerMessage', () => {
         {} as never,
         {} as never,
         mockPayrollService as unknown as PayrollService,
+        mockScheduleService as unknown as PayrollScheduleService,
         mockDisputeService as unknown as SessionDisputeService
       );
     });
@@ -107,6 +115,12 @@ describe('PayrollControllerMessage', () => {
       const res = await controller.upsertProfile(payload, mockContext);
       expect(mockProfileService.upsertProfile).toHaveBeenCalledWith('org-1', 't1', payload);
       expect(res).toEqual({ id: 'p1' });
+    });
+
+    it('dueInRange delegates correctly', async () => {
+      const res = await controller.dueInRange({ from: '2026-12-01', to: '2027-02-28' }, mockContext);
+      expect(mockScheduleService.dueInRange).toHaveBeenCalledWith('org-1', '2026-12-01', '2027-02-28');
+      expect(res).toEqual([{ dueDate: '2026-12-06' }]);
     });
 
     it('generateStatements delegates correctly', async () => {

@@ -3,7 +3,7 @@
 import { LoadingState } from '@/components/atoms/loading-state';
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { GroupStatus, MeetingProvider } from '@darnozom/shared-types';
+import { GroupStatus, hasAnyRole, MeetingProvider, Roles } from '@darnozom/shared-types';
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
@@ -25,6 +25,7 @@ import { StatusBadge } from '../../__components/status-badge';
 import { CancelGroupDialog } from './cancel-group-dialog';
 import { FollowUpsCard } from './follow-ups-card';
 import { GroupAttendanceCard } from './group-attendance-card';
+import { GroupPayRuleCard } from './group-pay-rule-card';
 import { GroupSessionsCard } from './group-sessions-card';
 import { OpenTasksCard } from './open-tasks-card';
 import { ReadinessPanel } from './readiness-panel';
@@ -61,6 +62,14 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
     user,
     group.status
   );
+  // Mirrors the server's PAYROLL MANAGE grant (admin, owner, manager, accountant, super admin).
+  const canManagePayroll = hasAnyRole(user, [
+    Roles.ADMIN,
+    Roles.OWNER,
+    Roles.MANAGER,
+    Roles.ACCOUNTANT,
+    Roles.SUPER_ADMIN,
+  ]);
   const started = group.status === GroupStatus.RUNNING || group.status === GroupStatus.COMPLETED;
   const missingTotal = !group.totalSessions;
 
@@ -143,6 +152,7 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
             />
           )}
           <TeacherCard group={group} disabled={locked || scheduleLocked} />
+          {canManagePayroll ? <GroupPayRuleCard group={group} disabled={false} /> : null}
           <StaffCard
             group={group}
             candidates={staffCandidates}

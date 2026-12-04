@@ -11,6 +11,7 @@ import type {
   DisputeSessionInput,
   FindStatementsQuery,
   IGroupPayRule,
+  IPayrollDue,
   IPayrollLookup,
   IPayStatement,
   ITeacherPayProfile,
@@ -26,6 +27,7 @@ export const payrollKeys = {
   profile: (teacherId: string) => [ROOT, 'profiles', teacherId] as const,
   lookup: [ROOT, 'lookup'] as const,
   groupRules: [ROOT, 'group-rules'] as const,
+  schedule: (from: string, to: string) => [ROOT, 'schedule', from, to] as const,
   statements: (query?: FindStatementsQuery) => [ROOT, 'statements', query] as const,
   statement: (id: string) => [ROOT, 'statement', id] as const,
 };
@@ -160,6 +162,15 @@ export const useGroupPayRules = (enabled = true) =>
     enabled,
   });
 
+/** Only one group's current rules: cheap enough for the group page, unlike the organization-wide list. */
+export const useGroupPayRulesForGroup = (groupId: string, enabled = true) =>
+  useQuery({
+    queryKey: [...payrollKeys.groupRules, 'group', groupId] as const,
+    queryFn: async (): Promise<IGroupPayRule[]> =>
+      unwrap(await payrollApi.listGroupPayRules({ groupId })),
+    enabled: enabled && Boolean(groupId),
+  });
+
 export const useUpsertGroupPayRule = () =>
   usePayrollMutation(async (data: UpsertGroupPayRuleInput) =>
     unwrap(await payrollApi.upsertGroupPayRule(data))
@@ -170,3 +181,11 @@ export const useRemoveGroupPayRule = () =>
     async (id: string) => unwrap(await payrollApi.removeGroupPayRule(id)),
     'ruleRemoved'
   );
+
+/** Payments falling due between two dates (YYYY-MM-DD, at most a year apart). */
+export const usePayrollSchedule = (from: string, to: string, enabled = true) =>
+  useQuery({
+    queryKey: payrollKeys.schedule(from, to),
+    queryFn: async (): Promise<IPayrollDue[]> => unwrap(await payrollApi.getPayrollSchedule(from, to)),
+    enabled: enabled && Boolean(from) && Boolean(to),
+  });

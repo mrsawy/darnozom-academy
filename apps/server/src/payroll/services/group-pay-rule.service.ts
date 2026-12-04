@@ -30,6 +30,18 @@ export class GroupPayRuleService {
       throw new BadRequestException(PayrollErrors.PAY_RULE_CURRENCY_MISMATCH);
     }
 
+    const effectiveFrom = dto.effectiveFrom ? new Date(dto.effectiveFrom) : new Date();
+
+    // The newest save is the teacher's arrangement from its start date onward. Rows that began on or
+    // after that date would otherwise outrank it (the latest effectiveFrom wins), so a rule could never
+    // be moved to an earlier date. Past statements keep their own copy of the rule they were priced with.
+    await this.ruleModel.deleteMany({
+      organizationId: oid(organizationId),
+      teacherId: oid(dto.teacherId),
+      groupId: oid(dto.groupId),
+      effectiveFrom: { $gte: effectiveFrom },
+    });
+
     return this.ruleModel.create({
       organizationId: oid(organizationId),
       teacherId: oid(dto.teacherId),
@@ -37,7 +49,7 @@ export class GroupPayRuleService {
       model: dto.model,
       rate: dto.rate,
       currency: dto.currency,
-      effectiveFrom: dto.effectiveFrom ? new Date(dto.effectiveFrom) : new Date(),
+      effectiveFrom,
       endedAt: null,
     });
   }

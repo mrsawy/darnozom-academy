@@ -1,6 +1,7 @@
 import { IsDateString, IsEnum, IsMongoId, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, Min } from 'class-validator';
 import { Currency, GroupPayModel, PayStatementStatus, TeacherPayModel } from '@darnozom/shared-types';
 import { IsRateValidForModel } from '../../utils/validators/is-rate-valid-for-model.validator';
+import { IsWithinOneYearOf } from '../../utils/validators/is-within-one-year-of.validator';
 
 export class TeacherIdPayload {
   @IsNotEmpty()
@@ -64,6 +65,17 @@ export class ListGroupPayRulesPayload {
   @IsOptional()
   @IsMongoId()
   groupId?: string;
+}
+
+export class PayrollScheduleQueryPayload {
+  @IsNotEmpty()
+  @IsDateString()
+  from: string; // "YYYY-MM-DD"
+
+  @IsNotEmpty()
+  @IsDateString()
+  @IsWithinOneYearOf('from')
+  to: string; // "YYYY-MM-DD"
 }
 
 export class GenerateStatementsPayload {

@@ -10,6 +10,7 @@ import { TeacherPayProfileService } from './services/teacher-pay-profile.service
 import { PayrollLookupService } from './services/payroll-lookup.service';
 import { GroupPayRuleService } from './services/group-pay-rule.service';
 import { PayrollService } from './services/payroll.service';
+import { PayrollScheduleService } from './services/payroll-schedule.service';
 import { SessionDisputeService } from './services/session-dispute.service';
 import {
   AddBonusPayload,
@@ -18,6 +19,7 @@ import {
   GenerateStatementsPayload,
   GroupPayRuleIdPayload,
   ListGroupPayRulesPayload,
+  PayrollScheduleQueryPayload,
   UpsertGroupPayRulePayload,
   MarkPaidPayload,
   ResolveDisputePayload,
@@ -34,6 +36,7 @@ export class PayrollControllerMessage {
     private readonly ruleService: GroupPayRuleService,
     private readonly lookupService: PayrollLookupService,
     private readonly payrollService: PayrollService,
+    private readonly scheduleService: PayrollScheduleService,
     private readonly disputeService: SessionDisputeService
   ) {}
 
@@ -83,6 +86,12 @@ export class PayrollControllerMessage {
   removeGroupRule(@Payload(new RpcValidationPipe()) payload: GroupPayRuleIdPayload, @Ctx() context: IUserContext) {
     const actor = actorFromContext(context);
     return this.ruleService.remove(actor.organizationId, payload.id);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.PAYROLL })
+  @MessagePattern('payroll.schedule.due')
+  dueInRange(@Payload(new RpcValidationPipe()) payload: PayrollScheduleQueryPayload, @Ctx() context: IUserContext) {
+    return this.scheduleService.dueInRange(actorFromContext(context).organizationId, payload.from, payload.to);
   }
 
   @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.PAYROLL })

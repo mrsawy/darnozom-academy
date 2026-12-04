@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { PayStatementStatus, type Currency } from '@darnozom/shared-types';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent } from '@/components/atoms/card';
 import { Input } from '@/components/atoms/input';
@@ -27,6 +28,7 @@ import { GroupPayRuleDialog } from '@/components/organs/payroll/group-pay-rule-d
 import { GroupPayRulesTable } from '@/components/organs/payroll/group-pay-rules-table';
 import { GroupPayrollTable } from '@/components/organs/payroll/group-payroll-table';
 import { MarkPaidDialog } from '@/components/organs/payroll/mark-paid-dialog';
+import { PayrollScheduleSection } from '@/components/organs/payroll/payroll-schedule-section/payroll-schedule-section';
 import { PayStatementsTable } from '@/components/organs/payroll/pay-statements-table';
 import { formatPayrollAmount } from '@/lib/utils/payroll/format-payroll';
 import type { IGroupPayRule, IPayStatement } from '@/lib/types/payroll/payroll';
@@ -47,6 +49,8 @@ export default function AccountantSalariesPage() {
   });
   const generateStatements = useGeneratePayStatements();
   const approveStatement = useApprovePayStatement();
+  // Show the spinner while a month is being generated too, not only on the first load.
+  const statementsBusy = isLoadingStatements || generateStatements.isPending;
 
   const { data: lookup } = usePayrollLookup();
   const { data: rules = [], isLoading: isLoadingRules } = useGroupPayRules();
@@ -97,6 +101,7 @@ export default function AccountantSalariesPage() {
       <Tabs defaultValue="payroll" className="space-y-6">
         <TabsList>
           <TabsTrigger value="payroll">{t('tabs.payroll')}</TabsTrigger>
+          <TabsTrigger value="schedule">{t('tabs.schedule')}</TabsTrigger>
           <TabsTrigger value="rules">{t('tabs.rules')}</TabsTrigger>
         </TabsList>
 
@@ -139,13 +144,22 @@ export default function AccountantSalariesPage() {
             <Button
               onClick={() => selectedMonth && generateStatements.mutate(selectedMonth)}
               disabled={generateStatements.isPending || !selectedMonth}>
-              {t('generateStatements')}
+              {generateStatements.isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                  {t('generating')}
+                </>
+              ) : (
+                t('generateStatements')
+              )}
             </Button>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <SummaryCard label={t('summary.totalPayable')}>
-              {summary.byCurrency.size === 0
+              {statementsBusy
+                ? <Loader2 className="text-muted-foreground size-5 animate-spin" aria-label={t('generating')} />
+                : summary.byCurrency.size === 0
                 ? '—'
                 : [...summary.byCurrency.entries()].map(([currency, v]) => (
                     <div key={currency} className="font-mono text-xl font-semibold">
@@ -154,7 +168,9 @@ export default function AccountantSalariesPage() {
                   ))}
             </SummaryCard>
             <SummaryCard label={t('summary.collected')}>
-              {summary.byCurrency.size === 0
+              {statementsBusy
+                ? <Loader2 className="text-muted-foreground size-5 animate-spin" aria-label={t('generating')} />
+                : summary.byCurrency.size === 0
                 ? '—'
                 : [...summary.byCurrency.entries()].map(([currency, v]) => (
                     <div key={currency} className="font-mono text-xl font-semibold">
@@ -185,7 +201,7 @@ export default function AccountantSalariesPage() {
           {view === 'byTeacher' ? (
             <PayStatementsTable
               statements={statements}
-              isLoading={isLoadingStatements}
+              isLoading={statementsBusy}
               teacherNames={teacherNames}
               onAddBonus={(s) => setBonusStatement(s)}
               onApprove={(id) => approveStatement.mutate(id)}
@@ -195,9 +211,13 @@ export default function AccountantSalariesPage() {
             <GroupPayrollTable
               statements={statements}
               teacherNames={teacherNames}
-              isLoading={isLoadingStatements}
+              isLoading={statementsBusy}
             />
           )}
+        </TabsContent>
+
+        <TabsContent value="schedule" className="space-y-4">
+          <PayrollScheduleSection />
         </TabsContent>
 
         <TabsContent value="rules" className="space-y-4">

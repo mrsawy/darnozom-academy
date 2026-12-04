@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Currency, GroupPayModel } from '@darnozom/shared-types';
+import { CURRENCIES, Currency, GroupPayModel } from '@darnozom/shared-types';
 import { Button } from '@/components/atoms/button';
 import {
   Dialog,
@@ -30,11 +30,26 @@ export interface GroupPayRuleDialogProps {
   lookup?: IPayrollLookup;
   /** The rule being edited; null/undefined to set a rule for a group that has none. */
   rule?: IGroupPayRule | null;
+  /** Pins the dialog to one group and its teacher (used from the group page); the group picker is hidden. */
+  fixed?: {
+    groupId: string;
+    groupName: string;
+    teacherId: string;
+    teacherName: string;
+    /** YYYY-MM-DD suggested for a new rule, e.g. the group's first session. */
+    defaultEffectiveFrom?: string;
+  };
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function GroupPayRuleDialog({ open, onOpenChange, lookup, rule }: GroupPayRuleDialogProps) {
+export function GroupPayRuleDialog({
+  open,
+  onOpenChange,
+  lookup,
+  rule,
+  fixed,
+}: GroupPayRuleDialogProps) {
   const t = useTranslations('Payroll');
   const upsert = useUpsertGroupPayRule();
 
@@ -53,17 +68,26 @@ export function GroupPayRuleDialog({ open, onOpenChange, lookup, rule }: GroupPa
       setRate(String(rule.rate));
       setCurrency(rule.currency);
     } else {
-      setGroupId('');
+      setGroupId(fixed?.groupId ?? '');
       setModel(GroupPayModel.FIXED_PER_GROUP);
       setRate('');
       setCurrency(Currency.SAR);
     }
-    setEffectiveFrom(today());
-  }, [rule, open]);
+    setEffectiveFrom(rule ? rule.effectiveFrom.slice(0, 10) : today());
+  }, [rule, open, fixed?.groupId]);
+
+  // A new rule starts on the suggested date, which can arrive after the dialog opens (sessions load
+  // lazily); apply it without wiping what has been typed in the other fields.
+  useEffect(() => {
+    if (open && !rule && fixed?.defaultEffectiveFrom) {
+      setEffectiveFrom(fixed.defaultEffectiveFrom);
+    }
+  }, [open, rule, fixed?.defaultEffectiveFrom]);
 
   const groups = lookup?.groups ?? [];
   const group = groups.find((g) => g.id === groupId);
-  const teacherName = lookup?.teachers.find((x) => x.id === group?.teacherId)?.name;
+  const teacherName =
+    fixed?.teacherName ?? lookup?.teachers.find((x) => x.id === group?.teacherId)?.name;
   const isPercent = model === GroupPayModel.PERCENT_OF_SUBSCRIPTIONS;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -75,7 +99,7 @@ export function GroupPayRuleDialog({ open, onOpenChange, lookup, rule }: GroupPa
       currency,
       effectiveFrom,
     });
-    const teacherId = rule?.teacherId ?? group?.teacherId;
+    const teacherId = fixed?.teacherId ?? rule?.teacherId ?? group?.teacherId;
     if (!parsed || !teacherId) {
       setInvalid(true);
       return;
@@ -101,24 +125,30 @@ export function GroupPayRuleDialog({ open, onOpenChange, lookup, rule }: GroupPa
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="rule-group">{t('group')}</Label>
-            <Select value={groupId} onValueChange={setGroupId} disabled={Boolean(rule)}>
-              <SelectTrigger id="rule-group">
-                <SelectValue placeholder={t('selectGroup')} />
-              </SelectTrigger>
-              <SelectContent>
-                {groups.length === 0 ? (
-                  <div className="text-muted-foreground p-2 text-sm">
-                    {t('noGroupsWithTeacher')}
-                  </div>
-                ) : (
-                  groups.map((g) => (
-                    <SelectItem key={g.id} value={g.id}>
-                      {g.name}
-                    </SelectItem>
-                  ))
-                )}
-              </SelectContent>
-            </Select>
+            {fixed ? (
+              <p id="rule-group" className="text-sm font-medium">
+                {fixed.groupName}
+              </p>
+            ) : (
+              <Select value={groupId} onValueChange={setGroupId} disabled={Boolean(rule)}>
+                <SelectTrigger id="rule-group">
+                  <SelectValue placeholder={t('selectGroup')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {groups.length === 0 ? (
+                    <div className="text-muted-foreground p-2 text-sm">
+                      {t('noGroupsWithTeacher')}
+                    </div>
+                  ) : (
+                    groups.map((g) => (
+                      <SelectItem key={g.id} value={g.id}>
+                        {g.name}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            )}
             {teacherName ? (
               <p className="text-muted-foreground text-xs">
                 {t('groupTeacher')}: <span className="font-medium">{teacherName}</span>
@@ -164,7 +194,7 @@ export function GroupPayRuleDialog({ open, onOpenChange, lookup, rule }: GroupPa
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.values(Currency).map((c) => (
+                  {CURRENCIES.map((c) => (
                     <SelectItem key={c} value={c}>
                       {c}
                     </SelectItem>

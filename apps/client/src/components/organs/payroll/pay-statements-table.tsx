@@ -72,7 +72,12 @@ export function PayStatementsTable({
   if (statements.length === 0) {
     return (
       <div className="flex h-48 items-center justify-center rounded-lg border border-dashed">
-        <p className="text-muted-foreground text-sm">{t('emptyStatements')}</p>
+        <div className="space-y-1 text-center">
+          <p className="text-muted-foreground text-sm">{t('emptyStatements')}</p>
+          {isInstructorView ? null : (
+            <p className="text-muted-foreground text-xs">{t('emptyStatementsHint')}</p>
+          )}
+        </div>
       </div>
     );
   }

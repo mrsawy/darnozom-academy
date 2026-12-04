@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Currency, TeacherPayModel } from '@darnozom/shared-types';
+import { CURRENCIES, Currency, TeacherPayModel } from '@darnozom/shared-types';
 import {
   Dialog,
   DialogContent,
@@ -149,7 +149,7 @@ export function PayProfileDialog({
                   <SelectValue placeholder={t('currency')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.values(Currency).map((c) => (
+                  {CURRENCIES.map((c) => (
                     <SelectItem key={c} value={c}>
                       {c}
                     </SelectItem>

@@ -6,6 +6,7 @@ import type {
   DisputeSessionInput,
   FindStatementsQuery,
   IGroupPayRule,
+  IPayrollDue,
   IPayrollLookup,
   IPayStatement,
   ISessionDisputeResult,
@@ -63,8 +64,8 @@ export async function getPayrollLookup() {
   return createAuthorizedNatsRequest<IPayrollLookup>('payroll.lookup', {});
 }
 
-export async function listGroupPayRules() {
-  return createAuthorizedNatsRequest<IGroupPayRule[]>('payroll.groupRules.list', {});
+export async function listGroupPayRules(filter: { groupId?: string; teacherId?: string } = {}) {
+  return createAuthorizedNatsRequest<IGroupPayRule[]>('payroll.groupRules.list', filter);
 }
 
 export async function upsertGroupPayRule(data: UpsertGroupPayRuleInput) {
@@ -73,4 +74,8 @@ export async function upsertGroupPayRule(data: UpsertGroupPayRuleInput) {
 
 export async function removeGroupPayRule(id: string) {
   return createAuthorizedNatsRequest<IGroupPayRule>('payroll.groupRules.remove', { id });
+}
+
+export async function getPayrollSchedule(from: string, to: string) {
+  return createAuthorizedNatsRequest<IPayrollDue[]>('payroll.schedule.due', { from, to });
 }

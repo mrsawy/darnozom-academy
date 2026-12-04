@@ -14,6 +14,7 @@ import { User, UserSchema } from '../user/entities/user.entity';
 import { PayrollLookupService } from './services/payroll-lookup.service';
 import { GroupPayRuleService } from './services/group-pay-rule.service';
 import { PayrollService } from './services/payroll.service';
+import { PayrollScheduleService } from './services/payroll-schedule.service';
 import { SessionDisputeService } from './services/session-dispute.service';
 import { PayrollControllerMessage } from './payroll.controller.message';
 import { AuthModule } from 'src/auth/auth.module';
@@ -36,7 +37,7 @@ import { RoleModule } from 'src/role/role.module';
     forwardRef(() => AuthModule),
     RoleModule,
   ],
-  providers: [PayrollLookupService, GroupPayRuleService, TeacherPayProfileService, PayrollService, SessionDisputeService],
+  providers: [PayrollLookupService, GroupPayRuleService, TeacherPayProfileService, PayrollService, PayrollScheduleService, SessionDisputeService],
   controllers: [PayrollControllerMessage],
   exports: [MongooseModule, GroupPayRuleService, TeacherPayProfileService, PayrollService, SessionDisputeService],
 })

@@ -1,11 +1,13 @@
 name: Build & Deploy
 
-# Builds the server + client images, pushes them to GitHub Container Registry,
-# then SSHes into the academy server and restarts the stack.
+# Production: https://nozom.darnozom.com, on the same server as the regular darnozom website
+# (shared host nginx + certbot; this stack only adds its own vhost and listens on 127.0.0.1:3065/5065).
+# Type-checks, builds the server + client images, pushes them to GitHub Container Registry,
+# then SSHes into the server, restarts the stack and smoke-tests the site.
 #
 # Required repository secrets (Settings -> Secrets and variables -> Actions):
 #   SSH_HOST      server IP / hostname
-#   SSH_USER      SSH login user on the server
+#   SSH_USER      SSH login user on the server (root)
 #   SSH_PASSWORD  SSH password for that user
 #   ENV_AGE_KEY   age private key that decrypts secrets/env.production.age
 #
@@ -31,13 +33,35 @@ env:
   DEPLOY_DIR: darnozom-academy
   # Public (non-secret) values inlined into the Next.js bundle at build time.
   # No separate API host: the client reaches the server's Socket.io via /socket.io/ on the same origin.
-  NEXT_PUBLIC_API_URL: https://academy.darnozom.com
+  NEXT_PUBLIC_API_URL: https://nozom.darnozom.com
   NEXT_PUBLIC_S3_BUCKET_NAME: safeerlms
   NEXT_PUBLIC_S3_REGION: eu-central-1
   NEXT_PUBLIC_CLOUDFRONT_DOMAIN: d1yhufq36f8jas.cloudfront.net
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.26.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The repo already has type errors in files unrelated to deploys (dashboards, chat runtime), so
+      # this is advisory until they are fixed; then delete continue-on-error to make it a gate.
+      - name: Type check (advisory)
+        continue-on-error: true
+        run: pnpm tsc
+      - name: Shell script syntax
+        run: for f in scripts/*.sh deploy/*.sh; do bash -n "$f"; done
+
   build:
+    needs: check
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
@@ -123,3 +147,12 @@ jobs:
             docker image prune -f
             bash deploy/setup-nginx.sh
             docker compose -f docker-compose.prod.yml ps
+
+      - name: Smoke test
+        run: |
+          for i in 1 2 3 4 5 6 7 8; do
+            curl -fsS -o /dev/null -L https://nozom.darnozom.com/ar/login && exit 0
+            sleep 15
+          done
+          echo "::error::https://nozom.darnozom.com did not come up (is the DNS A record + Atlas IP allow-list set?)"
+          exit 1

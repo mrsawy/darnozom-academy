@@ -1,5 +1,5 @@
 import { GroupPayModel, SessionStatus, TeacherPayModel, PayrollErrors } from '@darnozom/shared-types';
-import { calculateBaseAmount, calculateGroupAmount, calculateTotal, getMonthInterval, isSessionCountable } from './payroll-calculator';
+import { calculateBaseAmount, calculateGroupAmount, calculateTotal, getMonthInterval, isSessionCountable, monthlyPayments } from './payroll-calculator';
 
 describe('payroll-calculator', () => {
   describe('getMonthInterval', () => {
@@ -163,5 +163,56 @@ describe('payroll-calculator', () => {
       expect(() => calculateGroupAmount(GroupPayModel.FIXED_PER_GROUP, -1, basis)).toThrow(PayrollErrors.INVALID_PAY_RATE);
       expect(() => calculateGroupAmount(GroupPayModel.PERCENT_OF_SUBSCRIPTIONS, 101, basis)).toThrow(PayrollErrors.INVALID_PAY_RATE);
     });
+  });
+});
+
+describe('monthlyPayments', () => {
+  // A rule that starts on 6 Dec 2026 earns a monthly period each time; each period is paid on its last day + 1,
+  // i.e. 6 Jan pays 6 Dec–5 Jan, 6 Feb pays 6 Jan–5 Feb.
+  const rule = { start: '2026-12-06' };
+  const jan = { periodStart: '2026-12-06', periodEnd: '2027-01-05', payDate: '2027-01-06' };
+  const feb = { periodStart: '2027-01-06', periodEnd: '2027-02-05', payDate: '2027-02-06' };
+  const mar = { periodStart: '2027-02-06', periodEnd: '2027-03-05', payDate: '2027-03-06' };
+
+  it('lists each pay date that falls inside the range, once each', () => {
+    expect(monthlyPayments({ ...rule, from: '2026-12-01', to: '2027-02-28' })).toEqual([jan, feb]);
+  });
+
+  it('does not list the start day itself as a payment when later pay dates are in range', () => {
+    const payDates = monthlyPayments({ ...rule, from: '2026-12-06', to: '2027-02-28' }).map((p) => p.payDate);
+    expect(payDates).toEqual(['2027-01-06', '2027-02-06']);
+  });
+
+  it('includes a pay date that lands exactly on either end of the range', () => {
+    expect(monthlyPayments({ ...rule, from: '2027-01-06', to: '2027-01-06' })).toEqual([jan]);
+    expect(monthlyPayments({ ...rule, from: '2027-02-06', to: '2027-02-06' })).toEqual([feb]);
+  });
+
+  it('shows the upcoming payment when the range has no pay date but overlaps a period', () => {
+    expect(monthlyPayments({ ...rule, from: '2026-12-06', to: '2026-12-20' })).toEqual([jan]);
+    expect(monthlyPayments({ ...rule, from: '2027-01-10', to: '2027-01-20' })).toEqual([feb]);
+  });
+
+  it('shows nothing before the rule starts', () => {
+    expect(monthlyPayments({ ...rule, from: '2026-11-01', to: '2026-12-05' })).toEqual([]);
+  });
+
+  it('keeps the earlier periods of a rule that has since been replaced (until is exclusive)', () => {
+    // Replaced on 6 Feb: the 6 Dec and 6 Jan periods stood, the period starting 6 Feb belongs to the new rule.
+    expect(monthlyPayments({ ...rule, until: '2027-02-06', from: '2026-12-01', to: '2027-04-30' })).toEqual([jan, feb]);
+  });
+
+  it('stops starting periods after the group ends (groupEnd is inclusive)', () => {
+    expect(monthlyPayments({ ...rule, groupEnd: '2027-02-06', from: '2026-12-01', to: '2027-05-31' })).toEqual([jan, feb, mar]);
+  });
+
+  it('uses the last day of a short month when the start day does not exist in it', () => {
+    const payDates = monthlyPayments({ start: '2026-12-31', from: '2027-01-01', to: '2027-03-31' }).map((p) => p.payDate);
+    expect(payDates).toEqual(['2027-01-31', '2027-02-28', '2027-03-31']);
+  });
+
+  it('finds pay dates in a range that begins long after the rule started', () => {
+    const payDates = monthlyPayments({ start: '2025-01-15', from: '2026-12-10', to: '2027-01-20' }).map((p) => p.payDate);
+    expect(payDates).toEqual(['2026-12-15', '2027-01-15']);
   });
 });

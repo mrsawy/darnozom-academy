@@ -132,3 +132,59 @@ export function calculateTotal(baseAmount: number, bonuses: { amount: number }[]
   const bonusTotal = bonuses.reduce((acc, b) => acc + (b.amount || 0), 0);
   return roundToTwo(baseAmount + bonusTotal);
 }
+
+export interface IPaymentWindow {
+  /** YYYY-MM-DD the pay rule takes effect; the first monthly period starts here. */
+  start: string;
+  /** YYYY-MM-DD, exclusive: the day the rule is replaced or withdrawn. */
+  until?: string | null;
+  /** YYYY-MM-DD, inclusive: the last day the group runs. */
+  groupEnd?: string | null;
+  /** The range being looked at, YYYY-MM-DD, both ends included. */
+  from: string;
+  to: string;
+}
+
+/** One month of work and the day it is paid (the day after the period ends). All YYYY-MM-DD. */
+export interface IMonthlyPayment {
+  periodStart: string;
+  periodEnd: string;
+  payDate: string;
+}
+
+/**
+ * A monthly rule that starts on the 6th covers 6th to 5th each month and pays on the next 6th, so the first
+ * payment of a rule starting 6 Dec is on 6 Jan. A range shows the payments whose pay date falls in it; a range
+ * with no pay date but inside a period shows that period's upcoming payment instead. A month too short for the
+ * start day uses its last day. Pure calendar dates, no timezone.
+ */
+export function monthlyPayments(window: IPaymentWindow): IMonthlyPayment[] {
+  const utc = { zone: 'utc' };
+  const start = DateTime.fromISO(window.start, utc);
+  const from = DateTime.fromISO(window.from, utc);
+  const to = DateTime.fromISO(window.to, utc);
+  const until = window.until ? DateTime.fromISO(window.until, utc) : null;
+  const groupEnd = window.groupEnd ? DateTime.fromISO(window.groupEnd, utc) : null;
+
+  const periods: IMonthlyPayment[] = [];
+  // Start a month early: a period that began before the range can still be paid inside it.
+  const firstPeriod = Math.max(0, Math.floor(from.diff(start, 'months').months) - 1);
+  for (let k = firstPeriod; ; k += 1) {
+    const periodStart = start.plus({ months: k });
+    if (periodStart > to) break;
+    const payDate = start.plus({ months: k + 1 });
+    const ruleActive = !until || periodStart < until;
+    const groupRunning = !groupEnd || periodStart <= groupEnd;
+    if (ruleActive && groupRunning) {
+      periods.push({
+        periodStart: periodStart.toISODate() as string,
+        periodEnd: payDate.minus({ days: 1 }).toISODate() as string,
+        payDate: payDate.toISODate() as string,
+      });
+    }
+  }
+
+  const payingInRange = periods.filter((p) => p.payDate >= window.from && p.payDate <= window.to);
+  if (payingInRange.length > 0) return payingInRange;
+  return periods.filter((p) => p.periodStart <= window.to && p.periodEnd >= window.from);
+}

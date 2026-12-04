@@ -37,6 +37,21 @@ export interface IPayStatementLine {
   amount: number;
 }
 
+/** One payment that falls due inside a date range. */
+export interface IPayrollDue {
+  teacherId: string;
+  teacherName: string;
+  groupId: string;
+  groupName: string;
+  amount: number;
+  currency: Currency;
+  /** The month of work being paid, YYYY-MM-DD, both days included. */
+  periodStart: string;
+  periodEnd: string;
+  /** The day it is paid, YYYY-MM-DD. */
+  payDate: string;
+}
+
 export interface IPayrollLookup {
   groups: { id: string; name: string; teacherId: string }[];
   teachers: { id: string; name: string }[];

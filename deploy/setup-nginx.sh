@@ -4,7 +4,7 @@
 # Never touches the other sites' configs; the new config only goes live if `nginx -t` passes.
 set -euo pipefail
 
-WEB=academy.darnozom.com
+WEB=nozom.darnozom.com
 CONF=/etc/nginx/sites-available/darnozom-academy
 LINK=/etc/nginx/sites-enabled/darnozom-academy
 CLIENT_PORT=3065   # 127.0.0.1 -> client container
@@ -58,13 +58,23 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/$WEB/privkey.pem;
     include             /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam         /etc/letsencrypt/ssl-dhparams.pem;
-    # Socket.io (/realtime and /chat namespaces) is served by the NestJS server.
-    location /socket.io/ {
-$(proxy_block $SERVER_PORT)
+    # One hostname serves both apps. The Next.js client owns the locale pages (localePrefix is
+    # 'always'), its own /api routes, build assets and the public/ files; every other path is the
+    # NestJS server (REST, OAuth callback, payment webhooks, Socket.io).
+    location ~ ^/(ar|en|api|_next|images|fonts)(/|\$) {
+$(proxy_block $CLIENT_PORT)
+    }
+
+    location ~ ^/[^/]+\.(png|svg|ico|jpg|jpeg|webp|webmanifest|txt|xml|json)\$ {
+$(proxy_block $CLIENT_PORT)
+    }
+
+    location = / {
+$(proxy_block $CLIENT_PORT)
     }
 
     location / {
-$(proxy_block $CLIENT_PORT)
+$(proxy_block $SERVER_PORT)
     }
 }
 
