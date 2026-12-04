@@ -7,6 +7,7 @@ import {
   getTeacherDashboard,
   getParentDashboard,
 } from '@/lib/actions/dashboard/dashboard.action';
+import { unwrap } from '@/lib/utils/academics/unwrap';
 
 const ROOT = 'dashboard';
 
@@ -25,7 +26,7 @@ export const useAdminOverview = (enabled = true) =>
   useQuery({ queryKey: dashboardKeys.adminOverview(), queryFn: () => getAdminOverview(), enabled });
 
 export const useTeacherDashboard = (enabled = true) =>
-  useQuery({ queryKey: dashboardKeys.teacher(), queryFn: () => getTeacherDashboard(), enabled });
+  useQuery({ queryKey: dashboardKeys.teacher(), queryFn: async () => unwrap(await getTeacherDashboard()), enabled });
 
 export const useParentDashboard = (enabled = true) =>
-  useQuery({ queryKey: dashboardKeys.parent(), queryFn: () => getParentDashboard(), enabled });
+  useQuery({ queryKey: dashboardKeys.parent(), queryFn: async () => unwrap(await getParentDashboard()), enabled });

@@ -38,6 +38,7 @@ export function ScrollVelocityContainer({
   const smoothVelocity = useSpring(scrollVelocity, {
     damping: 50,
     stiffness: 400,
+    skipInitialAnimation: false,
   });
   const velocityFactor = useTransform(smoothVelocity, (v) => {
     const sign = v < 0 ? -1 : 1;
@@ -200,6 +201,7 @@ function ScrollVelocityRowLocal(props: ScrollVelocityRowProps) {
   const localSmoothVelocity = useSpring(localVelocity, {
     damping: 50,
     stiffness: 400,
+    skipInitialAnimation: false,
   });
   const localVelocityFactor = useTransform(localSmoothVelocity, (v) => {
     const sign = v < 0 ? -1 : 1;

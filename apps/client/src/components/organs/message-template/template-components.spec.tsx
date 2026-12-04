@@ -27,8 +27,7 @@ const mockTemplates: IMessageTemplate[] = [
     context: 'STUDENT',
     body: 'Hello {{studentName}}, welcome to {{groupName}}!',
     createdBy: 'user-1',
-    createdAt: '2026-10-15T00:00:00.000Z',
-    updatedAt: '2026-10-15T00:00:00.000Z',
+    updatedAt: new Date('2026-10-15T00:00:00.000Z'),
   },
   {
     _id: 'tmpl-2',
@@ -37,8 +36,7 @@ const mockTemplates: IMessageTemplate[] = [
     context: 'GROUP',
     body: 'Reminder: {{groupName}} starts at {{startDate}}.',
     createdBy: 'user-1',
-    createdAt: '2026-10-15T00:00:00.000Z',
-    updatedAt: '2026-10-15T00:00:00.000Z',
+    updatedAt: new Date('2026-10-15T00:00:00.000Z'),
   },
 ];
 

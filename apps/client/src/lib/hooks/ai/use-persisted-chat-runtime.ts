@@ -393,7 +393,7 @@ export function usePersistedChatRuntime(
             return;
           }
 
-          chatRef.current.setMessages((prev) => [...older, ...prev]);
+          chatRef.current.setMessages((prev) => [...(older as typeof prev), ...prev]);
 
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {

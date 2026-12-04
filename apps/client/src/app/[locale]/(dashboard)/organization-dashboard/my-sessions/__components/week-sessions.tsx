@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
+import type { SessionStatus } from '@darnozom/shared-types';
 import { SessionStatusBadge } from '@/components/organs/academics/session-status-badge';
 import { Link } from '@/i18n/navigation';
 import { ROUTE_ORG_SESSION } from '@/lib/data/constants/routes.constants';
@@ -41,7 +42,7 @@ function TeacherUpcomingSection() {
                     <span className="font-medium text-sm">
                       {session.groupName} · #{session.sessionNumber}
                     </span>
-                    <SessionStatusBadge status={session.status} />
+                    <SessionStatusBadge status={session.status as SessionStatus} />
                   </div>
                   <p className="text-muted-foreground text-xs mt-1">
                     {new Intl.DateTimeFormat(locale, {
@@ -148,7 +149,7 @@ export function WeekSessions() {
                     className="block rounded-md border p-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium">{formatClock(session.startsAt, locale)}</span>
-                      <SessionStatusBadge status={session.status} />
+                      <SessionStatusBadge status={session.status as SessionStatus} />
                     </div>
                     <p className="text-muted-foreground text-sm">
                       {session.groupName} · #{session.sequence}
