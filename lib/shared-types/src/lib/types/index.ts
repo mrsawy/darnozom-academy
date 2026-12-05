@@ -23,3 +23,5 @@ export * from './payroll/index';
 export * from './certificate/index';
 export * from './message-template/index';
 export * from './dashboard/index';
+export * from './custom-domain/index';
+export * from './page-builder/index';

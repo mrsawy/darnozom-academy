@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { AcademySettingsForm } from './__components/academy-settings-form/academy-settings-form';
+import { CustomDomainCard } from './__components/custom-domain-card';
 
 export default async function AcademySettingsPage() {
   const t = await getTranslations('AcademySettings');
@@ -12,6 +13,7 @@ export default async function AcademySettingsPage() {
       </div>
 
       <AcademySettingsForm />
+      <CustomDomainCard />
     </div>
   );
 }

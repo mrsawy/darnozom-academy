@@ -11,6 +11,7 @@ import {
   selectField,
   imageField,
   radioField,
+  unwrapPuckText,
 } from '../utils';
 import type { QuoteSectionProps } from './types';
 
@@ -89,20 +90,24 @@ const QuoteSection = () => {
           alignment ?? 'center'
         ] ?? 'items-center';
 
+      const authorText = unwrapPuckText(author).trim();
+      const roleText = unwrapPuckText(role).trim();
+      const companyText = unwrapPuckText(company).trim();
+
       const avatarEl =
         showAvatar !== 'no' &&
         (avatar ? (
           <img
             src={avatar}
-            alt={author ?? ''}
+            alt={authorText}
             className="h-14 w-14 rounded-full object-cover shadow-md ring-2"
             style={{ '--tw-ring-color': `${primary}40` } as CSSProperties}
           />
-        ) : author ? (
+        ) : authorText ? (
           <div
             className="flex h-14 w-14 items-center justify-center rounded-full text-lg font-extrabold text-white shadow-md"
             style={{ background: `linear-gradient(135deg, ${primary} 0%, #4f46e5 100%)` }}>
-            {author
+            {authorText
               .split(' ')
               .slice(0, 2)
               .map((n) => n[0]?.toUpperCase() ?? '')
@@ -110,17 +115,21 @@ const QuoteSection = () => {
           </div>
         ) : null);
 
-      const attribution = [author, role, company].some((x) => Boolean(x?.trim())) && (
+      const attribution = Boolean(authorText || roleText || companyText) && (
         <div className={`flex ${itemsAlign} gap-3`}>
           {avatarEl}
           <div className={alignClass}>
-            {author ? (
+            {authorText ? (
               <p className="leading-tight font-extrabold" style={{ color: textColor }}>
                 {author}
               </p>
             ) : null}
-            {[role, company].some((x) => Boolean(x?.trim())) ? (
-              <p className="text-sm text-gray-500">{[role, company].filter(Boolean).join(' · ')}</p>
+            {roleText || companyText ? (
+              <p className="text-sm text-gray-500">
+                {role}
+                {roleText && companyText ? ' · ' : ''}
+                {company}
+              </p>
             ) : null}
           </div>
         </div>
@@ -145,15 +154,17 @@ const QuoteSection = () => {
                 {avatar ? (
                   <img
                     src={avatar}
-                    alt={author ?? ''}
+                    alt={authorText}
                     className="h-14 w-14 rounded-full object-cover ring-2 ring-white/40"
                   />
                 ) : null}
                 <div className="text-left">
-                  {author ? <p className="text-lg font-extrabold">{author}</p> : null}
-                  {[role, company].some((x) => Boolean(x?.trim())) ? (
+                  {authorText ? <p className="text-lg font-extrabold">{author}</p> : null}
+                  {roleText || companyText ? (
                     <p className="text-sm opacity-75">
-                      {[role, company].filter(Boolean).join(' · ')}
+                      {role}
+                      {roleText && companyText ? ' · ' : ''}
+                      {company}
                     </p>
                   ) : null}
                 </div>
@@ -224,19 +235,21 @@ const QuoteSection = () => {
                 {showAvatar !== 'no' && avatar ? (
                   <img
                     src={avatar}
-                    alt={author ?? ''}
+                    alt={authorText}
                     className="h-16 w-16 rounded-full object-cover shadow-md"
                   />
                 ) : null}
                 <div className="text-left">
-                  {author ? (
+                  {authorText ? (
                     <p className="text-lg font-extrabold" style={{ color: textColor }}>
                       {author}
                     </p>
                   ) : null}
-                  {[role, company].some((x) => Boolean(x?.trim())) ? (
+                  {roleText || companyText ? (
                     <p className="text-sm text-gray-500">
-                      {[role, company].filter(Boolean).join(' · ')}
+                      {role}
+                      {roleText && companyText ? ' · ' : ''}
+                      {company}
                     </p>
                   ) : null}
                 </div>

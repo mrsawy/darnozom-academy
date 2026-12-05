@@ -1,0 +1,76 @@
+import { escapeHtmlText } from '@darnozom/shared-types';
+
+type FieldGroup = 'text' | 'links' | 'media';
+
+export interface ImportedHtmlField {
+  key: string;
+  group: FieldGroup;
+  label: string;
+}
+
+export interface ImportedHtmlContent {
+  editFields?: ImportedHtmlField[];
+  text?: Record<string, string>;
+  links?: Record<string, string>;
+  media?: Record<string, string>;
+}
+
+export function makeHtmlFields(fragment: Element) {
+  const editFields: ImportedHtmlField[] = [];
+  const values: Record<FieldGroup, Record<string, string>> = {
+    text: {},
+    links: {},
+    media: {},
+  };
+
+  function bind(group: FieldGroup, label: string, value: string) {
+    const key = `field${editFields.length + 1}`;
+    editFields.push({ key, group, label });
+    values[group][key] = value;
+    return `{{puck-import:${key}}}`;
+  }
+
+  const textElements =
+    'h1,h2,h3,h4,h5,h6,p,a,button,li,figcaption,summary,blockquote,dt,dd,small,strong,span,div,th,td,header,main,section,article,aside,footer';
+  for (const element of fragment.querySelectorAll(textElements)) {
+    if (element.closest('svg, pre, code, textarea')) continue;
+    for (const child of element.childNodes) {
+      if (child.nodeType !== Node.TEXT_NODE) continue;
+      const source = child.textContent ?? '';
+      const value = source.trim();
+      if (!value) continue;
+      const label = `${element.localName} · ${value.slice(0, 55)}`;
+      const start = source.indexOf(value);
+      child.textContent =
+        source.slice(0, start) + bind('text', label, value) + source.slice(start + value.length);
+    }
+  }
+
+  for (const link of fragment.querySelectorAll('a[href]')) {
+    const href = link.getAttribute('href') ?? '';
+    link.setAttribute('href', bind('links', href.slice(0, 65) || 'Link URL', href));
+  }
+
+  for (const element of fragment.querySelectorAll('img, video[src], audio[src], source[src]')) {
+    const src = element.getAttribute('src') ?? '';
+    const label = element.getAttribute('alt') || element.localName;
+    element.setAttribute('src', bind('media', `${label.slice(0, 55)} · URL`, src));
+    if (element.matches('img')) {
+      element.setAttribute(
+        'alt',
+        bind('media', `${label.slice(0, 55)} · Alt text`, element.getAttribute('alt') ?? '')
+      );
+    }
+  }
+
+  return { html: fragment.innerHTML, editFields, ...values };
+}
+
+export function renderHtmlFields(html: string, content: ImportedHtmlContent): string {
+  if (!content.editFields?.length) return html;
+  const fields = new Map(content.editFields.map((field) => [field.key, field.group]));
+  return html.replace(/\{\{puck-import:(field\d+)\}\}/g, (marker, key: string) => {
+    const group = fields.get(key);
+    return group ? escapeHtmlText(content[group]?.[key] ?? '') : marker;
+  });
+}

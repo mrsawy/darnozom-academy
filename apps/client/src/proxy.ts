@@ -7,8 +7,60 @@ import { PUBLIC_PREFIX_ROUTES, PUBLIC_ROUTES } from '@/lib/route.config';
 import { IUser } from './lib/types/user/user.interface';
 import { AUTH_COOKIE_NAME, REFRESH_TOKEN_NAME, SESSION_ID_COOKIE_NAME } from './lib/data/constants';
 import { getDashboardUrl } from './lib/utils/routes/getDashboardUrl';
-import { Roles } from '@darnozom/shared-types';
+import { Roles, type ResolvedCustomDomain } from '@darnozom/shared-types';
 import { ROUTE_ONBOARDING } from './lib/data/constants/routes.constants';
+import {
+  getPlatformBaseOrigin,
+  isPlatformHostname,
+  isPlatformOnlyPath,
+  normalizeRequestHostname,
+  resolveCustomDomainTargetSlug,
+} from './lib/utils/custom-domain-routing';
+
+export { isPlatformHostname } from './lib/utils/custom-domain-routing';
+
+interface ProxyDomainCacheEntry {
+  data: ResolvedCustomDomain | null;
+  expiresAt: number;
+}
+
+const customDomainCache = new Map<string, ProxyDomainCacheEntry>();
+
+function extractIncomingHostname(request: NextRequest): string {
+  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const hostHeader = request.headers.get('host')?.split(',')[0]?.trim();
+  const raw = forwardedHost || hostHeader || request.nextUrl.hostname || '';
+  return normalizeRequestHostname(raw);
+}
+
+async function resolveCustomDomainInProxy(
+  hostname: string,
+  internalOrigin: string
+): Promise<ResolvedCustomDomain | null> {
+  const now = Date.now();
+  const hit = customDomainCache.get(hostname);
+  if (hit && hit.expiresAt > now) {
+    return hit.data;
+  }
+
+  try {
+    const resolveUrl = new URL('/api/domains/resolve', `${internalOrigin}/`);
+    resolveUrl.searchParams.set('host', hostname);
+    const resp = await fetch(resolveUrl);
+    if (!resp.ok) {
+      if (process.env.NODE_ENV === 'production') {
+        customDomainCache.set(hostname, { data: null, expiresAt: now + 20_000 });
+      }
+      return null;
+    }
+    const resolved = (await resp.json()) as ResolvedCustomDomain;
+    const ttl = process.env.NODE_ENV === 'production' ? 120_000 : 2_000;
+    customDomainCache.set(hostname, { data: resolved, expiresAt: now + ttl });
+    return resolved;
+  } catch {
+    return null;
+  }
+}
 
 /** Greppable prefix for `docker logs` / local `pnpm dev` stdout */
 const LOG_PREFIX = '[client:proxy]';
@@ -116,6 +168,57 @@ async function trySilentRefresh(
 export default async function proxy(request: NextRequest & { user?: IUser }) {
   try {
     const { pathname } = request.nextUrl;
+    const incomingHostname = extractIncomingHostname(request);
+
+    // ── Custom Academy Domain Routing ──────────────────────────────────
+    if (!isPlatformHostname(incomingHostname)) {
+      const localeMatch = pathname.match(/^\/(ar|en)(?=\/|$)/);
+      const locale = localeMatch ? localeMatch[1] : 'ar';
+      const cleanPath = pathname.replace(/^\/(ar|en)(?=\/|$)/, '') || '/';
+
+      if (isPlatformOnlyPath(cleanPath)) {
+        const target = new URL(`/${locale}${cleanPath}${request.nextUrl.search}`, `${getPlatformBaseOrigin()}/`);
+        return NextResponse.redirect(target);
+      }
+
+      const internalOrigin = getInternalAppOrigin();
+      const resolvedDomain = await resolveCustomDomainInProxy(incomingHostname, internalOrigin);
+
+      if (!resolvedDomain) {
+        return new NextResponse('Domain is not connected to an active academy.', {
+          status: 404,
+          headers: { 'content-type': 'text/plain; charset=utf-8' },
+        });
+      }
+
+      const targetPageSlug = resolveCustomDomainTargetSlug(
+        cleanPath,
+        resolvedDomain.organizationSlug,
+        resolvedDomain.homePageSlug
+      );
+
+      if (!targetPageSlug) {
+        return new NextResponse('No published homepage configured for this domain yet.', {
+          status: 404,
+          headers: { 'content-type': 'text/plain; charset=utf-8' },
+        });
+      }
+
+      const rewriteUrl = request.nextUrl.clone();
+      rewriteUrl.pathname = `/${locale}/x/${resolvedDomain.organizationSlug}/${targetPageSlug}`;
+
+      const requestHeaders = new Headers(request.headers);
+      requestHeaders.set('x-custom-domain', incomingHostname);
+      requestHeaders.set('x-organization-slug', resolvedDomain.organizationSlug);
+      requestHeaders.set('x-pathname', rewriteUrl.pathname);
+
+      const rewritten = NextResponse.rewrite(rewriteUrl, {
+        request: { headers: requestHeaders },
+      });
+      rewritten.headers.set('x-custom-domain', incomingHostname);
+      return rewritten;
+    }
+
     const pathWithoutLocale = pathname.replace(/^\/(ar|en)/, '');
 
     // Extract locale from pathname (defaults to 'ar' if not found)

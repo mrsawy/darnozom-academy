@@ -10,6 +10,7 @@ import {
   selectField,
   arrayField,
   imageField,
+  unwrapPuckText,
 } from '../utils';
 import type { CourseShowcaseSectionProps, CourseShowcaseCourse } from './types';
 import { useTranslations } from 'next-intl';
@@ -66,7 +67,7 @@ const CourseShowcase = () => {
         duration: textField(true),
         level: textField(true),
         badge: textField(true),
-        category: textField(true),
+        category: textField(false),
         link: linkField(),
         learnMoreText: textField(true),
       }),
@@ -155,7 +156,9 @@ const CourseShowcase = () => {
 
       const categories: string[] = [
         ...new Set(
-          courses?.map((c: CourseShowcaseCourse) => c.category).filter(Boolean) as string[]
+          (courses ?? [])
+            .map((c: CourseShowcaseCourse) => unwrapPuckText(c.category).trim())
+            .filter(Boolean)
         ),
       ];
 
@@ -235,7 +238,7 @@ const CourseShowcase = () => {
                       {course.title}
                     </h3>
                     <p className="mb-4 text-sm text-gray-600">
-                      {t('byInstructor', { instructor: course.instructor ?? '' })}
+                      {t.rich('byInstructor', { instructor: () => <>{course.instructor}</> })}
                     </p>
                     <div className="mb-4 flex items-center justify-between">
                       <div className="flex items-center gap-2">

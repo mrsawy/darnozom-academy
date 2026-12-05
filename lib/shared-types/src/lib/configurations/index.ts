@@ -5,3 +5,4 @@ export * from './ai/index';
 export * from './validation/index';
 export * from './realtime/index';
 export * from './notification/index';
+export * from './page-builder/index';

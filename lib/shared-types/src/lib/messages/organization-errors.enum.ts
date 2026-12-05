@@ -11,6 +11,16 @@ export enum OrganizationErrors {
   EMAIL_MUST_BE_VERIFIED_FIRST = 'emailMustBeVerifiedFirst',
   /** Approval requires submitted identity documents. */
   IDENTITY_MUST_BE_SUBMITTED_FIRST = 'identityMustBeSubmittedFirst',
+  /** Custom domain format is invalid. */
+  INVALID_CUSTOM_DOMAIN = 'invalidCustomDomain',
+  /** Custom domain is reserved by the platform. */
+  CUSTOM_DOMAIN_RESERVED = 'customDomainReserved',
+  /** Custom domain is already claimed by another organization. */
+  CUSTOM_DOMAIN_ALREADY_IN_USE = 'customDomainAlreadyInUse',
+  /** Custom domain DNS verification failed. */
+  CUSTOM_DOMAIN_VERIFICATION_FAILED = 'customDomainVerificationFailed',
+  /** No custom domain is configured on this organization. */
+  CUSTOM_DOMAIN_NOT_CONFIGURED = 'customDomainNotConfigured',
 }
 
 export enum OrganizationSuccessMessages {

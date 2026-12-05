@@ -1,5 +1,6 @@
 import { Ctx, MessagePattern, Payload } from '@nestjs/microservices';
 import { OrganizationService } from './organization.service';
+import { CustomDomainService } from './services/custom-domain.service';
 import { Controller } from '@nestjs/common';
 import mongoose from 'mongoose';
 import { Organization } from './entities/organization.entity';
@@ -9,10 +10,20 @@ import { RpcValidationPipe } from 'src/utils/RpcValidationPipe';
 import { IUserContext } from 'src/utils/types/IUserContext.interface';
 import { actorFromContext } from 'src/academics/common/actor';
 import { UpdateOrganizationSettingsDto } from './dto/update-organization-settings.dto';
+import {
+  ResolveCustomDomainDto,
+  SetCustomDomainDto,
+  SetCustomDomainHomePageDto,
+} from './dto/custom-domain.dto';
+import { ApplyRpcErrorHandling } from 'src/utils/docerators/error-handeling/class/ApplyRpcErrorHandling.decorator';
 
+@ApplyRpcErrorHandling
 @Controller()
 export class OrganizationControllerMessage {
-  constructor(private readonly organizationService: OrganizationService) {}
+  constructor(
+    private readonly organizationService: OrganizationService,
+    private readonly customDomainService: CustomDomainService
+  ) {}
 
   @MessagePattern('organization.findOne')
   findOne(@Payload() payload: mongoose.RootFilterQuery<Organization>) {
@@ -34,5 +45,47 @@ export class OrganizationControllerMessage {
   @MessagePattern('organization.settings.update')
   updateSettings(@Payload(new RpcValidationPipe()) payload: UpdateOrganizationSettingsDto, @Ctx() context: IUserContext) {
     return this.organizationService.updateSettings(actorFromContext(context).organizationId, payload);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.SETTING })
+  @MessagePattern('organization.domain.get')
+  getDomainSettings(@Ctx() context: IUserContext) {
+    return this.customDomainService.getSettings(actorFromContext(context).organizationId);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.SETTING })
+  @MessagePattern('organization.domain.set')
+  setDomain(@Payload(new RpcValidationPipe()) payload: SetCustomDomainDto, @Ctx() context: IUserContext) {
+    return this.customDomainService.setCustomDomain(actorFromContext(context).organizationId, payload.hostname);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.SETTING })
+  @MessagePattern('organization.domain.verify')
+  verifyDomain(@Ctx() context: IUserContext) {
+    return this.customDomainService.verifyCustomDomain(actorFromContext(context).organizationId);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.SETTING })
+  @MessagePattern('organization.domain.remove')
+  removeDomain(@Ctx() context: IUserContext) {
+    return this.customDomainService.removeCustomDomain(actorFromContext(context).organizationId);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.SETTING })
+  @MessagePattern('organization.domain.setHomePage')
+  setDomainHomePage(
+    @Payload(new RpcValidationPipe()) payload: SetCustomDomainHomePageDto,
+    @Ctx() context: IUserContext
+  ) {
+    return this.customDomainService.setHomePageSlug(
+      actorFromContext(context).organizationId,
+      payload.homePageSlug
+    );
+  }
+
+  /** Unauthenticated lookup used by Next.js host-rewriting middleware. */
+  @MessagePattern('organization.domain.resolve')
+  resolveDomain(@Payload() payload: ResolveCustomDomainDto) {
+    return this.customDomainService.resolveByHostname(payload?.hostname ?? '');
   }
 }

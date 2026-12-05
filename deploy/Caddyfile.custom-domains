@@ -1,0 +1,42 @@
+# Darnozom Academy — On-Demand TLS Caddyfile for Custom Academy Domains
+#
+# Automatically issues & renews Let's Encrypt HTTPS certificates on the first
+# request for `nozom.darnozom.com` AND any academy custom domain whose DNS
+# verification status is `VERIFIED` in MongoDB.
+#
+# The `ask` endpoint is restricted to loopback/internal IPs and returns 200 OK
+# only for `nozom.darnozom.com` or verified custom domains.
+
+{
+    on_demand_tls {
+        ask http://127.0.0.1:5065/internal/domains/allow
+    }
+}
+
+https:// {
+    tls {
+        on_demand
+    }
+
+    @server_routes {
+        path /socket.io* /auth* /ai* /payment/webhook/*
+    }
+
+    handle @server_routes {
+        reverse_proxy 127.0.0.1:5065 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Host {host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    handle {
+        reverse_proxy 127.0.0.1:3065 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Host {host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+}

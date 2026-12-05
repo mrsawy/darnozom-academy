@@ -13,6 +13,7 @@ import {
   linkField,
   arrayField,
   imageField,
+  unwrapPuckText,
 } from '../utils';
 import type { TeamSectionProps, TeamMember } from './types';
 import { useTranslations } from 'next-intl';
@@ -23,8 +24,8 @@ const colsMap: Record<string, string> = {
   '4': 'sm:grid-cols-2 lg:grid-cols-4',
 };
 
-function initials(name: string) {
-  return name
+function initials(name: unknown) {
+  return unwrapPuckText(name)
     .split(' ')
     .slice(0, 2)
     .map((n) => n[0]?.toUpperCase() ?? '')

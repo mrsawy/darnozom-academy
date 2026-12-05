@@ -8,10 +8,16 @@ import { Organization, OrganizationSchema } from './entities/organization.entity
 import { OrganizationControllerMessage } from './organization.controller.message';
 import { SubscriptionModule } from 'src/subscription/subscription.module';
 import { OrganizationStatsListener } from './events/organization-stats.listener';
+import { Page, PageSchema } from 'src/page/entities/page.entity';
+import { CustomDomainService } from './services/custom-domain.service';
+import { InternalDomainsController } from './controllers/internal-domains.controller';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Organization.name, schema: OrganizationSchema }]),
+    MongooseModule.forFeature([
+      { name: Organization.name, schema: OrganizationSchema },
+      { name: Page.name, schema: PageSchema },
+    ]),
     SubscriptionModule,
     // Needed by RequirePermissionsGuard (AuthGuard -> AuthService) on the settings handlers.
     // AuthModule already imports OrganizationModule, hence forwardRef.
@@ -19,8 +25,8 @@ import { OrganizationStatsListener } from './events/organization-stats.listener'
     // Provides CaslAbilityFactory, the guard's second dependency.
     RoleModule,
   ],
-  controllers: [OrganizationController, OrganizationControllerMessage],
-  providers: [OrganizationService, OrganizationStatsListener],
-  exports: [MongooseModule, OrganizationService],
+  controllers: [OrganizationController, InternalDomainsController, OrganizationControllerMessage],
+  providers: [OrganizationService, CustomDomainService, OrganizationStatsListener],
+  exports: [MongooseModule, OrganizationService, CustomDomainService],
 })
 export class OrganizationModule {}

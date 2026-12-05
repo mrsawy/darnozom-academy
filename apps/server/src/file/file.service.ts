@@ -26,6 +26,13 @@ const ALLOWED_MIME_TYPES = [
   // Excel
   'application/vnd.ms-excel',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  // Page Builder static assets & audio
+  'text/html',
+  'text/css',
+  'text/plain',
+  'audio/mpeg',
+  'audio/mp4',
+  'audio/wav',
 ] as const;
 
 export type AllowedMimeType = (typeof ALLOWED_MIME_TYPES)[number];

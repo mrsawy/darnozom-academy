@@ -10,6 +10,7 @@ import {
   selectField,
   arrayField,
   imageField,
+  unwrapPuckText,
 } from '../utils';
 import type { InstructorSectionProps, Instructor } from './types';
 import { useTranslations } from 'next-intl';
@@ -200,9 +201,9 @@ const InstructorSection = () => {
                         </div>
                       </div>
                     )}
-                    {featuredInstructor.expertise ? (
+                    {unwrapPuckText(featuredInstructor.expertise) ? (
                       <div className="mb-6 flex flex-wrap gap-2">
-                        {featuredInstructor.expertise
+                        {unwrapPuckText(featuredInstructor.expertise)
                           .split(',')
                           .map((skill: string, idx: number) => (
                             <span
@@ -284,9 +285,9 @@ const InstructorSection = () => {
                       </div>
                     )}
 
-                    {instructor.expertise ? (
+                    {unwrapPuckText(instructor.expertise) ? (
                       <div className="mb-6 flex flex-wrap justify-center gap-2">
-                        {instructor.expertise
+                        {unwrapPuckText(instructor.expertise)
                           .split(',')
                           .slice(0, 3)
                           .map((skill: string, sIdx: number) => (

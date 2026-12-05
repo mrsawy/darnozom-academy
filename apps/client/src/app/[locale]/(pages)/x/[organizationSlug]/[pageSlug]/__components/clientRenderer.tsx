@@ -1,7 +1,11 @@
 'use client';
-import { config } from '@/app/[locale]/(dashboard)/organization-dashboard/my-pages/__components/puck-editor';
+
+import { useMemo } from 'react';
+import { buildPuckConfig } from '@/app/[locale]/(dashboard)/organization-dashboard/my-pages/__utils/build-puck-config';
+import { useExpandedHtmlPage } from '@/app/[locale]/(dashboard)/organization-dashboard/my-pages/__utils/use-expanded-html-page';
 import { IPage } from '@/lib/types/page/page.interface';
-import { Render, type Config, type Data } from '@puckeditor/core';
+import type { ICustomComponentItem } from '@darnozom/shared-types';
+import { Render, type Data } from '@puckeditor/core';
 
 function toPuckData(page: IPage): Data {
   const pd = page.pageData;
@@ -14,10 +18,20 @@ function toPuckData(page: IPage): Data {
   };
 }
 
-export default function ClientRenderer({ page }: { page: IPage }) {
+export default function ClientRenderer({
+  page,
+  customComponents = [],
+}: {
+  page: IPage;
+  customComponents?: ICustomComponentItem[];
+}) {
+  const dynamicConfig = useMemo(() => buildPuckConfig(customComponents), [customComponents]);
+  const data = useMemo(() => toPuckData(page), [page]);
+  const { expanded: expandedData } = useExpandedHtmlPage(data, customComponents);
+
   return (
     <div>
-      <Render config={config as unknown as Config} data={toPuckData(page)} />
+      <Render config={dynamicConfig} data={expandedData} />
     </div>
   );
 }

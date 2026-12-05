@@ -26,6 +26,25 @@ export const textareaField = (contentEditable = true) => ({
   contentEditable,
 });
 
+/**
+ * Extracts plain text from a Puck prop value. When `contentEditable: true` is
+ * enabled in `@puckeditor/core`, Puck passes a React element into `render`
+ * during editing instead of a raw string.
+ */
+export function unwrapPuckText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) {
+    return value.map((item) => unwrapPuckText(item)).join('');
+  }
+  if (value && typeof value === 'object' && 'props' in value) {
+    const p = (value as { props?: Record<string, unknown> }).props;
+    if (typeof p?.value === 'string') return p.value;
+    if (p?.children !== undefined) return unwrapPuckText(p.children);
+  }
+  return '';
+}
+
 export const linkField = () => ({
   type: 'text' as const,
   label: 'URL',

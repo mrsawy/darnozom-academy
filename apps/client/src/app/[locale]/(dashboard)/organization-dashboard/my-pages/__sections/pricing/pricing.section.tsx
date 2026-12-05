@@ -9,6 +9,7 @@ import {
   radioField,
   selectField,
   linkField,
+  unwrapPuckText,
 } from '../utils';
 import type { PricingSectionProps, PricingPlan } from './types';
 import { useTranslations } from 'next-intl';
@@ -55,7 +56,7 @@ const PricingSection = () => {
           ]),
           badge: textField(true),
           buttonLink: linkField(),
-          customButtonText: textField(true),
+          customButtonText: textField(false),
           accentColor: colorField(),
         },
       },
@@ -178,6 +179,8 @@ const PricingSection = () => {
               {plansArray.map((plan, idx) => {
                 const isHighlighted = plan.highlighted === 'yes';
                 const planAccent = plan.accentColor ?? primaryColor;
+                const features = unwrapPuckText(plan.features).split('\n').filter(Boolean);
+                const customButtonText = unwrapPuckText(plan.customButtonText).trim();
 
                 const gradientStyle =
                   style === 'gradient'
@@ -235,21 +238,16 @@ const PricingSection = () => {
                       </div>
 
                       <ul className="mb-8 space-y-3">
-                        {plan.features
-                          ? plan.features
-                              .split('\n')
-                              .filter(Boolean)
-                              .map((feature, fIdx) => (
-                                <li key={fIdx} className="flex items-start gap-3">
-                                  <span
-                                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                                    style={{ backgroundColor: planAccent }}>
-                                    ✓
-                                  </span>
-                                  <span className="text-sm text-gray-700">{feature}</span>
-                                </li>
-                              ))
-                          : null}
+                        {features.map((feature, fIdx) => (
+                          <li key={fIdx} className="flex items-start gap-3">
+                            <span
+                              className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                              style={{ backgroundColor: planAccent }}>
+                              ✓
+                            </span>
+                            <span className="text-sm text-gray-700">{feature}</span>
+                          </li>
+                        ))}
                       </ul>
 
                       <a
@@ -260,7 +258,7 @@ const PricingSection = () => {
                             ? { backgroundColor: planAccent }
                             : { backgroundColor: `${planAccent}15`, color: planAccent }
                         }>
-                        {plan.customButtonText?.trim() ? plan.customButtonText.trim() : buttonText}
+                        {customButtonText || buttonText}
                       </a>
                     </div>
                   </div>

@@ -8,6 +8,8 @@ import {
   ApprovalStatus,
   PAYMENT_METHOD_RECEIPT_UPLOAD,
   PaymentProvider,
+  CustomDomainStatus,
+  CustomDomainConfig,
 } from '@darnozom/shared-types';
 import { DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR, DEFAULT_THEME_ID } from '../constants/branding.constants';
 
@@ -182,9 +184,44 @@ export class Organization extends Document<Types.ObjectId> {
   /** Short code for certificates and invoice serials (3-6 uppercase chars, e.g. 'NOZOM'). */
   @Prop({ type: String, required: false, trim: true, uppercase: true })
   shortCode?: string;
+
+  /** Optional custom domain configuration for academy pages. */
+  @Prop({
+    type: {
+      hostname: { type: String, default: null },
+      status: {
+        type: String,
+        enum: Object.values(CustomDomainStatus),
+        default: CustomDomainStatus.UNCONFIGURED,
+      },
+      verificationToken: { type: String, default: null },
+      verifiedAt: { type: Date, default: null },
+      lastCheckedAt: { type: Date, default: null },
+      lastError: { type: String, default: null },
+      homePageSlug: { type: String, default: null },
+    },
+    default: () => ({
+      hostname: null,
+      status: CustomDomainStatus.UNCONFIGURED,
+      verificationToken: null,
+      verifiedAt: null,
+      lastCheckedAt: null,
+      lastError: null,
+      homePageSlug: null,
+    }),
+  })
+  customDomain: CustomDomainConfig;
 }
 
 export const OrganizationSchema = SchemaFactory.createForClass(Organization);
+
+OrganizationSchema.index(
+  { 'customDomain.hostname': 1 },
+  {
+    unique: true,
+    partialFilterExpression: { 'customDomain.hostname': { $type: 'string' } },
+  }
+);
 
 OrganizationSchema.plugin(mongoosePaginate);
 

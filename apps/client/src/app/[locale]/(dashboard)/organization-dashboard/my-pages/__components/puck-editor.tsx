@@ -1,116 +1,22 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Puck } from '@puckeditor/core';
+import { Puck, type Data } from '@puckeditor/core';
 import '@puckeditor/core/puck.css';
-import { HeroSection, HeroWithVideo } from '../__sections/hero';
-import FeaturedGridSection from '../__sections/featured-grid/featuredGrid.sections';
-
-import FeatureCardsSection from '../__sections/featured-grid/featureCards.section';
-import CourseShowcase from '../__sections/courseShowcase';
-import StatsSection from '../__sections/stats';
-import TestimonialSection from '../__sections/testimonial';
-import CTASection from '../__sections/cta';
-import FAQSection from '../__sections/faq';
-import FooterSection from '../__sections/footer';
-import InstructorSection from '../__sections/instructor';
-import BlogSection from '../__sections/blog';
-import TimelineSection from '../__sections/timeline';
-import TeamSection from '../__sections/team';
-import LogoCloudSection from '../__sections/logoCloud';
-import HeaderSection from '../__sections/header';
-import ImageSection from '../__sections/image';
-import NewsLetterSection from '../__sections/newsLetter';
-import PricingSection from '../__sections/pricing';
-import ButtonSection from '../__sections/button';
-import DividerSection from '../__sections/divider';
-import SpacerSection from '../__sections/spacer';
-import VideoSection from '../__sections/video';
-import GallerySection from '../__sections/gallery';
-import ContactFormSection from '../__sections/contact-form';
-import CountdownSection from '../__sections/countdown';
-import AlertSection from '../__sections/alert';
-import QuoteSection from '../__sections/quote';
-import TextBlockSection from '../__sections/text-block';
-import TwoColumnSection from '../__sections/two-column';
-import type { Config, Data } from '@puckeditor/core';
+import { buildPuckConfig } from '../__utils/build-puck-config';
 import { normalizePuckData } from '../__utils/normalize-puck-data';
+import { useExpandedHtmlPage } from '../__utils/use-expanded-html-page';
 import { useUpdatePage } from '@/lib/hooks/page/page.hook';
+import { useCustomComponents } from '@/lib/hooks/page/page-builder.hook';
 import useGeneralStore from '@/lib/store/generalStore';
 import { useTranslations } from 'next-intl';
+import { PuckAiStudioTrigger } from './puck-ai-studio-drawer';
+import PuckEditorSkeleton from './puck-editor.skeleton';
+import type { ICustomComponentItem } from '@darnozom/shared-types';
 
-export const config = {
-  categories: {
-    Header: {
-      title: 'Layout',
-      components: ['Header', 'Footer', 'Divider', 'Spacer'],
-    },
-    Hero: {
-      title: 'Hero Sections',
-      components: ['HeroSection', 'HeroWithVideo'],
-    },
-    Content: {
-      title: 'Content',
-      components: ['TextBlock', 'TwoColumn', 'Quote', 'Image', 'GallerySection', 'Video'],
-    },
-    Features: {
-      title: 'Features & Stats',
-      components: ['FeatureGrid', 'FeatureCards', 'StatsSection', 'LogoCloud'],
-    },
-    Courses: {
-      title: 'Courses & Team',
-      components: ['CourseShowcase', 'InstructorSection', 'TeamSection', 'Timeline'],
-    },
-    Conversion: {
-      title: 'Conversion',
-      components: [
-        'CTASection',
-        'PricingSection',
-        'Countdown',
-        'NewsLetter',
-        'ContactForm',
-        'Button',
-      ],
-    },
-    Misc: {
-      title: 'Social Proof & Misc',
-      components: ['TestimonialSection', 'FAQSection', 'BlogSection', 'Alert'],
-    },
-  },
-
-  components: {
-    Header: HeaderSection(),
-    HeroSection: HeroSection(),
-    HeroWithVideo: HeroWithVideo(),
-    FeatureGrid: FeaturedGridSection(),
-    FeatureCards: FeatureCardsSection(),
-    CourseShowcase: CourseShowcase(),
-    StatsSection: StatsSection(),
-    TestimonialSection: TestimonialSection(),
-    CTASection: CTASection(),
-    FAQSection: FAQSection(),
-    Footer: FooterSection(),
-    InstructorSection: InstructorSection(),
-    BlogSection: BlogSection(),
-    Timeline: TimelineSection(),
-    TeamSection: TeamSection(),
-    LogoCloud: LogoCloudSection(),
-    Image: ImageSection(),
-    NewsLetter: NewsLetterSection(),
-    PricingSection: PricingSection(),
-    Button: ButtonSection(),
-    Divider: DividerSection(),
-    Spacer: SpacerSection(),
-    Video: VideoSection(),
-    GallerySection: GallerySection(),
-    ContactForm: ContactFormSection(),
-    Countdown: CountdownSection(),
-    Alert: AlertSection(),
-    Quote: QuoteSection(),
-    TextBlock: TextBlockSection(),
-    TwoColumn: TwoColumnSection(),
-  },
-};
+/** Default static config export preserved for backwards compatibility. */
+export const config = buildPuckConfig([]);
+const EMPTY_CUSTOM_COMPONENTS: ICustomComponentItem[] = [];
 
 interface PuckEditorProps {
   /** Page slug from the route — passed from the server page so save targets the correct document. */
@@ -121,6 +27,12 @@ interface PuckEditorProps {
 export default function PuckEditor({ slug, initialData }: PuckEditorProps) {
   const t = useTranslations('PuckEditor');
   const updatePage = useUpdatePage();
+  const { data: customComponents = EMPTY_CUSTOM_COMPONENTS, isPending } = useCustomComponents();
+
+  const dynamicConfig = useMemo(
+    () => buildPuckConfig(customComponents),
+    [customComponents]
+  );
 
   const defaultInitialData = useMemo(
     () => ({
@@ -134,6 +46,7 @@ export default function PuckEditor({ slug, initialData }: PuckEditorProps) {
     () => normalizePuckData(initialData ?? defaultInitialData),
     [initialData, defaultInitialData]
   );
+  const { expanded: editorData, canParse } = useExpandedHtmlPage(data, customComponents);
 
   const save = async (pageData: Data) => {
     useGeneralStore.setState({ generalIsLoading: true });
@@ -143,10 +56,23 @@ export default function PuckEditor({ slug, initialData }: PuckEditorProps) {
       useGeneralStore.setState({ generalIsLoading: false });
     }
   };
+
+  if (!canParse || (isPending && data.content.some(({ type }) => type.startsWith('CustomComp_')))) {
+    return <PuckEditorSkeleton />;
+  }
+
   return (
     <Puck
-      config={config as unknown as Config}
-      data={data}
+      config={dynamicConfig}
+      data={editorData}
+      overrides={{
+        headerActions: ({ children }) => (
+          <div className="flex items-center gap-2">
+            <PuckAiStudioTrigger customComponents={customComponents} />
+            {children}
+          </div>
+        ),
+      }}
       onPublish={(pageData) => {
         void save(pageData);
       }}

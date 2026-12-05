@@ -5,7 +5,7 @@ import { DataTable } from '@/components/molecules/data-table/data-table';
 import { IPage } from '@/lib/types/page/page.interface';
 import { ColumnDef } from '@tanstack/react-table';
 import { Button } from '@/components/atoms/button';
-import { IconDotsVertical, IconSearch, IconExternalLink, IconEdit } from '@tabler/icons-react';
+import { IconDotsVertical, IconSearch, IconExternalLink, IconEdit, IconHome, IconWorld } from '@tabler/icons-react';
 import { Input } from '@/components/atoms/input';
 import {
   DropdownMenu,
@@ -21,6 +21,11 @@ import {
   usePagesByOrganization,
   useTogglePageStatus,
 } from '@/lib/hooks/page/page.hook';
+import {
+  useCustomDomainSettings,
+  useSetDomainHomePage,
+} from '@/lib/hooks/organization/custom-domain.hook';
+import { CustomDomainStatus } from '@darnozom/shared-types';
 import useGeneralStore from '@/lib/store/generalStore';
 import { Organization } from '@/lib/types/organization/organization.interface';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -47,8 +52,16 @@ const formatDate = (date: Date | string | undefined) => {
 
 function PageDataTable({ organization }: { organization: Organization }) {
   const t = useTranslations('PageDataTable');
+  const tDomain = useTranslations('CustomDomainSettings');
   const router = useRouter();
   const { data: pages } = usePagesByOrganization();
+  const { data: domainSettings } = useCustomDomainSettings();
+  const setHomePageMutation = useSetDomainHomePage();
+  const verifiedCustomHost =
+    domainSettings?.customDomain?.status === CustomDomainStatus.VERIFIED
+      ? domainSettings.customDomain.hostname
+      : null;
+  const currentHomePageSlug = domainSettings?.customDomain?.homePageSlug ?? null;
 
   const { data: activeSubscription, isPending: isSubscriptionPending } =
     useQuery<ActiveSubscriptionResponse | null>({
@@ -117,10 +130,20 @@ function PageDataTable({ organization }: { organization: Organization }) {
 
   const handleViewPage = useCallback(
     (slug: string) => {
-      // Open page in new tab
+      if (verifiedCustomHost) {
+        const isLocalTestHost =
+          verifiedCustomHost.endsWith('.test') ||
+          verifiedCustomHost.endsWith('.127.0.0.1.sslip.io');
+        const origin = isLocalTestHost
+          ? `http://${verifiedCustomHost}:${window.location.port || '3065'}`
+          : `https://${verifiedCustomHost}`;
+        const path = currentHomePageSlug === slug ? '' : `/${slug}`;
+        window.open(`${origin}${path}`, '_blank');
+        return;
+      }
       window.open(`/x/${organization.slug}/${slug}`, '_blank');
     },
-    [organization.slug]
+    [organization.slug, verifiedCustomHost, currentHomePageSlug]
   );
 
   const columns: ColumnDef<IPage>[] = useMemo(
@@ -131,11 +154,27 @@ function PageDataTable({ organization }: { organization: Organization }) {
         cell: ({ row }) => {
           return (
             <div className="ms-3 w-[250px]">
-              <h3 className="truncate font-medium" title={row.original.title}>
-                {row.original.title}
-              </h3>
-              <p className="truncate text-sm opacity-70" title={`/${row.original.slug}`}>
-                /{row.original.slug}
+              <div className="flex items-center gap-1.5">
+                <h3 className="truncate font-medium" title={row.original.title}>
+                  {row.original.title}
+                </h3>
+                {currentHomePageSlug === row.original.slug && (
+                  <Badge variant="outline" className="gap-1 text-[10px] px-1.5 py-0">
+                    <IconHome className="h-3 w-3" />
+                    {tDomain('homeBadge')}
+                  </Badge>
+                )}
+              </div>
+              <p
+                className="truncate text-sm opacity-70"
+                title={
+                  verifiedCustomHost
+                    ? `https://${verifiedCustomHost}/${row.original.slug}`
+                    : `/${row.original.slug}`
+                }>
+                {verifiedCustomHost
+                  ? `${verifiedCustomHost}/${row.original.slug}`
+                  : `/${row.original.slug}`}
               </p>
             </div>
           );
@@ -223,6 +262,14 @@ function PageDataTable({ organization }: { organization: Organization }) {
                   <IconExternalLink className="mr-2 h-4 w-4" />
                   {t('buttons.view')}
                 </DropdownMenuItem>
+                {row.original.published && currentHomePageSlug !== row.original.slug && (
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onClick={() => setHomePageMutation.mutate(row.original.slug)}>
+                    <IconWorld className="mr-2 h-4 w-4" />
+                    {tDomain('setAsHomePageAction')}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="cursor-pointer"

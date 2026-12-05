@@ -1,0 +1,212 @@
+'use client';
+
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ComponentConfig } from '@puckeditor/core';
+import { escapeHtmlText, sanitizeCssString } from '@darnozom/shared-types';
+import type { HtmlImportRootProps, ImportedHtmlStyles } from '../../__utils/import-html-sections';
+import { renderHtmlFields, type ImportedHtmlContent } from '../../__utils/imported-html-fields';
+
+const StylesContext = createContext<HtmlImportRootProps>({});
+
+export function ImportedHtmlRoot({
+  children,
+  ...styleProps
+}: HtmlImportRootProps & { children: ReactNode }) {
+  return <StylesContext.Provider value={styleProps}>{children}</StylesContext.Provider>;
+}
+
+interface ImportedHtmlProps extends ImportedHtmlContent {
+  label?: string;
+  html?: string;
+  css?: string;
+  bodyClass?: string;
+  bodyId?: string;
+  anchors?: string[];
+  stylesKey?: string;
+}
+
+// Only this fixed script may run inside a section. Update the CSP hash if it changes.
+const FRAME_SCRIPT = `(() => {
+  const reportHeight = () => {
+    const body = document.body;
+    const bounds = body.getBoundingClientRect();
+    const height = Math.ceil(bounds.top + scrollY + Math.max(bounds.height, body.scrollHeight));
+    parent.postMessage({ type: 'puck-import-height', height }, '*');
+  };
+  new ResizeObserver(reportHeight).observe(document.body);
+  addEventListener('load', reportHeight, true);
+  reportHeight();
+  addEventListener('message', (event) => {
+    if (event.source === parent && event.data === 'puck-import-measure') reportHeight();
+  });
+  addEventListener('click', (event) => {
+    const link = event.target?.closest?.('a[href]');
+    const href = link?.getAttribute('href');
+    if (!href?.startsWith('#') || href === '#') return;
+    event.preventDefault();
+    parent.postMessage({ type: 'puck-import-anchor', target: href.slice(1) }, '*');
+  });
+})();`;
+const FRAME_POLICY =
+  "default-src 'none'; script-src 'sha256-g6RTIzmlMNDppPORUTf/S8QqmRzGyVqIhlMm4wK0Z44='; style-src 'unsafe-inline' https:; img-src https: http: data:; font-src https: data:; media-src https: http: data:; form-action 'none'; base-uri 'none'";
+
+function sectionDocument(props: ImportedHtmlProps, styles?: ImportedHtmlStyles) {
+  const { html = '', css = '', bodyClass = '', bodyId = '' } = props;
+  const direction = styles?.dir === 'rtl' || styles?.dir === 'ltr' ? styles.dir : 'auto';
+  const links = (styles?.stylesheets ?? [])
+    .filter((href) => /^https:\/\//i.test(href))
+    .map((href) => `<link rel="stylesheet" href="${escapeHtmlText(href)}">`)
+    .join('');
+  const sectionCss = sanitizeCssString(`${styles?.css ?? ''}\n${css}`).replace(
+    /\bposition(\s*:\s*)fixed\b/gi,
+    'position$1relative'
+  );
+
+  return `<!doctype html>
+<html lang="${escapeHtmlText(styles?.lang ?? '')}" dir="${direction}">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${FRAME_POLICY}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base target="_blank">
+${links}
+<style>body{margin:0;display:flow-root} ${sectionCss}</style>
+</head>
+<body class="${escapeHtmlText(bodyClass)}" id="${escapeHtmlText(bodyId)}">
+${renderHtmlFields(html, props)}
+<script>${FRAME_SCRIPT}</script>
+</body>
+</html>`;
+}
+
+function ImportedHtmlPreview(props: ImportedHtmlProps) {
+  const { importedHtmlStyles, importedHtmlStylesById } = useContext(StylesContext);
+  const { stylesKey } = props;
+  const styles = stylesKey ? importedHtmlStylesById?.[stylesKey] : importedHtmlStyles;
+  const iframe = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState(160);
+
+  useEffect(() => {
+    const frame = iframe.current;
+    const ownerWindow = frame?.ownerDocument.defaultView;
+    const frameWindow = frame?.contentWindow;
+    if (!frame || !ownerWindow || !frameWindow) return;
+
+    function handleMessage(event: MessageEvent) {
+      if (event.source !== frameWindow || !event.data) return;
+      if (
+        event.data.type === 'puck-import-height' &&
+        Number.isFinite(event.data.height) &&
+        event.data.height > 0
+      ) {
+        setHeight(Math.max(24, event.data.height));
+      }
+      if (event.data.type === 'puck-import-anchor' && typeof event.data.target === 'string') {
+        const target = event.data.target;
+        const anchors = frame?.ownerDocument.querySelectorAll<HTMLElement>(
+          '[data-puck-import-anchor]'
+        );
+        Array.from(anchors ?? [])
+          .find(
+            (anchor) =>
+              anchor.dataset.puckImportAnchor === target &&
+              anchor.dataset.puckImportGroup === (stylesKey ?? '')
+          )
+          ?.scrollIntoView({ block: 'start' });
+      }
+    }
+
+    ownerWindow.addEventListener('message', handleMessage);
+    frameWindow.postMessage('puck-import-measure', '*');
+    const visibility =
+      ownerWindow.IntersectionObserver &&
+      new ownerWindow.IntersectionObserver(
+        (entries) => {
+          if (entries.some(({ isIntersecting }) => isIntersecting)) {
+            frameWindow.postMessage('puck-import-measure', '*');
+          }
+        },
+        { rootMargin: '400px' }
+      );
+    visibility?.observe(frame);
+
+    return () => {
+      visibility?.disconnect();
+      ownerWindow.removeEventListener('message', handleMessage);
+    };
+  }, [stylesKey]);
+
+  return (
+    <div className="relative w-full">
+      {[...new Set(props.anchors)].map((anchor) => (
+        <span
+          key={anchor}
+          data-puck-import-anchor={anchor}
+          data-puck-import-group={stylesKey ?? ''}
+          className="absolute top-0"
+        />
+      ))}
+      <iframe
+        ref={iframe}
+        title={props.label || 'Imported HTML section'}
+        className="block w-full border-0"
+        style={{ height }}
+        sandbox="allow-scripts allow-popups"
+        referrerPolicy="no-referrer"
+        onLoad={(event) =>
+          event.currentTarget.contentWindow?.postMessage('puck-import-measure', '*')
+        }
+        srcDoc={sectionDocument(props, styles)}
+      />
+    </div>
+  );
+}
+
+export default function ImportedHtmlSection(): ComponentConfig<ImportedHtmlProps> {
+  return {
+    label: 'Imported HTML Section',
+    fields: {
+      label: { type: 'text', label: 'Section Label' },
+      html: { type: 'textarea', label: 'Section HTML' },
+      css: { type: 'textarea', label: 'Section CSS' },
+    },
+    resolveFields: ({ props }, { fields }) => {
+      const { html, css, ...header } = fields;
+      const contentFields = {} as typeof fields;
+      const groups = [
+        ['text', 'Text'],
+        ['links', 'Links'],
+        ['media', 'Images and media'],
+      ] as const;
+
+      for (const [group, label] of groups) {
+        const items = props.editFields?.filter((field) => field.group === group) ?? [];
+        if (!items.length) continue;
+        contentFields[group] = {
+          type: 'object',
+          label,
+          objectFields: Object.fromEntries(
+            items.map((field) => [
+              field.key,
+              {
+                type:
+                  group === 'text' && (props.text?.[field.key]?.length ?? 0) > 80
+                    ? 'textarea'
+                    : 'text',
+                label: field.label,
+              },
+            ])
+          ),
+        };
+      }
+
+      return { ...header, ...contentFields, html, css };
+    },
+    defaultProps: {
+      label: 'Imported HTML section',
+      html: '',
+      css: '',
+    },
+    render: ImportedHtmlPreview,
+  };
+}

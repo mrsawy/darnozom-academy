@@ -26,7 +26,10 @@ export class PageService {
     if (foundedPage) {
       throw new ConflictException(PageErrors.PAGE_SLUG_TAKEN);
     }
-    return await this.PageModel.create(createPageDto);
+    return await this.PageModel.create({
+      ...createPageDto,
+      published: createPageDto.published ?? true,
+    });
   }
 
   async findAll({ filters, options }: { filters: mongoose.FilterQuery<Page>; options: mongoose.PaginateOptions }) {

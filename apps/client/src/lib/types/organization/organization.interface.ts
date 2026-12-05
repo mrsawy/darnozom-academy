@@ -1,4 +1,5 @@
 import { Document, Types } from 'mongoose';
+import { CustomDomainConfig } from '@darnozom/shared-types';
 import { SubscriptionTypeDef } from '../subscription/subscription.interface';
 import { IUser } from '../user/user.interface';
 
@@ -7,6 +8,7 @@ export interface Organization extends Document {
   superAdminId: Types.ObjectId;
   slug: string;
   domain?: string;
+  customDomain?: CustomDomainConfig;
   planName: string;
   subscription?: SubscriptionTypeDef;
   settings: {
