@@ -116,7 +116,8 @@ jobs:
           scripts/env-decrypt.sh
 
       - name: Copy compose, nginx script + env to server
-        uses: appleboy/scp-action@v0.1.7
+        # Run as the runner user so tar can read the mode-0600 environment file.
+        uses: appleboy/scp-action@v1.0.0
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
