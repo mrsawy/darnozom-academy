@@ -44,6 +44,7 @@ const HOSTNAME_REGEX =
 export class CustomDomainService {
   private readonly cache = new Map<string, CacheEntry>();
   private dnsAdapter: DnsResolverAdapter = dnsPromises;
+  private derivedTargetIp: { value: string | null; expiresAt: number } | null = null;
 
   constructor(
     @InjectModel(Organization.name) private readonly organizationModel: Model<Organization>,
@@ -66,6 +67,24 @@ export class CustomDomainService {
   getTargetIp(): string | null {
     const raw = this.configService.get<string>('CUSTOM_DOMAIN_TARGET_IP')?.trim();
     return raw && raw.length > 0 ? raw : null;
+  }
+
+  /**
+   * IP shown for apex domains (which can't use a CNAME): the configured
+   * CUSTOM_DOMAIN_TARGET_IP, else the A record of the CNAME target, cached for 10 minutes.
+   */
+  async getDisplayTargetIp(): Promise<string | null> {
+    const configured = this.getTargetIp();
+    if (configured) return configured;
+    const now = Date.now();
+    if (this.derivedTargetIp && this.derivedTargetIp.expiresAt > now) {
+      return this.derivedTargetIp.value;
+    }
+    const ips = await this.dnsAdapter.resolve4(this.getCnameTarget()).catch(() => [] as string[]);
+    const value = ips[0] ?? null;
+    // Don't cache failures for long, so a transient DNS error doesn't stick.
+    this.derivedTargetIp = { value, expiresAt: now + (value ? 10 * 60_000 : 15_000) };
+    return value;
   }
 
   normalizeAndValidateHostname(rawInput: string): string {
@@ -104,13 +123,16 @@ export class CustomDomainService {
     };
   }
 
-  buildDnsInstructions(config: CustomDomainConfig): CustomDomainDnsRecord[] {
+  buildDnsInstructions(
+    config: CustomDomainConfig,
+    targetIpOverride?: string | null
+  ): CustomDomainDnsRecord[] {
     if (!config.hostname || !config.verificationToken) {
       return [];
     }
 
     const cnameTarget = this.getCnameTarget();
-    const targetIp = this.getTargetIp();
+    const targetIp = targetIpOverride ?? this.getTargetIp();
     const labels = config.hostname.split('.');
     const isApex = labels.length === 2;
 
@@ -142,13 +164,16 @@ export class CustomDomainService {
     return records;
   }
 
-  private toSettingsResponse(customDomain?: CustomDomainConfig | null): CustomDomainSettingsResponse {
+  private async toSettingsResponse(
+    customDomain?: CustomDomainConfig | null
+  ): Promise<CustomDomainSettingsResponse> {
+    const displayIp = await this.getDisplayTargetIp();
     const normalized = customDomain?.hostname ? customDomain : { ...this.buildDefaultConfig(), homePageSlug: customDomain?.homePageSlug ?? null };
     return {
       customDomain: normalized,
-      dnsRecords: this.buildDnsInstructions(normalized),
+      dnsRecords: this.buildDnsInstructions(normalized, displayIp),
       cnameTarget: this.getCnameTarget(),
-      targetIp: this.getTargetIp(),
+      targetIp: displayIp,
     };
   }
 
