@@ -8122,6 +8122,12 @@
     "secondary": "Request a demo"
   },
   "CustomDomainSettings": {
+    "seoTitle": "robots.txt and sitemap.xml",
+    "seoHint": "Served on your verified custom domains at /robots.txt and /sitemap.xml to improve search engine indexing.",
+    "seoUpload": "Upload files",
+    "seoSave": "Save",
+    "seoSaved": "SEO files saved",
+    "seoUnsupportedFile": "{name} is not a robots.txt or sitemap.xml file",
     "title": "Custom Domain",
     "pageTitle": "Domains",
     "addDomainLabel": "Add a domain",

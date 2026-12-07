@@ -95,3 +95,54 @@ export function useSetDomainHomePage() {
     () => toast.success(t('homePageSaved'))
   );
 }
+
+export interface SeoFilesResponse {
+  robotsTxt: string;
+  sitemapXml: string;
+}
+
+export const seoFilesKeys = {
+  all: ['organization', 'seo-files'] as const,
+};
+
+export function useSeoFiles(enabled = true) {
+  return useQuery({
+    queryKey: seoFilesKeys.all,
+    queryFn: async () =>
+      throwIfNatsError(
+        await createAuthorizedNatsRequest<SeoFilesResponse>('organization.seoFiles.get', {}, true)
+      ),
+    enabled,
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useUpdateSeoFiles() {
+  const queryClient = useQueryClient();
+  const tErrors = useTranslations('errors');
+
+  return useMutation({
+    mutationFn: async (files: Partial<SeoFilesResponse>) =>
+      throwIfNatsError(
+        await createAuthorizedNatsRequest<SeoFilesResponse>(
+          'organization.seoFiles.update',
+          files as Record<string, unknown>,
+          true
+        )
+      ),
+    onSuccess: (res) => {
+      queryClient.setQueryData(seoFilesKeys.all, res);
+    },
+    onError: (err: Error) => {
+      toast.error(translateApiMessage(err?.message, tErrors));
+    },
+  });
+}
+
+/** Detects robots.txt / sitemap*.xml by file name. */
+export function classifySeoFile(fileName: string): 'robotsTxt' | 'sitemapXml' | null {
+  const name = fileName.toLowerCase();
+  if (name === 'robots.txt') return 'robotsTxt';
+  if (/^sitemap.*\.xml$/.test(name)) return 'sitemapXml';
+  return null;
+}

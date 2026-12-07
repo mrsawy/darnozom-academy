@@ -8121,6 +8121,12 @@
     "secondary": "اطلب عرضاً تجريبياً"
   },
   "CustomDomainSettings": {
+    "seoTitle": "ملفا robots.txt و sitemap.xml",
+    "seoHint": "يتم تقديمهما على نطاقاتك المخصصة الموثقة عند /robots.txt و /sitemap.xml لتحسين فهرسة محركات البحث.",
+    "seoUpload": "رفع الملفات",
+    "seoSave": "حفظ",
+    "seoSaved": "تم حفظ ملفات السيو",
+    "seoUnsupportedFile": "الملف {name} ليس robots.txt أو sitemap.xml",
     "title": "النطاق المخصص (Custom Domain)",
     "pageTitle": "النطاقات",
     "addDomainLabel": "إضافة نطاق",

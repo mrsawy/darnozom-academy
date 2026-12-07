@@ -32,3 +32,25 @@ export class ResolveCustomDomainDto {
   @MaxLength(253)
   hostname: string;
 }
+
+export class UpdateSeoFilesDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(200_000)
+  robotsTxt?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200_000)
+  sitemapXml?: string;
+}
+
+export class GetSeoFileDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(253)
+  hostname: string;
+
+  @IsString()
+  file: 'robots' | 'sitemap';
+}

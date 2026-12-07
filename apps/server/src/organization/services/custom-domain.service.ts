@@ -470,6 +470,54 @@ export class CustomDomainService implements OnModuleInit {
     return resolved;
   }
 
+  async getSeoFiles(organizationId: string) {
+    const org = await this.organizationModel
+      .findById(organizationId)
+      .select('seoFiles')
+      .lean()
+      .exec();
+    return {
+      robotsTxt: org?.seoFiles?.robotsTxt ?? '',
+      sitemapXml: org?.seoFiles?.sitemapXml ?? '',
+    };
+  }
+
+  async updateSeoFiles(
+    organizationId: string,
+    dto: { robotsTxt?: string; sitemapXml?: string }
+  ) {
+    const set: Record<string, string> = {};
+    if (dto.robotsTxt !== undefined) {
+      if (/<\s*(html|body|script)\b/i.test(dto.robotsTxt)) {
+        throw new BadRequestException('robots.txt must be plain text');
+      }
+      set['seoFiles.robotsTxt'] = dto.robotsTxt.trim();
+    }
+    if (dto.sitemapXml !== undefined) {
+      const xml = dto.sitemapXml.trim();
+      if (xml && !/<(urlset|sitemapindex)\b/i.test(xml)) {
+        throw new BadRequestException('sitemap.xml must contain a <urlset> or <sitemapindex>');
+      }
+      set['seoFiles.sitemapXml'] = xml;
+    }
+    if (Object.keys(set).length) {
+      await this.organizationModel.updateOne({ _id: organizationId }, { $set: set }).exec();
+    }
+    return this.getSeoFiles(organizationId);
+  }
+
+  /** Public lookup for the host-rewriting proxy: the stored file for a verified custom domain. */
+  async getSeoFileByHostname(
+    rawHostname: string,
+    file: 'robots' | 'sitemap'
+  ): Promise<{ content: string } | null> {
+    const resolved = await this.resolveByHostname(rawHostname);
+    if (!resolved) return null;
+    const files = await this.getSeoFiles(resolved.organizationId);
+    const content = file === 'robots' ? files.robotsTxt : files.sitemapXml;
+    return content ? { content } : null;
+  }
+
   async isDomainAllowedForTls(rawHostname: string): Promise<boolean> {
     const hostname = rawHostname
       .trim()

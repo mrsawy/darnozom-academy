@@ -31,11 +31,15 @@ import {
 } from '@/lib/hooks/page/page-builder.hook';
 import useGeneralStore from '@/lib/store/generalStore';
 import { useTranslations } from 'next-intl';
+import { useQueryClient } from '@/lib/utils';
+import { toast } from 'react-toastify';
+import { classifySeoFile, useUpdateSeoFiles } from '@/lib/hooks/organization/custom-domain.hook';
 import { useRouter } from '@/i18n/navigation';
 import { ROUTE_ORG_MY_PAGE_EDIT } from '@/lib/data/constants/routes.constants';
 import { PAGE_TEMPLATES, getTemplateById } from '../__templates/templates';
 import { getCustomComponentTypeKey } from '../__utils/build-puck-config';
 import { importHtmlSections } from '../__utils/import-html-sections';
+import { externalizeEmbeddedImages } from '../__utils/externalize-embedded-images';
 import {
   CustomComponentRenderMode,
   type CustomComponentFieldDef,
@@ -74,6 +78,9 @@ function AddPageDialog({ addDisabled = false, addDisabledTitle }: AddPageDialogP
   const aiFileRef = useRef<HTMLInputElement | null>(null);
   const htmlFileRef = useRef<HTMLInputElement | null>(null);
 
+  const queryClient = useQueryClient();
+  const updateSeoFiles = useUpdateSeoFiles();
+  const [seoFiles, setSeoFiles] = useState<{ robotsTxt?: string; sitemapXml?: string }>({});
   const createPageMutation = useCreatePage();
   const uploadAssetMutation = useUploadPageAsset();
   const createCustomComponentMutation = useCreateCustomComponent();
@@ -108,7 +115,18 @@ function AddPageDialog({ addDisabled = false, addDisabledTitle }: AddPageDialogP
 
   const handleHtmlFileSelect = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    const file = files[0];
+    for (const file of Array.from(files)) await handleSingleImportFile(file);
+    if (htmlFileRef.current) htmlFileRef.current.value = '';
+  };
+
+  const handleSingleImportFile = async (file: File) => {
+    const seoKind = classifySeoFile(file.name);
+    if (seoKind) {
+      const content = await file.text();
+      setSeoFiles((prev) => ({ ...prev, [seoKind]: content }));
+      toast.success(`${file.name} ✓`);
+      return;
+    }
     if (file.name.endsWith('.html') || file.name.endsWith('.htm') || file.type === 'text/html') {
       const text = await file.text();
       setImportedHtml(text);
@@ -188,8 +206,18 @@ function AddPageDialog({ addDisabled = false, addDisabledTitle }: AddPageDialogP
         let root: { props: Record<string, unknown> } = { props: { title: formData.title } };
 
         if (importedHtml.trim()) {
+          // Move base64-embedded images into the gallery so they stay editable and the page stays small.
+          const externalized = await externalizeEmbeddedImages(
+            importedHtml,
+            importedCss,
+            undefined,
+            formData.slug
+          );
+          void queryClient.invalidateQueries({ queryKey: ['gallery-items'] });
+          const htmlSource = externalized.html;
+          const cssSource = externalized.css;
           if (importStyle === 'sections') {
-            const imported = importHtmlSections(importedHtml, importedCss, formData.title);
+            const imported = importHtmlSections(htmlSource, cssSource, formData.title);
             contentBlocks.push(...imported.content);
             root = imported.root;
           } else if (importStyle === 'parameterized') {
@@ -199,8 +227,8 @@ function AddPageDialog({ addDisabled = false, addDisabledTitle }: AddPageDialogP
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 mode: 'parameterize_html',
-                html: importedHtml,
-                css: importedCss,
+                html: htmlSource,
+                css: cssSource,
                 componentName: formData.title,
               }),
             });
@@ -232,11 +260,11 @@ function AddPageDialog({ addDisabled = false, addDisabledTitle }: AddPageDialogP
               props: {
                 id: `CustomHtml-${Math.random().toString(36).slice(2, 9)}`,
                 label: formData.title,
-                renderMode: /<script\b/i.test(importedHtml)
+                renderMode: /<script\b/i.test(htmlSource)
                   ? CustomComponentRenderMode.SANDBOXED_IFRAME
                   : CustomComponentRenderMode.INLINE_SANITIZED,
-                html: importedHtml,
-                css: importedCss,
+                html: htmlSource,
+                css: cssSource,
                 iframeHeight: 520,
               },
             });
@@ -265,6 +293,10 @@ function AddPageDialog({ addDisabled = false, addDisabledTitle }: AddPageDialogP
         };
       }
 
+      if (mode === 'import_html' && (seoFiles.robotsTxt || seoFiles.sitemapXml)) {
+        await updateSeoFiles.mutateAsync(seoFiles);
+      }
+
       const targetSlug = formData.slug;
       await createPageMutation.mutateAsync({
         title: formData.title,
@@ -280,6 +312,7 @@ function AddPageDialog({ addDisabled = false, addDisabledTitle }: AddPageDialogP
       setImportedCss('');
       setImportStyle('sections');
       setAttachedAssets([]);
+      setSeoFiles({});
       setOpen(false);
 
       if (mode === 'ai' || mode === 'import_html') {
@@ -440,7 +473,8 @@ function AddPageDialog({ addDisabled = false, addDisabledTitle }: AddPageDialogP
                     <input
                       ref={htmlFileRef}
                       type="file"
-                      accept=".html,.htm,.pdf,.png,.jpg,.jpeg,.webp,.mp4,.zip"
+                      accept=".html,.htm,.pdf,.png,.jpg,.jpeg,.webp,.mp4,.zip,.txt,.xml"
+                      multiple
                       className="hidden"
                       onChange={(e) => void handleHtmlFileSelect(e.target.files)}
                     />
@@ -460,6 +494,8 @@ function AddPageDialog({ addDisabled = false, addDisabledTitle }: AddPageDialogP
                         {a.fileName}
                       </Badge>
                     ))}
+                    {seoFiles.robotsTxt ? <Badge variant="secondary">robots.txt</Badge> : null}
+                    {seoFiles.sitemapXml ? <Badge variant="secondary">sitemap.xml</Badge> : null}
                   </div>
                   <textarea
                     rows={5}

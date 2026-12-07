@@ -39,6 +39,7 @@ import {
 } from '@/lib/hooks/page/page-builder.hook';
 import { getCustomComponentTypeKey } from '../__utils/build-puck-config';
 import { appendHtmlSections } from '../__utils/import-html-sections';
+import { externalizeEmbeddedImages } from '../__utils/externalize-embedded-images';
 import { normalizePuckData } from '../__utils/normalize-puck-data';
 import { toast } from 'react-toastify';
 
@@ -210,7 +211,8 @@ export function PuckAiStudioTrigger({
       try {
         const response = await fetch(asset.publicUrl);
         if (!response.ok) throw new Error(t('importAssetError'));
-        const html = await response.text();
+        const rawHtml = await response.text();
+        const { html } = await externalizeEmbeddedImages(rawHtml, '', undefined, asset.fileName.replace(/\.html?$/i, ''));
         const { appState, dispatch } = getPuck();
         const next = appendHtmlSections(appState.data, html, asset.fileName.replace(/\.html?$/i, ''));
         if (next === appState.data) throw new Error(t('importAssetError'));

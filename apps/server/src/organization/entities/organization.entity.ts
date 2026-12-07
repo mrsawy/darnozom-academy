@@ -208,6 +208,17 @@ export class Organization extends Document<Types.ObjectId> {
   })
   customDomains: CustomDomainEntry[];
 
+  /** Per-academy robots.txt / sitemap.xml, served on the academy's verified custom domains. */
+  @Prop({
+    type: {
+      robotsTxt: { type: String, default: '' },
+      sitemapXml: { type: String, default: '' },
+    },
+    default: {},
+    _id: false,
+  })
+  seoFiles: { robotsTxt?: string; sitemapXml?: string };
+
   /** @deprecated Single-domain config, migrated into `customDomains` at startup. */
   @Prop({
     type: {

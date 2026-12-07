@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import type { ComponentConfig } from '@puckeditor/core';
 import { escapeHtmlText, sanitizeCssString } from '@darnozom/shared-types';
 import type { HtmlImportRootProps, ImportedHtmlStyles } from '../../__utils/import-html-sections';
+import { GalleryPicker } from '@/components/molecules/gallery-picker';
 import { renderHtmlFields, type ImportedHtmlContent } from '../../__utils/imported-html-fields';
 
 const StylesContext = createContext<HtmlImportRootProps>({});
@@ -189,11 +190,36 @@ export default function ImportedHtmlSection(): ComponentConfig<ImportedHtmlProps
             items.map((field) => [
               field.key,
               {
-                type:
-                  group === 'text' && (props.text?.[field.key]?.length ?? 0) > 80
-                    ? 'textarea'
-                    : 'text',
-                label: field.label,
+                ...(group === 'media' && (field.kind === 'url' || /· URL$/.test(field.label))
+                  ? {
+                      type: 'custom' as const,
+                      label: field.label,
+                      render: ({
+                        value,
+                        onChange,
+                      }: {
+                        value: string;
+                        onChange: (value: string) => void;
+                      }) => (
+                        <div className="space-y-2">
+                          <GalleryPicker value={value} onChange={onChange} />
+                          <input
+                            type="text"
+                            value={value ?? ''}
+                            onChange={(event) => onChange(event.target.value)}
+                            placeholder="https://"
+                            className="w-full rounded-md border px-2 py-1 text-xs"
+                          />
+                        </div>
+                      ),
+                    }
+                  : {
+                      type:
+                        group === 'text' && (props.text?.[field.key]?.length ?? 0) > 80
+                          ? ('textarea' as const)
+                          : ('text' as const),
+                      label: field.label,
+                    }),
               },
             ])
           ),

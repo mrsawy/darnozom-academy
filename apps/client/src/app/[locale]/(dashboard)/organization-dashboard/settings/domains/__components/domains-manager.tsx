@@ -33,6 +33,7 @@ import {
 } from '@/lib/hooks/organization/custom-domain.hook';
 import { usePagesByOrganization } from '@/lib/hooks/page/page.hook';
 import { toast } from 'react-toastify';
+import { SeoFilesCard } from './seo-files-card/seo-files-card';
 
 function liveOrigin(hostname: string): string {
   const isLocalTestHost = hostname.endsWith('.test') || hostname.endsWith('.127.0.0.1.sslip.io');
@@ -245,6 +246,8 @@ export function DomainsManager() {
       {domains.map((d) => (
         <DomainCard key={d.hostname} domain={d} publishedPages={publishedPages} />
       ))}
+
+      <SeoFilesCard />
     </div>
   );
 }

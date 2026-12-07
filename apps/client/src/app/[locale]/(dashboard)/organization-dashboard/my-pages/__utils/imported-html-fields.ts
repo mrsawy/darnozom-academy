@@ -6,6 +6,8 @@ export interface ImportedHtmlField {
   key: string;
   group: FieldGroup;
   label: string;
+  /** 'url' marks a media source that can be picked from the gallery. */
+  kind?: 'url';
 }
 
 export interface ImportedHtmlContent {
@@ -23,9 +25,9 @@ export function makeHtmlFields(fragment: Element) {
     media: {},
   };
 
-  function bind(group: FieldGroup, label: string, value: string) {
+  function bind(group: FieldGroup, label: string, value: string, kind?: 'url') {
     const key = `field${editFields.length + 1}`;
-    editFields.push({ key, group, label });
+    editFields.push({ key, group, label, ...(kind ? { kind } : {}) });
     values[group][key] = value;
     return `{{puck-import:${key}}}`;
   }
@@ -54,7 +56,7 @@ export function makeHtmlFields(fragment: Element) {
   for (const element of fragment.querySelectorAll('img, video[src], audio[src], source[src]')) {
     const src = element.getAttribute('src') ?? '';
     const label = element.getAttribute('alt') || element.localName;
-    element.setAttribute('src', bind('media', `${label.slice(0, 55)} · URL`, src));
+    element.setAttribute('src', bind('media', `${label.slice(0, 55)} · URL`, src, 'url'));
     if (element.matches('img')) {
       element.setAttribute(
         'alt',

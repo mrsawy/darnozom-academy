@@ -15,6 +15,8 @@ import {
   ResolveCustomDomainDto,
   SetCustomDomainDto,
   SetCustomDomainHomePageDto,
+  UpdateSeoFilesDto,
+  GetSeoFileDto,
 } from './dto/custom-domain.dto';
 import { ApplyRpcErrorHandling } from 'src/utils/docerators/error-handeling/class/ApplyRpcErrorHandling.decorator';
 
@@ -83,6 +85,24 @@ export class OrganizationControllerMessage {
       payload.hostname,
       payload.homePageSlug
     );
+  }
+
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.SETTING })
+  @MessagePattern('organization.seoFiles.get')
+  getSeoFiles(@Ctx() context: IUserContext) {
+    return this.customDomainService.getSeoFiles(actorFromContext(context).organizationId);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.SETTING })
+  @MessagePattern('organization.seoFiles.update')
+  updateSeoFiles(@Payload(new RpcValidationPipe()) payload: UpdateSeoFilesDto, @Ctx() context: IUserContext) {
+    return this.customDomainService.updateSeoFiles(actorFromContext(context).organizationId, payload);
+  }
+
+  /** Unauthenticated lookup used by the proxy to serve robots.txt / sitemap.xml on custom domains. */
+  @MessagePattern('organization.seoFiles.byHost')
+  getSeoFileByHost(@Payload(new RpcValidationPipe()) payload: GetSeoFileDto) {
+    return this.customDomainService.getSeoFileByHostname(payload.hostname, payload.file);
   }
 
   /** Unauthenticated lookup used by Next.js host-rewriting middleware. */
