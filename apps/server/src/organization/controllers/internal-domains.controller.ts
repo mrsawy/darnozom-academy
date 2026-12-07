@@ -42,4 +42,18 @@ export class InternalDomainsController {
 
     return { allowed: true };
   }
+
+  /**
+   * Used by deploy/sync-custom-domains.sh (host nginx + certbot) to know which
+   * custom domains need a certificate and a vhost. Loopback/private callers only.
+   */
+  @Get('verified')
+  @SkipOnboardingCheck()
+  async listVerified(@Req() req: Request) {
+    const remoteIp = req.socket?.remoteAddress ?? req.ip;
+    if (!isInternalAddress(remoteIp)) {
+      throw new ForbiddenException('Internal endpoint');
+    }
+    return { domains: await this.customDomainService.listVerifiedHostnames() };
+  }
 }

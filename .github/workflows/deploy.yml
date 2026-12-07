@@ -122,7 +122,7 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           password: ${{ secrets.SSH_PASSWORD }}
-          source: "docker-compose.prod.yml,deploy/setup-nginx.sh,.env.production"
+          source: "docker-compose.prod.yml,deploy/setup-nginx.sh,deploy/sync-custom-domains.sh,.env.production"
           target: ${{ env.DEPLOY_DIR }}
 
       - name: Pull new images & restart

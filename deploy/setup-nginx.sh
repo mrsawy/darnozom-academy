@@ -110,3 +110,10 @@ if [ ! -f "$CERT" ]; then
     echo "::warning::certbot failed (is the A record for $WEB pointing at this server?). Re-run the deploy once DNS resolves."
   fi
 fi
+
+# Custom academy domains: certbot + vhost per verified domain. Run now, then every 2 minutes so a
+# freshly verified domain gets its certificate without waiting for the next deploy.
+install -m 755 "$(dirname "$0")/sync-custom-domains.sh" /usr/local/bin/darnozom-sync-custom-domains
+echo '*/2 * * * * root /usr/local/bin/darnozom-sync-custom-domains >> /var/log/darnozom-custom-domains.log 2>&1' \
+  > /etc/cron.d/darnozom-custom-domains
+/usr/local/bin/darnozom-sync-custom-domains || echo "::warning::custom-domain sync failed; cron will retry"

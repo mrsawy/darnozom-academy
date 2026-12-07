@@ -486,4 +486,21 @@ export class CustomDomainService {
     const resolved = await this.resolveByHostname(hostname);
     return resolved !== null;
   }
+
+  /** Hostnames of every active academy with a verified custom domain (used by the TLS/nginx sync). */
+  async listVerifiedHostnames(): Promise<string[]> {
+    const orgs = await this.organizationModel
+      .find({
+        'customDomain.status': CustomDomainStatus.VERIFIED,
+        'customDomain.hostname': { $type: 'string' },
+        status: EntityStatus.ACTIVE,
+      })
+      .select('customDomain.hostname')
+      .lean()
+      .exec();
+
+    return orgs
+      .map((org) => org.customDomain?.hostname?.trim().toLowerCase())
+      .filter((h): h is string => !!h && HOSTNAME_REGEX.test(h));
+  }
 }
