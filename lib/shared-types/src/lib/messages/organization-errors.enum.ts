@@ -21,6 +21,7 @@ export enum OrganizationErrors {
   CUSTOM_DOMAIN_VERIFICATION_FAILED = 'customDomainVerificationFailed',
   /** No custom domain is configured on this organization. */
   CUSTOM_DOMAIN_NOT_CONFIGURED = 'customDomainNotConfigured',
+  CUSTOM_DOMAIN_LIMIT_REACHED = 'customDomainLimitReached',
 }
 
 export enum OrganizationSuccessMessages {

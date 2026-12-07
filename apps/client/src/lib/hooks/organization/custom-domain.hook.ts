@@ -29,106 +29,69 @@ export function useCustomDomainSettings(enabled = true) {
   });
 }
 
-export function useSetCustomDomain() {
+function useDomainMutation<TVars>(
+  pattern: string,
+  toPayload: (vars: TVars) => Record<string, unknown>,
+  onDone?: (res: CustomDomainSettingsResponse, vars: TVars) => void
+) {
   const queryClient = useQueryClient();
   const tErrors = useTranslations('errors');
-  const t = useTranslations('CustomDomainSettings');
 
   return useMutation({
-    mutationFn: async (hostname: string) => {
-      return throwIfNatsError(
-        await createAuthorizedNatsRequest<CustomDomainSettingsResponse>(
-          'organization.domain.set',
-          { hostname },
-          true
-        )
-      );
-    },
-    onSuccess: () => {
+    mutationFn: async (vars: TVars) =>
+      throwIfNatsError(
+        await createAuthorizedNatsRequest<CustomDomainSettingsResponse>(pattern, toPayload(vars), true)
+      ),
+    onSuccess: (res, vars) => {
+      queryClient.setQueryData(customDomainKeys.all, res);
       void queryClient.invalidateQueries({ queryKey: customDomainKeys.all });
-      toast.success(t('domainSaved'));
+      onDone?.(res, vars);
     },
     onError: (err: Error) => {
       toast.error(translateApiMessage(err?.message, tErrors));
     },
   });
+}
+
+export function useAddCustomDomain() {
+  const t = useTranslations('CustomDomainSettings');
+  return useDomainMutation<string>(
+    'organization.domain.add',
+    (hostname) => ({ hostname }),
+    () => toast.success(t('domainSaved'))
+  );
 }
 
 export function useVerifyCustomDomain() {
-  const queryClient = useQueryClient();
-  const tErrors = useTranslations('errors');
   const t = useTranslations('CustomDomainSettings');
-
-  return useMutation({
-    mutationFn: async () => {
-      return throwIfNatsError(
-        await createAuthorizedNatsRequest<CustomDomainSettingsResponse>(
-          'organization.domain.verify',
-          {},
-          true
-        )
-      );
-    },
-    onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: customDomainKeys.all });
-      if (res?.customDomain?.status === 'VERIFIED') {
+  return useDomainMutation<string>(
+    'organization.domain.verify',
+    (hostname) => ({ hostname }),
+    (res, hostname) => {
+      const d = res.domains.find((x) => x.hostname === hostname);
+      if (d?.status === 'VERIFIED') {
         toast.success(t('domainVerifiedToast'));
       } else {
-        toast.warning(res?.customDomain?.lastError || t('domainVerificationPendingToast'));
+        toast.warning(d?.lastError || t('domainVerificationPendingToast'));
       }
-    },
-    onError: (err: Error) => {
-      toast.error(translateApiMessage(err?.message, tErrors));
-    },
-  });
+    }
+  );
 }
 
 export function useRemoveCustomDomain() {
-  const queryClient = useQueryClient();
-  const tErrors = useTranslations('errors');
   const t = useTranslations('CustomDomainSettings');
-
-  return useMutation({
-    mutationFn: async () => {
-      return throwIfNatsError(
-        await createAuthorizedNatsRequest<CustomDomainSettingsResponse>(
-          'organization.domain.remove',
-          {},
-          true
-        )
-      );
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: customDomainKeys.all });
-      toast.success(t('domainRemoved'));
-    },
-    onError: (err: Error) => {
-      toast.error(translateApiMessage(err?.message, tErrors));
-    },
-  });
+  return useDomainMutation<string>(
+    'organization.domain.remove',
+    (hostname) => ({ hostname }),
+    () => toast.success(t('domainRemoved'))
+  );
 }
 
 export function useSetDomainHomePage() {
-  const queryClient = useQueryClient();
-  const tErrors = useTranslations('errors');
   const t = useTranslations('CustomDomainSettings');
-
-  return useMutation({
-    mutationFn: async (homePageSlug: string | null) => {
-      return throwIfNatsError(
-        await createAuthorizedNatsRequest<CustomDomainSettingsResponse>(
-          'organization.domain.setHomePage',
-          { homePageSlug },
-          true
-        )
-      );
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: customDomainKeys.all });
-      toast.success(t('homePageSaved'));
-    },
-    onError: (err: Error) => {
-      toast.error(translateApiMessage(err?.message, tErrors));
-    },
-  });
+  return useDomainMutation<{ hostname: string; homePageSlug: string | null }>(
+    'organization.domain.setHomePage',
+    (vars) => vars,
+    () => toast.success(t('homePageSaved'))
+  );
 }

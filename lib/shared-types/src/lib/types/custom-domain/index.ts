@@ -22,11 +22,20 @@ export interface CustomDomainConfig {
   homePageSlug: string | null;
 }
 
-export interface CustomDomainSettingsResponse {
-  customDomain: CustomDomainConfig;
+/** One domain of an academy (an academy can connect several). */
+export interface CustomDomainEntry extends CustomDomainConfig {
+  hostname: string;
+}
+
+export interface CustomDomainEntryResponse extends CustomDomainEntry {
   dnsRecords: CustomDomainDnsRecord[];
+}
+
+export interface CustomDomainSettingsResponse {
+  domains: CustomDomainEntryResponse[];
   cnameTarget: string;
   targetIp: string | null;
+  maxDomains: number;
 }
 
 export interface ResolvedCustomDomain {

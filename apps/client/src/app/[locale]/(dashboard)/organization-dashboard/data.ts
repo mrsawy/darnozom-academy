@@ -57,6 +57,7 @@ import {
   ROUTE_ORG_SETTINGS_USAGE,
   ROUTE_ORG_SETTINGS_PAYMENTS,
   ROUTE_ORG_SETTINGS_ACADEMY,
+  ROUTE_ORG_SETTINGS_DOMAINS,
   ROUTE_ORG_USERS,
   ROUTE_ORG_USERS_ROLE,
   ROUTE_ORG_VERIFICATION,
@@ -440,6 +441,13 @@ export const data = {
           key: 'academy',
           icon: IconSchool,
           iconClassName: 'text-indigo-500!',
+        },
+        {
+          titleKey: 'navSecondary.settings.domains',
+          url: ROUTE_ORG_SETTINGS_DOMAINS,
+          key: 'domains',
+          icon: IconWorld,
+          iconClassName: 'text-sky-500!',
         },
         {
           titleKey: 'navSecondary.settings.plan',

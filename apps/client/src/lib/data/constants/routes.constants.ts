@@ -80,6 +80,7 @@ export const ROUTE_ORG_SETTINGS = '/organization-dashboard/settings';
 export const ROUTE_ORG_SETTINGS_PAYMENTS = '/organization-dashboard/settings/payments';
 export const ROUTE_ORG_SETTINGS_USAGE = '/organization-dashboard/settings/usage';
 export const ROUTE_ORG_SETTINGS_ACADEMY = '/organization-dashboard/settings/academy';
+export const ROUTE_ORG_SETTINGS_DOMAINS = '/organization-dashboard/settings/domains';
 export const ROUTE_MAIN_ADMIN_DASHBOARD = '/main-admin-dashboard';
 export const ROUTE_MAIN_ADMIN_CATEGORIES = '/main-admin-dashboard/categories';
 export const ROUTE_MAIN_ADMIN_CATEGORIES_REVIEW = '/main-admin-dashboard/categories/review';

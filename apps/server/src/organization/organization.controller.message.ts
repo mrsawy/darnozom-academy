@@ -11,6 +11,7 @@ import { IUserContext } from 'src/utils/types/IUserContext.interface';
 import { actorFromContext } from 'src/academics/common/actor';
 import { UpdateOrganizationSettingsDto } from './dto/update-organization-settings.dto';
 import {
+  CustomDomainHostnameDto,
   ResolveCustomDomainDto,
   SetCustomDomainDto,
   SetCustomDomainHomePageDto,
@@ -54,21 +55,21 @@ export class OrganizationControllerMessage {
   }
 
   @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.SETTING })
-  @MessagePattern('organization.domain.set')
-  setDomain(@Payload(new RpcValidationPipe()) payload: SetCustomDomainDto, @Ctx() context: IUserContext) {
-    return this.customDomainService.setCustomDomain(actorFromContext(context).organizationId, payload.hostname);
+  @MessagePattern('organization.domain.add')
+  addDomain(@Payload(new RpcValidationPipe()) payload: SetCustomDomainDto, @Ctx() context: IUserContext) {
+    return this.customDomainService.addCustomDomain(actorFromContext(context).organizationId, payload.hostname);
   }
 
   @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.SETTING })
   @MessagePattern('organization.domain.verify')
-  verifyDomain(@Ctx() context: IUserContext) {
-    return this.customDomainService.verifyCustomDomain(actorFromContext(context).organizationId);
+  verifyDomain(@Payload(new RpcValidationPipe()) payload: CustomDomainHostnameDto, @Ctx() context: IUserContext) {
+    return this.customDomainService.verifyCustomDomain(actorFromContext(context).organizationId, payload.hostname);
   }
 
   @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.SETTING })
   @MessagePattern('organization.domain.remove')
-  removeDomain(@Ctx() context: IUserContext) {
-    return this.customDomainService.removeCustomDomain(actorFromContext(context).organizationId);
+  removeDomain(@Payload(new RpcValidationPipe()) payload: CustomDomainHostnameDto, @Ctx() context: IUserContext) {
+    return this.customDomainService.removeCustomDomain(actorFromContext(context).organizationId, payload.hostname);
   }
 
   @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.SETTING })
@@ -79,6 +80,7 @@ export class OrganizationControllerMessage {
   ) {
     return this.customDomainService.setHomePageSlug(
       actorFromContext(context).organizationId,
+      payload.hostname,
       payload.homePageSlug
     );
   }

@@ -57,11 +57,12 @@ function PageDataTable({ organization }: { organization: Organization }) {
   const { data: pages } = usePagesByOrganization();
   const { data: domainSettings } = useCustomDomainSettings();
   const setHomePageMutation = useSetDomainHomePage();
-  const verifiedCustomHost =
-    domainSettings?.customDomain?.status === CustomDomainStatus.VERIFIED
-      ? domainSettings.customDomain.hostname
-      : null;
-  const currentHomePageSlug = domainSettings?.customDomain?.homePageSlug ?? null;
+  // With several domains, links and "home" actions use the first verified one.
+  const primaryDomain = domainSettings?.domains?.find(
+    (d) => d.status === CustomDomainStatus.VERIFIED
+  );
+  const verifiedCustomHost = primaryDomain?.hostname ?? null;
+  const currentHomePageSlug = primaryDomain?.homePageSlug ?? null;
 
   const { data: activeSubscription, isPending: isSubscriptionPending } =
     useQuery<ActiveSubscriptionResponse | null>({
@@ -265,7 +266,13 @@ function PageDataTable({ organization }: { organization: Organization }) {
                 {row.original.published && currentHomePageSlug !== row.original.slug && (
                   <DropdownMenuItem
                     className="cursor-pointer"
-                    onClick={() => setHomePageMutation.mutate(row.original.slug)}>
+                    onClick={() =>
+                      verifiedCustomHost &&
+                      setHomePageMutation.mutate({
+                        hostname: verifiedCustomHost,
+                        homePageSlug: row.original.slug,
+                      })
+                    }>
                     <IconWorld className="mr-2 h-4 w-4" />
                     {tDomain('setAsHomePageAction')}
                   </DropdownMenuItem>

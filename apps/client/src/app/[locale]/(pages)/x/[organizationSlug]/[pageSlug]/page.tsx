@@ -32,7 +32,8 @@ export async function generateMetadata({ params }: CustomPageProps): Promise<Met
   }
 
   const isHomeOnCustomDomain =
-    Boolean(customDomain) && organization.customDomain?.homePageSlug === pageSlug;
+    Boolean(customDomain) &&
+    organization.customDomains?.find((d) => d.hostname === customDomain)?.homePageSlug === pageSlug;
   const canonicalUrl = customDomain
     ? `https://${customDomain}${isHomeOnCustomDomain ? '' : `/${pageSlug}`}`
     : undefined;

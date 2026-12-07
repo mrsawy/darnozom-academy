@@ -7,7 +7,19 @@ export class SetCustomDomainDto {
   hostname: string;
 }
 
+export class CustomDomainHostnameDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(253)
+  hostname: string;
+}
+
 export class SetCustomDomainHomePageDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(253)
+  hostname: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(120)

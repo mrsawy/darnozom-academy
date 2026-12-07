@@ -2,7 +2,9 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
+  OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
@@ -13,6 +15,7 @@ import { Model, Types } from 'mongoose';
 import {
   CustomDomainConfig,
   CustomDomainDnsRecord,
+  CustomDomainEntry,
   CustomDomainSettingsResponse,
   CustomDomainStatus,
   EntityStatus,
@@ -37,11 +40,13 @@ interface CacheEntry {
 const POSITIVE_CACHE_TTL_MS = 5 * 60 * 1000;
 const NEGATIVE_CACHE_TTL_MS = 30 * 1000;
 const RESERVED_ROOT_DOMAINS = ['darnozom.com', 'darnozomlms.com', 'localhost', 'local'];
+const MAX_DOMAINS_PER_ORG = 10;
 const HOSTNAME_REGEX =
   /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 @Injectable()
-export class CustomDomainService {
+export class CustomDomainService implements OnModuleInit {
+  private readonly logger = new Logger(CustomDomainService.name);
   private readonly cache = new Map<string, CacheEntry>();
   private dnsAdapter: DnsResolverAdapter = dnsPromises;
   private derivedTargetIp: { value: string | null; expiresAt: number } | null = null;
@@ -111,20 +116,43 @@ export class CustomDomainService {
     return cleaned;
   }
 
-  private buildDefaultConfig(): CustomDomainConfig {
-    return {
-      hostname: null,
-      status: CustomDomainStatus.UNCONFIGURED,
-      verificationToken: null,
-      verifiedAt: null,
-      lastCheckedAt: null,
-      lastError: null,
-      homePageSlug: null,
-    };
+  /** Moves the legacy single `customDomain` into the `customDomains` list (idempotent). */
+  async onModuleInit(): Promise<void> {
+    try {
+      const res = await this.organizationModel.updateMany(
+        {
+          'customDomain.hostname': { $type: 'string' },
+          $or: [{ customDomains: { $exists: false } }, { customDomains: { $size: 0 } }],
+        },
+        [
+          {
+            $set: {
+              customDomains: [
+                {
+                  hostname: '$customDomain.hostname',
+                  status: '$customDomain.status',
+                  verificationToken: '$customDomain.verificationToken',
+                  verifiedAt: '$customDomain.verifiedAt',
+                  lastCheckedAt: '$customDomain.lastCheckedAt',
+                  lastError: '$customDomain.lastError',
+                  homePageSlug: '$customDomain.homePageSlug',
+                },
+              ],
+              'customDomain.hostname': null,
+            },
+          },
+        ]
+      );
+      if (res.modifiedCount > 0) {
+        this.logger.log(`Migrated ${res.modifiedCount} legacy custom domain(s) to customDomains[]`);
+      }
+    } catch (err) {
+      this.logger.warn(`Legacy custom-domain migration skipped: ${(err as Error).message}`);
+    }
   }
 
   buildDnsInstructions(
-    config: CustomDomainConfig,
+    config: CustomDomainEntry,
     targetIpOverride?: string | null
   ): CustomDomainDnsRecord[] {
     if (!config.hostname || !config.verificationToken) {
@@ -133,8 +161,7 @@ export class CustomDomainService {
 
     const cnameTarget = this.getCnameTarget();
     const targetIp = targetIpOverride ?? this.getTargetIp();
-    const labels = config.hostname.split('.');
-    const isApex = labels.length === 2;
+    const isApex = config.hostname.split('.').length === 2;
 
     const records: CustomDomainDnsRecord[] = [
       {
@@ -146,34 +173,26 @@ export class CustomDomainService {
     ];
 
     if (isApex && targetIp) {
-      records.push({
-        type: 'A',
-        host: config.hostname,
-        value: targetIp,
-        purpose: 'routing',
-      });
+      records.push({ type: 'A', host: config.hostname, value: targetIp, purpose: 'routing' });
     } else {
-      records.push({
-        type: 'CNAME',
-        host: config.hostname,
-        value: cnameTarget,
-        purpose: 'routing',
-      });
+      records.push({ type: 'CNAME', host: config.hostname, value: cnameTarget, purpose: 'routing' });
     }
 
     return records;
   }
 
   private async toSettingsResponse(
-    customDomain?: CustomDomainConfig | null
+    domains: CustomDomainEntry[] | undefined | null
   ): Promise<CustomDomainSettingsResponse> {
     const displayIp = await this.getDisplayTargetIp();
-    const normalized = customDomain?.hostname ? customDomain : { ...this.buildDefaultConfig(), homePageSlug: customDomain?.homePageSlug ?? null };
     return {
-      customDomain: normalized,
-      dnsRecords: this.buildDnsInstructions(normalized, displayIp),
+      domains: (domains ?? []).map((d) => ({
+        ...d,
+        dnsRecords: this.buildDnsInstructions(d, displayIp),
+      })),
       cnameTarget: this.getCnameTarget(),
       targetIp: displayIp,
+      maxDomains: MAX_DOMAINS_PER_ORG,
     };
   }
 
@@ -182,93 +201,92 @@ export class CustomDomainService {
     this.cache.delete(hostname.trim().toLowerCase());
   }
 
-  async getSettings(organizationId: string): Promise<CustomDomainSettingsResponse> {
+  private async loadDomains(orgObjectId: Types.ObjectId): Promise<CustomDomainEntry[]> {
     const org = await this.organizationModel
-      .findById(new Types.ObjectId(organizationId))
-      .select('customDomain')
+      .findById(orgObjectId)
+      .select('customDomains')
       .lean()
       .exec();
-
     if (!org) {
       throw new NotFoundException('Organization not found');
     }
-
-    return this.toSettingsResponse(org.customDomain);
+    return org.customDomains ?? [];
   }
 
-  async setCustomDomain(organizationId: string, rawHostname: string): Promise<CustomDomainSettingsResponse> {
+  private async saveDomains(orgObjectId: Types.ObjectId, domains: CustomDomainEntry[]): Promise<void> {
+    await this.organizationModel
+      .updateOne({ _id: orgObjectId }, { $set: { customDomains: domains } })
+      .exec();
+  }
+
+  private requireEntry(domains: CustomDomainEntry[], rawHostname: string): CustomDomainEntry {
+    const hostname = rawHostname.trim().toLowerCase().replace(/\.+$/, '');
+    const entry = domains.find((d) => d.hostname === hostname);
+    if (!entry) {
+      throw new NotFoundException(OrganizationErrors.CUSTOM_DOMAIN_NOT_CONFIGURED);
+    }
+    return entry;
+  }
+
+  async getSettings(organizationId: string): Promise<CustomDomainSettingsResponse> {
+    const domains = await this.loadDomains(new Types.ObjectId(organizationId));
+    return this.toSettingsResponse(domains);
+  }
+
+  async addCustomDomain(organizationId: string, rawHostname: string): Promise<CustomDomainSettingsResponse> {
     const hostname = this.normalizeAndValidateHostname(rawHostname);
     const orgObjectId = new Types.ObjectId(organizationId);
+    const domains = await this.loadDomains(orgObjectId);
+
+    if (domains.some((d) => d.hostname === hostname)) {
+      throw new ConflictException(OrganizationErrors.CUSTOM_DOMAIN_ALREADY_IN_USE);
+    }
+    if (domains.length >= MAX_DOMAINS_PER_ORG) {
+      throw new BadRequestException(OrganizationErrors.CUSTOM_DOMAIN_LIMIT_REACHED);
+    }
 
     const conflict = await this.organizationModel
-      .findOne({
-        _id: { $ne: orgObjectId },
-        'customDomain.hostname': hostname,
-      })
+      .findOne({ _id: { $ne: orgObjectId }, 'customDomains.hostname': hostname })
       .select('_id')
       .lean()
       .exec();
-
     if (conflict) {
       throw new ConflictException(OrganizationErrors.CUSTOM_DOMAIN_ALREADY_IN_USE);
     }
 
-    const currentOrg = await this.organizationModel
-      .findById(orgObjectId)
-      .select('customDomain')
-      .lean()
-      .exec();
-
-    if (!currentOrg) {
-      throw new NotFoundException('Organization not found');
-    }
-
-    const previousHost = currentOrg.customDomain?.hostname;
-    const isSameHost = previousHost === hostname;
-    const verificationToken =
-      isSameHost && currentOrg.customDomain?.verificationToken
-        ? currentOrg.customDomain.verificationToken
-        : `darnozom-verify-${randomBytes(16).toString('hex')}`;
-
-    const nextConfig: CustomDomainConfig = {
+    const entry: CustomDomainEntry = {
       hostname,
-      status:
-        isSameHost && currentOrg.customDomain?.status === CustomDomainStatus.VERIFIED
-          ? CustomDomainStatus.VERIFIED
-          : CustomDomainStatus.PENDING,
-      verificationToken,
-      verifiedAt:
-        isSameHost && currentOrg.customDomain?.status === CustomDomainStatus.VERIFIED
-          ? currentOrg.customDomain.verifiedAt
-          : null,
+      status: CustomDomainStatus.PENDING,
+      verificationToken: `darnozom-verify-${randomBytes(16).toString('hex')}`,
+      verifiedAt: null,
       lastCheckedAt: null,
       lastError: null,
-      homePageSlug: currentOrg.customDomain?.homePageSlug ?? null,
+      homePageSlug: null,
     };
-
-    await this.organizationModel
-      .updateOne({ _id: orgObjectId }, { $set: { customDomain: nextConfig } })
-      .exec();
-
-    this.invalidateHostnameCache(previousHost);
+    const next = [...domains, entry];
+    await this.saveDomains(orgObjectId, next);
     this.invalidateHostnameCache(hostname);
-
-    return this.toSettingsResponse(nextConfig);
+    return this.toSettingsResponse(next);
   }
 
-  async verifyCustomDomain(organizationId: string): Promise<CustomDomainSettingsResponse> {
+  async verifyCustomDomain(organizationId: string, rawHostname: string): Promise<CustomDomainSettingsResponse> {
     const orgObjectId = new Types.ObjectId(organizationId);
-    const org = await this.organizationModel
-      .findById(orgObjectId)
-      .select('customDomain slug name settings status')
-      .lean()
-      .exec();
-
-    if (!org || !org.customDomain?.hostname || !org.customDomain.verificationToken) {
+    const domains = await this.loadDomains(orgObjectId);
+    const current = this.requireEntry(domains, rawHostname);
+    const { hostname, verificationToken } = current;
+    if (!verificationToken) {
       throw new BadRequestException(OrganizationErrors.CUSTOM_DOMAIN_NOT_CONFIGURED);
     }
 
-    const { hostname, verificationToken } = org.customDomain;
+    const update = async (patch: Partial<Omit<CustomDomainEntry, 'hostname'>>) => {
+      const next: CustomDomainEntry[] = domains.map((d) =>
+        d.hostname === hostname ? { ...d, ...patch } : d
+      );
+      await this.saveDomains(orgObjectId, next);
+      this.invalidateHostnameCache(hostname);
+      return this.toSettingsResponse(next);
+    };
+
     const nodeEnv = String(
       this.configService.get<string>('NODE_ENV') ?? process.env.NODE_ENV ?? ''
     ).toLowerCase();
@@ -278,18 +296,12 @@ export class CustomDomainService {
 
     if (isDevLocalTestDomain) {
       const now = new Date();
-      const devVerifiedConfig: CustomDomainConfig = {
-        ...org.customDomain,
+      return update({
         status: CustomDomainStatus.VERIFIED,
-        verifiedAt: org.customDomain.verifiedAt ?? now,
+        verifiedAt: current.verifiedAt ?? now,
         lastCheckedAt: now,
         lastError: null,
-      };
-      await this.organizationModel
-        .updateOne({ _id: orgObjectId }, { $set: { customDomain: devVerifiedConfig } })
-        .exec();
-      this.invalidateHostnameCache(hostname);
-      return this.toSettingsResponse(devVerifiedConfig);
+      });
     }
 
     const txtHost = `_darnozom-verify.${hostname}`;
@@ -343,53 +355,29 @@ export class CustomDomainService {
             : `Domain does not point to ${cnameTarget}`
         );
       }
-      const lastError = reasons.join('. ');
-
-      const failedConfig: CustomDomainConfig = {
-        ...org.customDomain,
+      return update({
         status: CustomDomainStatus.FAILED,
         lastCheckedAt: now,
-        lastError,
-      };
-
-      await this.organizationModel
-        .updateOne({ _id: orgObjectId }, { $set: { customDomain: failedConfig } })
-        .exec();
-
-      this.invalidateHostnameCache(hostname);
-      return this.toSettingsResponse(failedConfig);
+        lastError: reasons.join('. '),
+      });
     }
 
-    const verifiedConfig: CustomDomainConfig = {
-      ...org.customDomain,
+    return update({
       status: CustomDomainStatus.VERIFIED,
-      verifiedAt: org.customDomain.verifiedAt ?? now,
+      verifiedAt: current.verifiedAt ?? now,
       lastCheckedAt: now,
       lastError: null,
-    };
-
-    await this.organizationModel
-      .updateOne({ _id: orgObjectId }, { $set: { customDomain: verifiedConfig } })
-      .exec();
-
-    this.invalidateHostnameCache(hostname);
-    return this.toSettingsResponse(verifiedConfig);
+    });
   }
 
   async setHomePageSlug(
     organizationId: string,
+    rawHostname: string,
     homePageSlug: string | null
   ): Promise<CustomDomainSettingsResponse> {
     const orgObjectId = new Types.ObjectId(organizationId);
-    const org = await this.organizationModel
-      .findById(orgObjectId)
-      .select('customDomain')
-      .lean()
-      .exec();
-
-    if (!org) {
-      throw new NotFoundException('Organization not found');
-    }
+    const domains = await this.loadDomains(orgObjectId);
+    const entry = this.requireEntry(domains, rawHostname);
 
     let normalizedSlug: string | null = null;
     if (homePageSlug && homePageSlug.trim().length > 0) {
@@ -408,41 +396,22 @@ export class CustomDomainService {
       }
     }
 
-    const current = org.customDomain ?? this.buildDefaultConfig();
-    const updated: CustomDomainConfig = {
-      ...current,
-      homePageSlug: normalizedSlug,
-    };
-
-    await this.organizationModel
-      .updateOne({ _id: orgObjectId }, { $set: { customDomain: updated } })
-      .exec();
-
-    this.invalidateHostnameCache(current.hostname);
-    return this.toSettingsResponse(updated);
+    const next: CustomDomainEntry[] = domains.map((d) =>
+      d.hostname === entry.hostname ? { ...d, homePageSlug: normalizedSlug } : d
+    );
+    await this.saveDomains(orgObjectId, next);
+    this.invalidateHostnameCache(entry.hostname);
+    return this.toSettingsResponse(next);
   }
 
-  async removeCustomDomain(organizationId: string): Promise<CustomDomainSettingsResponse> {
+  async removeCustomDomain(organizationId: string, rawHostname: string): Promise<CustomDomainSettingsResponse> {
     const orgObjectId = new Types.ObjectId(organizationId);
-    const org = await this.organizationModel
-      .findById(orgObjectId)
-      .select('customDomain')
-      .lean()
-      .exec();
-
-    if (!org) {
-      throw new NotFoundException('Organization not found');
-    }
-
-    const previousHostname = org.customDomain?.hostname;
-    const reset = this.buildDefaultConfig();
-
-    await this.organizationModel
-      .updateOne({ _id: orgObjectId }, { $set: { customDomain: reset } })
-      .exec();
-
-    this.invalidateHostnameCache(previousHostname);
-    return this.toSettingsResponse(reset);
+    const domains = await this.loadDomains(orgObjectId);
+    const entry = this.requireEntry(domains, rawHostname);
+    const next = domains.filter((d) => d.hostname !== entry.hostname);
+    await this.saveDomains(orgObjectId, next);
+    this.invalidateHostnameCache(entry.hostname);
+    return this.toSettingsResponse(next);
   }
 
   async resolveByHostname(rawHostname: string): Promise<ResolvedCustomDomain | null> {
@@ -462,20 +431,23 @@ export class CustomDomainService {
 
     const org = await this.organizationModel
       .findOne({
-        'customDomain.hostname': hostname,
-        'customDomain.status': CustomDomainStatus.VERIFIED,
+        customDomains: { $elemMatch: { hostname, status: CustomDomainStatus.VERIFIED } },
         status: EntityStatus.ACTIVE,
       })
-      .select('_id slug name customDomain settings')
+      .select('_id slug name customDomains settings')
       .lean()
       .exec();
 
-    if (!org) {
+    const entry = org?.customDomains?.find(
+      (d) => d.hostname === hostname && d.status === CustomDomainStatus.VERIFIED
+    );
+
+    if (!org || !entry) {
       this.cache.set(hostname, { value: null, expiresAt: now + NEGATIVE_CACHE_TTL_MS });
       return null;
     }
 
-    let homePageSlug = org.customDomain?.homePageSlug ?? null;
+    let homePageSlug = entry.homePageSlug ?? null;
     if (!homePageSlug) {
       const fallbackHome = await this.pageModel
         .findOne({ organizationId: org._id, published: true })
@@ -512,20 +484,22 @@ export class CustomDomainService {
     return resolved !== null;
   }
 
-  /** Hostnames of every active academy with a verified custom domain (used by the TLS/nginx sync). */
+  /** Hostnames of every active academy's verified custom domains (used by the TLS/nginx sync). */
   async listVerifiedHostnames(): Promise<string[]> {
     const orgs = await this.organizationModel
       .find({
-        'customDomain.status': CustomDomainStatus.VERIFIED,
-        'customDomain.hostname': { $type: 'string' },
+        'customDomains.status': CustomDomainStatus.VERIFIED,
         status: EntityStatus.ACTIVE,
       })
-      .select('customDomain.hostname')
+      .select('customDomains')
       .lean()
       .exec();
 
-    return orgs
-      .map((org) => org.customDomain?.hostname?.trim().toLowerCase())
-      .filter((h): h is string => !!h && HOSTNAME_REGEX.test(h));
+    const hosts = orgs.flatMap((org) =>
+      (org.customDomains ?? [])
+        .filter((d) => d.status === CustomDomainStatus.VERIFIED)
+        .map((d) => d.hostname?.trim().toLowerCase())
+    );
+    return [...new Set(hosts.filter((h): h is string => !!h && HOSTNAME_REGEX.test(h)))];
   }
 }
