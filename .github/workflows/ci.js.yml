@@ -38,12 +38,12 @@ jobs:
       matrix:
         include:
           - app: server
-            file: apps/server/DockerFile
+            file: apps/server/Dockerfile
             build-args: ''
           # Placeholders only: this image is never pushed, and the real values are
           # inlined by the deploy workflow.
           - app: client
-            file: apps/client/DockerFile
+            file: apps/client/Dockerfile
             build-args: |
               NEXT_PUBLIC_API_URL=https://api.example.com
               NEXT_PUBLIC_S3_BUCKET_NAME=placeholder
