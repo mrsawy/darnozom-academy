@@ -11,7 +11,9 @@ import {
 } from '@darnozom/shared-types';
 
 interface AiPageRequestBody {
-  mode: 'generate_page' | 'copilot_edit' | 'parameterize_html';
+  mode: 'generate_page' | 'copilot_edit' | 'parameterize_html' | 'sync_links';
+  links?: { id: string; href: string; text?: string }[];
+  pages?: { slug: string; title?: string }[];
   prompt?: string;
   pageTitle?: string;
   currentData?: {
@@ -283,6 +285,35 @@ export async function POST(request: Request) {
   const allowedCustomTypes = new Set(
     customComponents.map((c) => `CustomComp_${c.slug.replace(/[^a-zA-Z0-9_-]/g, '_')}`)
   );
+
+  // ── Sync links: map relative hrefs to the academy's other pages ─────────
+  if (body.mode === 'sync_links') {
+    const links = (body.links ?? []).slice(0, 120);
+    const pages = body.pages ?? [];
+    if (!apiKey || links.length === 0 || pages.length === 0) {
+      return NextResponse.json({ mapping: {} });
+    }
+    try {
+      const openai = createOpenAI({ apiKey });
+      const { text } = await generateText({
+        model: openai('gpt-4o-mini'),
+        system: `You connect the links of imported website pages to the other pages of the same site.
+Given a list of links (id, href, visible text) and the available pages (slug, title), decide for each link which page it points to.
+Use the href file name, the link text and the page titles (Arabic or English) to decide. Only return a slug when you are confident; otherwise null.
+Respond ONLY with JSON: {"mapping": {"<link id>": "<page slug or null>"}}`,
+        prompt: JSON.stringify({ links, pages }),
+      });
+      const parsed = extractFirstJsonObject(text);
+      const raw = (parsed?.mapping ?? {}) as Record<string, unknown>;
+      const mapping: Record<string, string | null> = {};
+      for (const [id, slug] of Object.entries(raw)) {
+        mapping[id] = typeof slug === 'string' ? slug : null;
+      }
+      return NextResponse.json({ mapping });
+    } catch {
+      return NextResponse.json({ mapping: {} });
+    }
+  }
 
   // ── Mode 1: Parameterize HTML into an editable Puck CustomComponent ──
   if (body.mode === 'parameterize_html') {

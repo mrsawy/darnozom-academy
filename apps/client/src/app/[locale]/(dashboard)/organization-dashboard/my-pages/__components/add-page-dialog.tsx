@@ -19,6 +19,7 @@ import {
   IconCheck,
   IconCode,
   IconFileUpload,
+  IconFiles,
   IconLayoutGrid,
   IconPlus,
   IconSparkles,
@@ -46,11 +47,17 @@ import {
   type IPageAssetItem,
 } from '@darnozom/shared-types';
 import type { AddPageDialogProps } from './add-page-dialog.types';
+import { MultiPageImport } from './multi-page-import/multi-page-import';
 
-type CreationMode = 'template' | 'ai' | 'import_html';
+type CreationMode = 'template' | 'ai' | 'import_html' | 'import_site';
 type HtmlImportStyle = 'sections' | 'parameterized' | 'block';
 
-function AddPageDialog({ addDisabled = false, addDisabledTitle }: AddPageDialogProps) {
+function AddPageDialog({
+  addDisabled = false,
+  addDisabledTitle,
+  organizationSlug,
+}: AddPageDialogProps) {
+  const tSync = useTranslations('PageLinkSync');
   const t = useTranslations('AddPageDialog');
   const tAi = useTranslations('PageBuilderAi');
   const router = useRouter();
@@ -370,6 +377,14 @@ function AddPageDialog({ addDisabled = false, addDisabledTitle }: AddPageDialogP
               <IconCode className="mr-1.5 h-4 w-4" />
               {tAi('tabs.importHtml')}
             </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={mode === 'import_site' ? 'default' : 'outline'}
+              onClick={() => setMode('import_site')}>
+              <IconFiles className="mr-1.5 h-4 w-4" />
+              {tSync('multiTab')}
+            </Button>
           </div>
 
           <div className="grid gap-6 py-4">
@@ -534,7 +549,19 @@ function AddPageDialog({ addDisabled = false, addDisabledTitle }: AddPageDialogP
               </div>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            {mode === 'import_site' && (
+              <MultiPageImport
+                organizationSlug={organizationSlug ?? ''}
+                published={formData.published}
+                onDone={() => {
+                  setOpen(false);
+                  setMode('template');
+                }}
+              />
+            )}
+
+            <div
+              className={`grid gap-4 sm:grid-cols-2 ${mode === 'import_site' ? 'hidden' : ''}`}>
               <div className="space-y-2">
                 <Label htmlFor="title">
                   {t('pageTitle')} <span className="text-destructive">*</span>
@@ -585,6 +612,7 @@ function AddPageDialog({ addDisabled = false, addDisabledTitle }: AddPageDialogP
             </Button>
             <Button
               type="submit"
+              className={mode === 'import_site' ? 'hidden' : ''}
               disabled={!formData.title.trim() || !formData.slug.trim() || isSubmitting}>
               {isSubmitting
                 ? tAi('generating')

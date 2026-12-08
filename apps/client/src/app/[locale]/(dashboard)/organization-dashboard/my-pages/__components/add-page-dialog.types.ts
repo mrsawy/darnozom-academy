@@ -3,4 +3,6 @@ export interface AddPageDialogProps {
   addDisabled?: boolean;
   /** Optional native tooltip when the trigger is disabled. */
   addDisabledTitle?: string;
+  /** Academy slug, used to link imported pages to each other. */
+  organizationSlug?: string;
 }

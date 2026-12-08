@@ -68,7 +68,7 @@ describe('section-based HTML import', () => {
 
     const preview = screen.getByTitle('البرامج');
     const srcDoc = preview.getAttribute('srcdoc') ?? '';
-    expect(preview).toHaveAttribute('sandbox', 'allow-scripts allow-popups');
+    expect(preview).toHaveAttribute('sandbox', 'allow-scripts allow-popups allow-top-navigation-by-user-activation');
     expect(srcDoc).toContain('<html lang="ar" dir="rtl">');
     expect(srcDoc).toContain('.website { color: #333; }');
     expect(srcDoc).toContain('Course card');
@@ -94,6 +94,26 @@ describe('section-based HTML import', () => {
       );
     });
     expect(preview).toHaveStyle({ height: '1250px' });
+  });
+
+  it('keeps a section that overlaps the one above it (negative top margin) in the same block', () => {
+    const data = importHtmlSections(
+      `<html><head><style>.hero{padding:120px 0}.facts{margin-top:-40px;position:relative;z-index:3}</style></head>
+        <body><header id="nav">Nav</header>
+          <main>
+            <section class="hero"><h1>Hero</h1></section>
+            <div class="wrap"><div class="facts">Facts</div></div>
+            <section id="next"><h2>Next</h2></section>
+          </main>
+        </body></html>`,
+      '',
+      'Imported'
+    );
+
+    expect(data.content).toHaveLength(3);
+    expect(data.content[1].props.html).toContain('class="hero"');
+    expect(data.content[1].props.html).toContain('class="facts"');
+    expect(data.content[2].props.html).not.toContain('facts');
   });
 
   it('creates native blocks for plain text and dividers and keeps richer content intact', () => {

@@ -1,4 +1,7 @@
-import { createGalleryItem, generateGalleryPresignedUrl } from '@/lib/actions/gallery/gallery.actions';
+import {
+  createGalleryItem,
+  generateGalleryPresignedUrl,
+} from '@/lib/actions/gallery/gallery.actions';
 import { uploadToS3 } from '@/lib/hooks/gallery/useGallery';
 
 /**
@@ -64,7 +67,9 @@ export async function externalizeEmbeddedImages(
   html: string,
   css: string,
   upload: UploadEmbeddedImage = uploadImageToGallery,
-  baseName = 'imported'
+  baseName = 'imported',
+  /** Shared between several calls so an image used by many files is uploaded once. */
+  cache: Map<string, string> = new Map()
 ): Promise<ExternalizeResult> {
   const cleanHtml = stripNonRendered(html);
   const found = new Map<string, { mime: string; base64: string }>();
@@ -78,15 +83,15 @@ export async function externalizeEmbeddedImages(
   if (found.size === 0) return { html, css, count: 0 };
 
   const safeBase = baseName.replace(/[^a-z0-9-]+/gi, '-').replace(/^-+|-+$/g, '') || 'imported';
-  const urls = new Map<string, string>();
+  const urls = cache;
   let index = 0;
   for (const [uri, { mime, base64 }] of found) {
     index++;
+    if (urls.has(uri)) continue;
     const ext = EXTENSIONS[mime] ?? mime.split('/')[1]?.replace(/[^a-z0-9]/g, '') ?? 'img';
     urls.set(uri, await upload(base64ToFile(mime, base64, `${safeBase}-${index}.${ext}`)));
   }
 
-  const swap = (source: string) =>
-    source.replace(EMBEDDED_IMAGE, (uri) => urls.get(uri) ?? uri);
+  const swap = (source: string) => source.replace(EMBEDDED_IMAGE, (uri) => urls.get(uri) ?? uri);
   return { html: swap(html), css: swap(css), count: found.size };
 }

@@ -10,8 +10,7 @@ import { useUpdatePage } from '@/lib/hooks/page/page.hook';
 import { useCustomComponents } from '@/lib/hooks/page/page-builder.hook';
 import useGeneralStore from '@/lib/store/generalStore';
 import { useTranslations } from 'next-intl';
-import { IconExternalLink } from '@tabler/icons-react';
-import { Button } from '@/components/atoms/button';
+import { PuckSyncLinksButton, PuckViewPageButton } from './puck-page-actions/puck-page-actions';
 import { useCustomDomainSettings } from '@/lib/hooks/organization/custom-domain.hook';
 import { CustomDomainStatus } from '@darnozom/shared-types';
 import { getPublicPageUrl } from '../__utils/public-page-url';
@@ -80,25 +79,18 @@ export default function PuckEditor({ slug, initialData, organizationSlug }: Puck
           <div className="flex items-center gap-2">
             <PuckAiStudioTrigger customComponents={customComponents} />
             {organizationSlug ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  window.open(
-                    getPublicPageUrl({
-                      organizationSlug,
-                      pageSlug: slug,
-                      customHost: primaryDomain?.hostname,
-                      homePageSlug: primaryDomain?.homePageSlug,
-                      localPort: window.location.port,
-                    }),
-                    '_blank'
-                  )
-                }>
-                <IconExternalLink className="mr-1.5 h-4 w-4" />
-                {t('viewPage')}
-              </Button>
+              <>
+                <PuckSyncLinksButton organizationSlug={organizationSlug} />
+                <PuckViewPageButton
+                  url={getPublicPageUrl({
+                    organizationSlug,
+                    pageSlug: slug,
+                    customHost: primaryDomain?.hostname,
+                    homePageSlug: primaryDomain?.homePageSlug,
+                    localPort: typeof window === 'undefined' ? undefined : window.location.port,
+                  })}
+                />
+              </>
             ) : null}
             {children}
           </div>

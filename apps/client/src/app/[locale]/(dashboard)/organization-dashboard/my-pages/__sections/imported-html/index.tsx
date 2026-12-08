@@ -5,6 +5,7 @@ import type { ComponentConfig } from '@puckeditor/core';
 import { escapeHtmlText, sanitizeCssString } from '@darnozom/shared-types';
 import type { HtmlImportRootProps, ImportedHtmlStyles } from '../../__utils/import-html-sections';
 import { GalleryPicker } from '@/components/molecules/gallery-picker';
+import { isPageLink, resolvePageLink } from '../../__utils/page-links';
 import { renderHtmlFields, type ImportedHtmlContent } from '../../__utils/imported-html-fields';
 
 const StylesContext = createContext<HtmlImportRootProps>({});
@@ -51,7 +52,40 @@ const FRAME_SCRIPT = `(() => {
 const FRAME_POLICY =
   "default-src 'none'; script-src 'sha256-g6RTIzmlMNDppPORUTf/S8QqmRzGyVqIhlMm4wK0Z44='; style-src 'unsafe-inline' https:; img-src https: http: data:; font-src https: data:; media-src https: http: data:; form-action 'none'; base-uri 'none'";
 
-function sectionDocument(props: ImportedHtmlProps, styles?: ImportedHtmlStyles) {
+/** Resolves `page:<slug>` links; on the live site they navigate the whole tab, in the editor a new tab. */
+function resolveLinks(props: ImportedHtmlProps, organizationSlug?: string) {
+  const links = props.links;
+  if (!links || !Object.values(links).some(isPageLink)) return props;
+  const inEditor =
+    typeof window !== 'undefined' && window.location.pathname.includes('/organization-dashboard');
+  const pageKeys = new Set(
+    Object.entries(links)
+      .filter(([, value]) => isPageLink(value))
+      .map(([key]) => key)
+  );
+  const html = (props.html ?? '').replace(
+    /<a\b([^>]*?)href="\{\{puck-import:(field\d+)\}\}"([^>]*)>/g,
+    (match, before: string, key: string, after: string) => {
+      if (!pageKeys.has(key)) return match;
+      const attrs = `${before} ${after}`.replace(/\btarget="[^"]*"/g, '');
+      return `<a${attrs} href="{{puck-import:${key}}}" target="${inEditor ? '_blank' : '_top'}">`;
+    }
+  );
+  return {
+    ...props,
+    html,
+    links: Object.fromEntries(
+      Object.entries(links).map(([key, value]) => [key, resolvePageLink(value, organizationSlug)])
+    ),
+  };
+}
+
+function sectionDocument(
+  rawProps: ImportedHtmlProps,
+  styles?: ImportedHtmlStyles,
+  organizationSlug?: string
+) {
+  const props = resolveLinks(rawProps, organizationSlug);
   const { html = '', css = '', bodyClass = '', bodyId = '' } = props;
   const direction = styles?.dir === 'rtl' || styles?.dir === 'ltr' ? styles.dir : 'auto';
   const links = (styles?.stylesheets ?? [])
@@ -81,7 +115,8 @@ ${renderHtmlFields(html, props)}
 }
 
 function ImportedHtmlPreview(props: ImportedHtmlProps) {
-  const { importedHtmlStyles, importedHtmlStylesById } = useContext(StylesContext);
+  const { importedHtmlStyles, importedHtmlStylesById, organizationSlug } =
+    useContext(StylesContext);
   const { stylesKey } = props;
   const styles = stylesKey ? importedHtmlStylesById?.[stylesKey] : importedHtmlStyles;
   const iframe = useRef<HTMLIFrameElement>(null);
@@ -152,12 +187,12 @@ function ImportedHtmlPreview(props: ImportedHtmlProps) {
         title={props.label || 'Imported HTML section'}
         className="block w-full border-0"
         style={{ height }}
-        sandbox="allow-scripts allow-popups"
+        sandbox="allow-scripts allow-popups allow-top-navigation-by-user-activation"
         referrerPolicy="no-referrer"
         onLoad={(event) =>
           event.currentTarget.contentWindow?.postMessage('puck-import-measure', '*')
         }
-        srcDoc={sectionDocument(props, styles)}
+        srcDoc={sectionDocument(props, styles, organizationSlug)}
       />
     </div>
   );

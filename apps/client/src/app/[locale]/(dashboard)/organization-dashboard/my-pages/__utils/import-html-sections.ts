@@ -13,6 +13,8 @@ export interface HtmlImportRootProps {
   importedHtmlStyles?: ImportedHtmlStyles;
   importedHtmlStylesById?: Record<string, ImportedHtmlStyles>;
   keepHtmlTogether?: boolean;
+  /** Used to build links between the academy's pages (`page:<slug>` values). */
+  organizationSlug?: string;
 }
 
 const SECTION_TAGS = 'header, nav, main, section, article, aside, footer';
@@ -26,7 +28,45 @@ function isBoundary(node: ChildNode): node is Element {
   );
 }
 
-function splitContainer(container: Element): ChildNode[][] {
+/** Selectors whose rules pull an element up with a negative top margin (e.g. a card overlapping the hero above it). */
+function negativeTopMarginSelectors(css: string): string[] {
+  const selectors: string[] = [];
+  for (const [, selector] of css.matchAll(/([^{}]+)\{[^{}]*?\bmargin(?:-top)?\s*:\s*-\s*[\d.]/g)) {
+    for (const part of selector.split(',')) {
+      const cleaned = part.trim().replace(/::?[\w-]+(\([^)]*\))?$/g, '');
+      if (cleaned && !cleaned.startsWith('@')) selectors.push(cleaned);
+    }
+  }
+  return selectors;
+}
+
+/** True when the first element drawn at the top of these nodes is pulled up by a negative margin. */
+function overlapsPreviousSection(nodes: ChildNode[], selectors: string[]): boolean {
+  if (!selectors.length) return false;
+  const selector = selectors.join(',');
+  let element = nodes.find((node): node is Element => node.nodeType === Node.ELEMENT_NODE);
+  while (element) {
+    try {
+      if (element.matches(selector)) return true;
+    } catch {
+      return false;
+    }
+    element = element.firstElementChild ?? undefined;
+  }
+  return false;
+}
+
+/** Sections live in separate iframes, so one that overlaps its neighbour has to stay in the same section. */
+function mergeOverlappingParts(parts: ChildNode[][], selectors: string[]): ChildNode[][] {
+  const merged: ChildNode[][] = [];
+  for (const part of parts) {
+    if (merged.length && overlapsPreviousSection(part, selectors)) merged[merged.length - 1].push(...part);
+    else merged.push(part);
+  }
+  return merged;
+}
+
+function splitContainer(container: Element, overlapSelectors: string[]): ChildNode[][] {
   const parts: ChildNode[][] = [];
   let looseNodes: ChildNode[] = [];
 
@@ -52,7 +92,7 @@ function splitContainer(container: Element): ChildNode[][] {
             ).length > 1)))
     ) {
       flush();
-      splitContainer(node).forEach((fragment, index) => {
+      splitContainer(node, overlapSelectors).forEach((fragment, index) => {
         const wrapper = node.cloneNode(false) as Element;
         if (index) wrapper.removeAttribute('id');
         wrapper.append(...fragment);
@@ -68,7 +108,7 @@ function splitContainer(container: Element): ChildNode[][] {
   }
 
   flush();
-  return parts;
+  return mergeOverlappingParts(parts, overlapSelectors);
 }
 
 function getNativeBlock(fragment: HTMLElement, id: string): ComponentData | undefined {
@@ -137,7 +177,7 @@ export function importHtmlSections(html: string, css: string, title: string) {
     !sharedStyles.dir &&
     !doc.body.hasAttributes();
 
-  const content = splitContainer(doc.body).map((nodes, index): ComponentData => {
+  const content = splitContainer(doc.body, negativeTopMarginSelectors(sharedStyles.css)).map((nodes, index): ComponentData => {
     const fragment = doc.createElement('div');
     fragment.append(...nodes);
     const id = `imported-${index + 1}`;

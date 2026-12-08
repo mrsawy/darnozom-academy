@@ -5,7 +5,7 @@ import { DataTable } from '@/components/molecules/data-table/data-table';
 import { IPage } from '@/lib/types/page/page.interface';
 import { ColumnDef } from '@tanstack/react-table';
 import { Button } from '@/components/atoms/button';
-import { IconDotsVertical, IconSearch, IconExternalLink, IconEdit, IconHome, IconWorld } from '@tabler/icons-react';
+import { IconDotsVertical, IconSearch, IconExternalLink, IconEdit, IconHome, IconWorld, IconLink } from '@tabler/icons-react';
 import { Input } from '@/components/atoms/input';
 import {
   DropdownMenu,
@@ -16,6 +16,7 @@ import {
 } from '@/components/atoms/dropdown-menu';
 import { Badge } from '@/components/atoms/badge';
 import AddPageDialog from './add-page-dialog';
+import { usePageLinkSync } from '@/lib/hooks/page/page-links.hook';
 import {
   useDeletePage,
   usePagesByOrganization,
@@ -53,6 +54,7 @@ const formatDate = (date: Date | string | undefined) => {
 function PageDataTable({ organization }: { organization: Organization }) {
   const t = useTranslations('PageDataTable');
   const tDomain = useTranslations('CustomDomainSettings');
+  const tSync = useTranslations('PageLinkSync');
   const router = useRouter();
   const { data: pages } = usePagesByOrganization();
   const { data: domainSettings } = useCustomDomainSettings();
@@ -90,6 +92,7 @@ function PageDataTable({ organization }: { organization: Organization }) {
   }, [activeSubscription]);
 
   const addPageBlocked = pagesLimit.kind === 'limited' && pagesLimit.atLimit;
+  const { syncStoredPage } = usePageLinkSync(organization.slug);
   const toggleStatusMutation = useTogglePageStatus();
   const deletePageMutation = useDeletePage();
 
@@ -277,6 +280,12 @@ function PageDataTable({ organization }: { organization: Organization }) {
                     {tDomain('setAsHomePageAction')}
                   </DropdownMenuItem>
                 )}
+                <DropdownMenuItem
+                  className="cursor-pointer"
+                  onClick={() => void syncStoredPage(row.original.slug)}>
+                  <IconLink className="mr-2 h-4 w-4" />
+                  {tSync('syncMenuItem')}
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="cursor-pointer"
@@ -299,7 +308,7 @@ function PageDataTable({ organization }: { organization: Organization }) {
         ),
       },
     ],
-    [deletePageMutation, handleEditPage, handleViewPage, t, togglePublishedStatus]
+    [deletePageMutation, handleEditPage, handleViewPage, syncStoredPage, tSync, t, togglePublishedStatus]
   );
 
   return (
@@ -311,6 +320,7 @@ function PageDataTable({ organization }: { organization: Organization }) {
         </div>
         <div className="flex gap-2">
           <AddPageDialog
+            organizationSlug={organization.slug}
             addDisabled={addPageBlocked}
             addDisabledTitle={addPageBlocked ? t('pagesLimit.atLimitHint') : undefined}
           />

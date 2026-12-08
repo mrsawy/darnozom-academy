@@ -8212,5 +8212,21 @@
     "saveComponent": "Save Reusable Component",
     "noAssetsYet": "No files uploaded yet. Upload images, PDFs, videos, or .html files to use across your pages.",
     "noCustomComponentsYet": "No custom components yet. Create one manually or ask AI Copilot to build one."
+  },
+  "PageLinkSync": {
+      "syncButton": "Sync links",
+      "syncing": "Syncing…",
+      "syncMenuItem": "Sync links with AI",
+      "linked": "{count} links now point to your pages",
+      "nothingToLink": "No links to connect were found",
+      "failed": "Could not sync the links",
+      "multiTab": "Import multiple pages",
+      "multiHint": "Upload several HTML files (and optionally their CSS, robots.txt and sitemap.xml). Each HTML file becomes a page and links between the files are connected automatically.",
+      "multiPages": "Pages to create",
+      "multiNoFiles": "No HTML files selected",
+      "multiCreating": "Creating pages…",
+      "multiDone": "{count} pages created",
+      "multiCreate": "Create {count} pages",
+      "multiSlugTaken": "Could not create page \"{slug}\""
   }
 }
