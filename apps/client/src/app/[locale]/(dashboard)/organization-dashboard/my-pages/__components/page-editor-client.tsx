@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl';
 
 interface PageEditorClientProps {
   slug: string;
+  organizationSlug?: string;
 }
 
 const toPuckData = (page: IPage): Data => {
@@ -31,7 +32,7 @@ const toPuckData = (page: IPage): Data => {
   };
 };
 
-export default function PageEditorClient({ slug }: PageEditorClientProps) {
+export default function PageEditorClient({ slug, organizationSlug }: PageEditorClientProps) {
   const t = useTranslations('MyPagesSections');
   const router = useRouter();
   const { data, isLoading, isError, error } = usePageBySlug(slug);
@@ -57,5 +58,5 @@ export default function PageEditorClient({ slug }: PageEditorClientProps) {
     );
   }
 
-  return <PuckEditor slug={slug} initialData={toPuckData(data)} />;
+  return <PuckEditor slug={slug} organizationSlug={organizationSlug} initialData={toPuckData(data)} />;
 }

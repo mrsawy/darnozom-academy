@@ -32,6 +32,12 @@ export function makeHtmlFields(fragment: Element) {
     return `{{puck-import:${key}}}`;
   }
 
+  // Remember each link's visible text before it is replaced by field markers.
+  const linkText = new Map<Element, string>();
+  for (const link of fragment.querySelectorAll('a[href]')) {
+    linkText.set(link, (link.textContent ?? '').replace(/\s+/g, ' ').trim());
+  }
+
   const textElements =
     'h1,h2,h3,h4,h5,h6,p,a,button,li,figcaption,summary,blockquote,dt,dd,small,strong,span,div,th,td,header,main,section,article,aside,footer';
   for (const element of fragment.querySelectorAll(textElements)) {
@@ -50,7 +56,12 @@ export function makeHtmlFields(fragment: Element) {
 
   for (const link of fragment.querySelectorAll('a[href]')) {
     const href = link.getAttribute('href') ?? '';
-    link.setAttribute('href', bind('links', href.slice(0, 65) || 'Link URL', href));
+    const text = linkText.get(link) ?? '';
+    const target = href.slice(0, 50) || 'Link URL';
+    link.setAttribute(
+      'href',
+      bind('links', text ? `${text.slice(0, 30)} → ${target}` : target, href)
+    );
   }
 
   for (const element of fragment.querySelectorAll('img, video[src], audio[src], source[src]')) {

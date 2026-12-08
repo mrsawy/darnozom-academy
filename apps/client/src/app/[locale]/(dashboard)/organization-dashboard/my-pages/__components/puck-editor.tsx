@@ -10,6 +10,11 @@ import { useUpdatePage } from '@/lib/hooks/page/page.hook';
 import { useCustomComponents } from '@/lib/hooks/page/page-builder.hook';
 import useGeneralStore from '@/lib/store/generalStore';
 import { useTranslations } from 'next-intl';
+import { IconExternalLink } from '@tabler/icons-react';
+import { Button } from '@/components/atoms/button';
+import { useCustomDomainSettings } from '@/lib/hooks/organization/custom-domain.hook';
+import { CustomDomainStatus } from '@darnozom/shared-types';
+import { getPublicPageUrl } from '../__utils/public-page-url';
 import { PuckAiStudioTrigger } from './puck-ai-studio-drawer';
 import PuckEditorSkeleton from './puck-editor.skeleton';
 import type { ICustomComponentItem } from '@darnozom/shared-types';
@@ -22,11 +27,16 @@ interface PuckEditorProps {
   /** Page slug from the route — passed from the server page so save targets the correct document. */
   slug: string;
   initialData?: Data;
+  organizationSlug?: string;
 }
 
-export default function PuckEditor({ slug, initialData }: PuckEditorProps) {
+export default function PuckEditor({ slug, initialData, organizationSlug }: PuckEditorProps) {
   const t = useTranslations('PuckEditor');
   const updatePage = useUpdatePage();
+  const { data: domainSettings } = useCustomDomainSettings();
+  const primaryDomain = domainSettings?.domains?.find(
+    (d) => d.status === CustomDomainStatus.VERIFIED
+  );
   const { data: customComponents = EMPTY_CUSTOM_COMPONENTS, isPending } = useCustomComponents();
 
   const dynamicConfig = useMemo(
@@ -69,6 +79,27 @@ export default function PuckEditor({ slug, initialData }: PuckEditorProps) {
         headerActions: ({ children }) => (
           <div className="flex items-center gap-2">
             <PuckAiStudioTrigger customComponents={customComponents} />
+            {organizationSlug ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  window.open(
+                    getPublicPageUrl({
+                      organizationSlug,
+                      pageSlug: slug,
+                      customHost: primaryDomain?.hostname,
+                      homePageSlug: primaryDomain?.homePageSlug,
+                      localPort: window.location.port,
+                    }),
+                    '_blank'
+                  )
+                }>
+                <IconExternalLink className="mr-1.5 h-4 w-4" />
+                {t('viewPage')}
+              </Button>
+            ) : null}
             {children}
           </div>
         ),

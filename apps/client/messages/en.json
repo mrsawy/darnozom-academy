@@ -4579,6 +4579,7 @@
     "blankPreview": "Blank canvas"
   },
   "PuckEditor": {
+    "viewPage": "View page",
     "pageUpdated": "Page Updated Successfully!",
     "errorUpdating": "Error Updating The Page",
     "myLandingPage": "My Landing Page"

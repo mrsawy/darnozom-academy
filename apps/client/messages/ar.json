@@ -4579,6 +4579,7 @@
     "blankPreview": "صفحة فارغة"
   },
   "PuckEditor": {
+    "viewPage": "عرض الصفحة",
     "pageUpdated": "تم تحديث الصفحة بنجاح!",
     "errorUpdating": "خطأ في تحديث الصفحة",
     "myLandingPage": "صفحتي الرئيسية"
