@@ -99,10 +99,19 @@ export class PageControllerMessage {
   @RequirePermissionsGuard({ action: Actions.DELETE, subject: Subjects.PAGE })
   @UseGuards(AuthGuard)
   @MessagePattern('pages.deletePage')
-  async delete(@Payload() payload: mongoose.RootFilterQuery<Page>, @Ctx() context: IUserContext) {
-    const organizationId = new Types.ObjectId(context.userPayload.organizationId);
-    const filtersObj = Object.assign({}, payload, { organizationId });
-    const filters = convertObjectValuesToObjectId(filtersObj);
+  async delete(
+    @Payload() payload: { _id?: string; slug?: string; authorization?: string },
+    @Ctx() context: IUserContext
+  ) {
+    // Only identify the page by _id / slug: transport fields such as `authorization` must not reach the filter.
+    if (!payload?._id && !payload?.slug) {
+      throw new BadRequestException("Couldn't find page to delete");
+    }
+    const filters = convertObjectValuesToObjectId({
+      ...(payload._id ? { _id: payload._id } : {}),
+      ...(payload.slug ? { slug: payload.slug } : {}),
+      organizationId: new Types.ObjectId(context.userPayload.organizationId),
+    }) as mongoose.FilterQuery<Page>;
     return await this.pageService.delete(filters);
   }
 
