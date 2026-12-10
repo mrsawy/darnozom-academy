@@ -21,6 +21,10 @@ import { Currency } from '../../types/currency/currency.enum';
 export class AddressDto {
   @IsOptional()
   @IsString()
+  street?: string;
+
+  @IsOptional()
+  @IsString()
   detailedAddress?: string; // override field when needed
 
   @IsOptional()
@@ -78,6 +82,10 @@ export class ProfileDto {
   @IsOptional()
   @IsString()
   bio?: string;
+
+  @IsOptional()
+  @IsString()
+  shortBio?: string;
 
   @IsOptional()
   @IsString()

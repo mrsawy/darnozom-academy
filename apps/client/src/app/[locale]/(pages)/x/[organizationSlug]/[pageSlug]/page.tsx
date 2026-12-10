@@ -6,13 +6,14 @@ import { Organization } from '@/lib/types/organization/organization.interface';
 import { IPage } from '@/lib/types/page/page.interface';
 import type { ICustomComponentItem } from '@darnozom/shared-types';
 import { notFound } from 'next/navigation';
+import { buildCustomPageMetadata } from '@/lib/utils/seo/custom-page-metadata';
 
 interface CustomPageProps {
   params: Promise<{ locale: string; organizationSlug: string; pageSlug: string }>;
 }
 
 export async function generateMetadata({ params }: CustomPageProps): Promise<Metadata> {
-  const { organizationSlug, pageSlug } = await params;
+  const { locale, organizationSlug, pageSlug } = await params;
   const reqHeaders = await headers();
   const customDomain = reqHeaders.get('x-custom-domain');
 
@@ -31,20 +32,12 @@ export async function generateMetadata({ params }: CustomPageProps): Promise<Met
     return { title: 'Page Not Found' };
   }
 
-  const isHomeOnCustomDomain =
-    Boolean(customDomain) &&
-    organization.customDomains?.find((d) => d.hostname === customDomain)?.homePageSlug === pageSlug;
-  const canonicalUrl = customDomain
-    ? `https://${customDomain}${isHomeOnCustomDomain ? '' : `/${pageSlug}`}`
-    : undefined;
-
-  return {
-    title: `${page.title} | ${organization.name}`,
-    ...(canonicalUrl ? { alternates: { canonical: canonicalUrl } } : {}),
-    ...(organization.settings?.branding?.logo
-      ? { icons: { icon: organization.settings.branding.logo } }
-      : {}),
-  };
+  return buildCustomPageMetadata({
+    locale,
+    page,
+    organization,
+    customDomain,
+  });
 }
 
 export default async function CustomPage({ params }: CustomPageProps) {

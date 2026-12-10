@@ -67,6 +67,7 @@ import {
   ROUTE_ORG_PRIVATE_SESSIONS,
   ROUTE_ORG_CHAT,
   ROUTE_ORG_ACADEMICS_GROUPS,
+  ROUTE_ORG_ACADEMICS_LEVELS,
   ROUTE_ORG_ACADEMICS_PROGRAMS,
   ROUTE_ORG_MY_AVAILABILITY,
   ROUTE_ORG_MY_GROUPS,
@@ -82,6 +83,15 @@ import {
   ROUTE_ORG_MESSAGE_TEMPLATES,
 } from '@/lib/data/constants/routes.constants';
 import { CourseContentType, ORG_WIDE_GROUP_READER_ROLES, Roles } from '@darnozom/shared-types';
+
+const ACADEMIC_STRUCTURE_ROLES = [
+  Roles.SUPER_ADMIN,
+  Roles.ADMIN,
+  Roles.OWNER,
+  Roles.MANAGER,
+  Roles.COORDINATOR,
+  Roles.SUPERVISOR,
+];
 
 /** One sidebar sub-item per organisation role (teachers, students and parents first). PLATFORM_ADMIN is platform-level, not an org role. */
 export const USER_ROLE_NAV = [
@@ -122,14 +132,14 @@ export const data = {
           url: ROUTE_ORG_ACADEMICS_PROGRAMS,
           key: 'academics-programs',
           icon: IconSitemap,
-          requiredRoles: [
-            Roles.SUPER_ADMIN,
-            Roles.ADMIN,
-            Roles.OWNER,
-            Roles.MANAGER,
-            Roles.COORDINATOR,
-            Roles.SUPERVISOR,
-          ],
+          requiredRoles: ACADEMIC_STRUCTURE_ROLES,
+        },
+        {
+          titleKey: 'navMain.academicsLevels',
+          url: ROUTE_ORG_ACADEMICS_LEVELS,
+          key: 'academics-levels',
+          icon: IconListCheck,
+          requiredRoles: ACADEMIC_STRUCTURE_ROLES,
         },
       ],
     },

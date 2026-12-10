@@ -38,7 +38,7 @@ export class TaskGenerationService {
     if (groups.length === 0) return 0;
 
     const cohorts = await this.cohortModel
-      .find({ _id: { $in: groups.map((group) => group.cohortId) } })
+      .find({ _id: { $in: groups.flatMap((group) => group.cohortId ? [group.cohortId] : []) } })
       .lean<{ _id: Types.ObjectId; startDate: Date }[]>()
       .exec();
     const startDates = new Map(cohorts.map((cohort) => [String(cohort._id), cohort.startDate]));

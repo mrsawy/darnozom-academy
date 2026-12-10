@@ -48,6 +48,7 @@ export const academicsKeys = {
   programCourses: (id: string) => [ROOT, 'program-courses', id] as const,
   courseOptions: [ROOT, 'course-options'] as const,
   levels: (courseId: string) => [ROOT, 'levels', courseId] as const,
+  organizationLevels: [ROOT, 'organization-levels'] as const,
   cohorts: (levelId: string) => [ROOT, 'cohorts', levelId] as const,
   cohort: (id: string) => [ROOT, 'cohort', id] as const,
   groups: (query: GroupQuery) => [ROOT, 'groups', query] as const,
@@ -113,6 +114,12 @@ export const useLevels = (courseId: string) =>
     refetchOnMount: true,
     queryFn: async () => unwrap(await structureApi.getLevels(courseId)),
     enabled: !!courseId,
+  });
+export const useOrganizationLevels = () =>
+  useQuery({
+    queryKey: academicsKeys.organizationLevels,
+    refetchOnMount: true,
+    queryFn: async () => unwrap(await structureApi.getOrganizationLevels()),
   });
 export const useCohorts = (levelId: string) =>
   useQuery({
@@ -255,8 +262,16 @@ export const useUpdateCohort = () =>
 export const useDeleteCohort = () =>
   useAcademicsMutation(async (id: string) => unwrap(await structureApi.deleteCohort(id)));
 export const useCreateGroup = () =>
-  useAcademicsMutation(async (v: GroupFormValues & { cohortId: string }) =>
+  useAcademicsMutation(async (v: Parameters<typeof groupsApi.createGroup>[0]) =>
     unwrap(await groupsApi.createGroup(v))
+  );
+export const useQuickCreateGroup = () =>
+  useAcademicsMutation(async (values: Parameters<typeof groupsApi.quickCreateGroup>[0]) =>
+    unwrap(await groupsApi.quickCreateGroup(values))
+  );
+export const useImportAcademicWorkbook = () =>
+  useAcademicsMutation(async (values: Parameters<typeof groupsApi.importAcademicWorkbook>[0]) =>
+    unwrap(await groupsApi.importAcademicWorkbook(values))
   );
 export const useUpdateGroup = () =>
   useAcademicsMutation(

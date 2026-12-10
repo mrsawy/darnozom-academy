@@ -9,15 +9,15 @@ import { Badge } from '@/components/atoms/badge';
 import { ROUTE_ORG_ACADEMICS_GROUP } from '@/lib/data/constants/routes.constants';
 import { useGroups } from '@/lib/hooks/academics/use-academics.hook';
 import { StatusBadge } from '../../../groups/__components/status-badge';
-import type { IGroup } from '@/lib/types/academics/academics';
+import type { GroupQuery, IGroup } from '@/lib/types/academics/academics';
 
 function activeStudentCount(group: IGroup) {
   return group.students.filter((student) => student.status !== GroupStudentStatus.WITHDRAWN).length;
 }
 
-export function CohortGroups({ cohortId }: { cohortId: string }) {
+export function StructureGroups({ levelId, cohortId }: Pick<GroupQuery, 'levelId' | 'cohortId'>) {
   const t = useTranslations('Academics');
-  const { data: groups = [], isLoading } = useGroups({ cohortId });
+  const { data: groups = [], isLoading } = useGroups({ levelId, cohortId });
 
   if (isLoading) {
     return <LoadingState className="py-3" spinnerClassName="size-7" />;

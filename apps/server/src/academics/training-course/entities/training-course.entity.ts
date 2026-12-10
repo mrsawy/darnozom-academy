@@ -4,7 +4,7 @@ import { applySoftDeleteMiddleware } from 'src/utils/soft-delete';
 
 /**
  * A live-training course used in the academics chain
- * (program → training course → level → batch → group → session).
+ * (program → training course → level → group → session).
  * Separate from the recorded `Course` entity.
  */
 @Schema({ timestamps: true })

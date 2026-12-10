@@ -65,6 +65,7 @@ export class GroupStateService {
   /** The group's own start date, else its batch's. */
   async effectiveStartDate(group: Pick<GroupLean, 'cohortId' | 'startDate'>): Promise<Date | null> {
     if (group.startDate) return group.startDate;
+    if (!group.cohortId) return null;
     const cohort = await this.cohortModel.findOne({ _id: group.cohortId }).select('startDate').lean<{ startDate: Date } | null>().exec();
     return cohort?.startDate ?? null;
   }

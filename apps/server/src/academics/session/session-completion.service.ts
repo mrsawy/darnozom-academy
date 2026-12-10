@@ -119,6 +119,9 @@ export class SessionCompletionService {
     if (group.status !== GroupStatus.RUNNING && group.status !== GroupStatus.READY_TO_START) {
       throw new ConflictException('Group must be ready or running to add sessions');
     }
+    if (group.plannedSessions?.length && group.status !== GroupStatus.RUNNING) {
+      throw new ConflictException(AcademicsErrors.IMPORTED_SESSION_PLAN_LOCKED);
+    }
     const teacherId = data.teacherId ? oid(data.teacherId) : group.teacherId;
     if (!teacherId) throw new BadRequestException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE);
 

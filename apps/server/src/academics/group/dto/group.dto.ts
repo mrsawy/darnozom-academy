@@ -41,10 +41,7 @@ export class ScheduleSlotDto {
   durationMinutes!: number;
 }
 
-export class CreateGroupDto {
-  @IsMongoId()
-  cohortId!: string;
-
+export class GroupScheduleDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
@@ -60,30 +57,6 @@ export class CreateGroupDto {
   @IsIanaTimeZone()
   timezone!: string;
 
-  @IsInt()
-  @Min(1)
-  @Max(500)
-  minStudents!: number;
-
-  @IsInt()
-  @Min(1)
-  @Max(500)
-  maxStudents!: number;
-
-  @IsInt()
-  @Min(1)
-  @Max(500)
-  totalSessions!: number;
-
-  /** ISO date. Omitted = the batch's start date. */
-  @IsOptional()
-  @IsDateString()
-  startDate?: string | null;
-
-  @IsOptional()
-  @IsDateString()
-  estimatedEndDate?: string | null;
-
   /** AGORA runs the sessions inside the platform (no link needed); EXTERNAL_URL uses meetingLink. */
   @IsOptional()
   @IsEnum(MeetingProvider)
@@ -98,6 +71,41 @@ export class CreateGroupDto {
   @IsOptional()
   @IsUrl(WEB_LINK)
   whatsappGroupLink?: string | null;
+}
+
+export class GroupDetailsDto extends GroupScheduleDto {
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  minStudents!: number;
+
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  maxStudents!: number;
+
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  totalSessions!: number;
+
+  @IsOptional()
+  @IsDateString()
+  startDate?: string | null;
+
+  @IsOptional()
+  @IsDateString()
+  estimatedEndDate?: string | null;
+}
+
+export class CreateGroupDto extends GroupDetailsDto {
+  @IsOptional()
+  @IsMongoId()
+  levelId?: string;
+
+  @IsOptional()
+  @IsMongoId()
+  cohortId?: string;
 }
 
 /** cohortId cannot change; required fields may be omitted but never nulled. */
@@ -123,13 +131,13 @@ export class UpdateGroupDto {
   @OptionalNonNull()
   @IsInt()
   @Min(1)
-  @Max(500)
+  @Max(1000)
   minStudents?: number;
 
   @OptionalNonNull()
   @IsInt()
   @Min(1)
-  @Max(500)
+  @Max(1000)
   maxStudents?: number;
 
   @OptionalNonNull()
@@ -185,6 +193,10 @@ export class UpdateGroupPayload {
 }
 
 export class FindGroupsPayload {
+  @IsOptional()
+  @IsMongoId()
+  levelId?: string;
+
   @IsOptional()
   @IsMongoId()
   cohortId?: string;

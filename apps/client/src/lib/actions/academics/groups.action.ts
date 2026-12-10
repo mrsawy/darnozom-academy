@@ -1,24 +1,56 @@
 'use server';
 
 import { createAuthorizedNatsRequest } from '@/lib/utils/createNatsRequest';
+import type { GroupImportData } from '@/lib/utils/academics/group-import-file';
+import { headers } from 'next/headers';
 import type {
   GroupFormValues,
+  GroupPlacement,
   GroupQuery,
   IAttendanceMatrix,
   IGroup,
   IGroupDetail,
   IStudentCandidate,
   ITeacherCandidate,
+  QuickGroupValues,
 } from '@/lib/types/academics/academics';
 
 export async function getGroups(query: GroupQuery) {
   return createAuthorizedNatsRequest<IGroup[]>('academics.groups.findAll', query);
 }
+export async function importAcademicWorkbook(data: { groups: GroupImportData[]; acknowledgeAccounts: true }) {
+  return createAuthorizedNatsRequest<{
+    groupIds: string[];
+    sessions: number;
+    students: number;
+    createdStudents: number;
+    createdFathers: number;
+  }>('academics.groups.importWorkbook', data);
+}
 export async function getGroup(id: string) {
   return createAuthorizedNatsRequest<IGroupDetail>('academics.groups.findOne', { id });
 }
-export async function createGroup(data: GroupFormValues & { cohortId: string }) {
+export async function createGroup(data: GroupFormValues & GroupPlacement) {
   return createAuthorizedNatsRequest<IGroup>('academics.groups.create', data);
+}
+export async function quickCreateGroup(data: QuickGroupValues) {
+  const requestHeaders = await headers();
+  // Prefer time zones supplied by the IP geolocation proxy. Local requests use the browser zone.
+  const candidates = [
+    requestHeaders.get('x-vercel-ip-timezone'),
+    requestHeaders.get('cf-timezone'),
+    data.timezone,
+  ];
+  const timezone = candidates.find((zone) => {
+    if (!zone) return false;
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: zone });
+      return true;
+    } catch {
+      return false;
+    }
+  }) ?? 'UTC';
+  return createAuthorizedNatsRequest<{ groupId: string }>('academics.groups.quickCreate', { ...data, timezone });
 }
 export async function updateGroup(
   id: string,

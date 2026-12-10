@@ -24,6 +24,10 @@ import { GroupTeacherService } from './group/group-teacher.service';
 import { GroupAttendanceService } from './group/group-attendance.service';
 import { GroupStudentsService } from './group/group-students.service';
 import { GroupControllerMessage } from './group/group.controller.message';
+import { QuickGroupControllerMessage } from './group/quick-group.controller.message';
+import { QuickGroupService } from './group/quick-group.service';
+import { GroupImportControllerMessage } from './group/group-import.controller.message';
+import { GroupImportService } from './group/group-import.service';
 import { TeacherAvailability, TeacherAvailabilitySchema } from './teacher-availability/entities/teacher-availability.entity';
 import { TeacherAvailabilityService } from './teacher-availability/teacher-availability.service';
 import { TeacherAvailabilityControllerMessage } from './teacher-availability/teacher-availability.controller.message';
@@ -98,6 +102,8 @@ import { BillingLedgerListener } from './events/billing-ledger.listener';
     CohortControllerMessage,
     TeacherAvailabilityControllerMessage,
     GroupControllerMessage,
+    QuickGroupControllerMessage,
+    GroupImportControllerMessage,
     SessionControllerMessage,
     TaskControllerMessage,
     SupervisionControllerMessage,
@@ -110,6 +116,8 @@ import { BillingLedgerListener } from './events/billing-ledger.listener';
     TeacherAvailabilityService,
     GroupStateService,
     GroupService,
+    QuickGroupService,
+    GroupImportService,
     GroupTeacherService,
     GroupStudentsService,
     GroupAttendanceService,

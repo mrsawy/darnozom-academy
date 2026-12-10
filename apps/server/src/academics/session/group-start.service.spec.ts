@@ -73,6 +73,19 @@ describe('GroupStartService', () => {
     await expect(service.start(actor, String(groupId))).rejects.toThrow(new ConflictException(AcademicsErrors.GROUP_TOTAL_SESSIONS_REQUIRED));
   });
 
+  it('uses exact imported dates rather than generating weekly sessions', async () => {
+    const entry = { startsAt: new Date('2026-12-23T15:30:00Z'), endsAt: new Date('2026-12-23T16:15:00Z') };
+    const { service, sessionModel } = setup(readyGroup({
+      totalSessions: 1,
+      startDate: new Date('2026-12-23T00:00:00Z'),
+      plannedSessions: [entry],
+    }));
+    await service.start(actor, String(groupId));
+    expect(sessionModel.insertMany.mock.calls[0][0]).toEqual([
+      expect.objectContaining({ ...entry, sequence: 1, teacherId, status: SessionStatus.SCHEDULED }),
+    ]);
+  });
+
   it('does not create sessions when the group is no longer READY_TO_START', async () => {
     const { service, groupModel, sessionModel, dbSession } = setup();
     groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 0 }));

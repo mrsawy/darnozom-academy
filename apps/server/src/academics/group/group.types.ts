@@ -14,7 +14,7 @@ export interface GroupStudentLean {
 export interface GroupLean {
   _id: Types.ObjectId;
   organizationId: Types.ObjectId;
-  cohortId: Types.ObjectId;
+  cohortId?: Types.ObjectId | null;
   levelId: Types.ObjectId;
   courseId: Types.ObjectId;
   name: string;
@@ -29,6 +29,7 @@ export interface GroupLean {
   minStudents: number;
   maxStudents: number;
   totalSessions?: number | null;
+  plannedSessions?: { startsAt: Date; endsAt: Date }[];
   /** Own start date; null/absent = inherits the batch's. Views always carry the effective date. */
   startDate?: Date | null;
   estimatedEndDate?: Date | null;

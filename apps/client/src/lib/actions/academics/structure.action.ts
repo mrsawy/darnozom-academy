@@ -6,6 +6,9 @@ import type { ICohort, ILevel } from '@/lib/types/academics/academics';
 export async function getLevels(courseId: string) {
   return createAuthorizedNatsRequest<ILevel[]>('academics.levels.findAll', { courseId });
 }
+export async function getOrganizationLevels() {
+  return createAuthorizedNatsRequest<ILevel[]>('academics.levels.findOrganizationLevels');
+}
 export async function createLevel(data: { courseId: string; name: string; order: number; ageRangeId?: string; certificateRules?: import('@darnozom/shared-types').ICertificateRules }) {
   return createAuthorizedNatsRequest<ILevel>('academics.levels.create', data);
 }

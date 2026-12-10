@@ -10,13 +10,19 @@ import { useUpdatePage } from '@/lib/hooks/page/page.hook';
 import { useCustomComponents } from '@/lib/hooks/page/page-builder.hook';
 import useGeneralStore from '@/lib/store/generalStore';
 import { useTranslations } from 'next-intl';
-import { PuckSyncLinksButton, PuckViewPageButton } from './puck-page-actions/puck-page-actions';
+import {
+  PuckPageSeoButton,
+  PuckSyncLinksButton,
+  PuckViewPageButton,
+} from './puck-page-actions/puck-page-actions';
 import { useCustomDomainSettings } from '@/lib/hooks/organization/custom-domain.hook';
 import { CustomDomainStatus } from '@darnozom/shared-types';
 import { getPublicPageUrl } from '../__utils/public-page-url';
 import { PuckAiStudioTrigger } from './puck-ai-studio-drawer';
 import PuckEditorSkeleton from './puck-editor.skeleton';
 import type { ICustomComponentItem } from '@darnozom/shared-types';
+import type { IPage } from '@/lib/types/page/page.interface';
+import type { Organization } from '@/lib/types/organization/organization.interface';
 
 /** Default static config export preserved for backwards compatibility. */
 export const config = buildPuckConfig([]);
@@ -27,9 +33,17 @@ interface PuckEditorProps {
   slug: string;
   initialData?: Data;
   organizationSlug?: string;
+  organization?: Organization;
+  page?: IPage;
 }
 
-export default function PuckEditor({ slug, initialData, organizationSlug }: PuckEditorProps) {
+export default function PuckEditor({
+  slug,
+  initialData,
+  organizationSlug,
+  organization,
+  page,
+}: PuckEditorProps) {
   const t = useTranslations('PuckEditor');
   const updatePage = useUpdatePage();
   const { data: domainSettings } = useCustomDomainSettings();
@@ -78,6 +92,14 @@ export default function PuckEditor({ slug, initialData, organizationSlug }: Puck
         headerActions: ({ children }) => (
           <div className="flex items-center gap-2">
             <PuckAiStudioTrigger customComponents={customComponents} />
+            {page && organization ? (
+              <PuckPageSeoButton
+                page={page}
+                organization={organization}
+                verifiedCustomHost={primaryDomain?.hostname}
+                isHomePage={primaryDomain?.homePageSlug === slug}
+              />
+            ) : null}
             {organizationSlug ? (
               <>
                 <PuckSyncLinksButton organizationSlug={organizationSlug} />

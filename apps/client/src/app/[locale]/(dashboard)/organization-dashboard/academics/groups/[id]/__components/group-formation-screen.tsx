@@ -72,6 +72,14 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
   ]);
   const started = group.status === GroupStatus.RUNNING || group.status === GroupStatus.COMPLETED;
   const missingTotal = !group.totalSessions;
+  const planned = !started && group.plannedSessions?.length ? group.plannedSessions : [];
+  const sessionDateFormat = planned.length
+    ? new Intl.DateTimeFormat(locale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: group.timezone,
+      })
+    : undefined;
 
   return (
     <div className="space-y-6 p-4">
@@ -120,8 +128,12 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
                   minStudents: group.minStudents,
                   maxStudents: group.maxStudents,
                   totalSessions: group.totalSessions ?? 12,
-                  startDate: group.startDate ? new Date(group.startDate).toISOString().slice(0, 10) : null,
-                  estimatedEndDate: group.estimatedEndDate ? new Date(group.estimatedEndDate).toISOString().slice(0, 10) : null,
+                  startDate: group.startDate
+                    ? new Date(group.startDate).toISOString().slice(0, 10)
+                    : null,
+                  estimatedEndDate: group.estimatedEndDate
+                    ? new Date(group.estimatedEndDate).toISOString().slice(0, 10)
+                    : null,
                   meetingProvider: group.meetingProvider ?? MeetingProvider.EXTERNAL_URL,
                   meetingLink: group.meetingLink ?? null,
                   whatsappGroupLink: group.whatsappGroupLink ?? null,
@@ -129,6 +141,7 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
                 submitLabel={t('save')}
                 pending={updateGroup.isPending || locked}
                 lockSchedule={scheduleLocked}
+                fixedSessionPlan={planned.length > 0}
                 onSubmit={(data) => updateGroup.mutate({ id: group._id, data })}
               />
             </CardContent>
@@ -136,6 +149,23 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
           <StudentsCard group={group} disabled={locked} />
           <SubscriptionsCard group={group} disabled={locked} />
           {started ? <GroupSessionsCard group={group} canManage={canManage} /> : null}
+          {planned.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('groupImport.plannedTitle')}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground mb-3 text-sm">{t('groupImport.plannedHint')}</p>
+                <ol className="max-h-72 divide-y overflow-y-auto text-sm">
+                  {planned.map(({ startsAt, endsAt }) => (
+                    <li key={startsAt} className="py-2">
+                      {sessionDateFormat?.formatRange(new Date(startsAt), new Date(endsAt))}
+                    </li>
+                  ))}
+                </ol>
+              </CardContent>
+            </Card>
+          )}
           {started ? <GroupAttendanceCard groupId={group._id} /> : null}
           {started && canManage ? <FollowUpsCard groupId={group._id} /> : null}
           {started ? <GroupCertificatesCard group={group} canManage={canManage} /> : null}

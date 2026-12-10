@@ -60,6 +60,7 @@ import {
 } from '@/lib/hooks/user/use-user.hook';
 import { getFileFullUrl } from '@/lib/utils/getFileFullUrl';
 import { useTranslations } from 'next-intl';
+import { UserCsvControls } from './user-csv-controls';
 
 // User role icon mapping
 function getRoleIcon(role: string) {
@@ -396,20 +397,23 @@ export default function UserDataTable({ role }: { role?: Roles } = {}) {
   return (
     <div className="space-y-4 pb-24">
       {/* Header */}
-      <div className="flex items-center justify-between p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-5">
         <div>
           <h2 className="text-xl font-medium">{pageTitle}</h2>
           <p className="text-muted-foreground text-sm">
             {t('manageUsers', { count: users.docs.length })}
           </p>
         </div>
-        <div data-onboarding="org-create-user" className="inline-flex rounded-xl p-1.5">
-          <Button asChild variant="default" size="default" className="h-10 px-5 text-sm shadow-md">
-            <Link href={ROUTE_ORG_USERS_CREATE} className="inline-flex cursor-pointer">
-              <PlusIcon className="mr-2 h-4 w-4" />
-              {t('addUser')}
-            </Link>
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {!role && <UserCsvControls />}
+          <div data-onboarding="org-create-user" className="inline-flex rounded-xl p-1.5">
+            <Button asChild variant="default" size="default" className="h-10 px-5 text-sm shadow-md">
+              <Link href={ROUTE_ORG_USERS_CREATE} className="inline-flex cursor-pointer">
+                <PlusIcon className="mr-2 h-4 w-4" />
+                {t('addUser')}
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
 

@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@/lib/utils';
 import { Paginated, PaginationOptions } from '@/lib/types/Paginated';
 import { createAuthorizedNatsRequest } from '@/lib/utils/createNatsRequest';
 import { toast } from 'react-toastify';
-import { IPage } from '@/lib/types/page/page.interface';
+import { IPage, IPageSeo } from '@/lib/types/page/page.interface';
 import { translateApiMessage } from '@/lib/utils/errors/translateApiMessage';
 
 // Query keys
@@ -81,6 +81,7 @@ export function useUpdatePage() {
       title?: string;
       published?: boolean;
       pageData?: Record<string, unknown>;
+      seo?: IPageSeo;
     }) => {
       const page = await createAuthorizedNatsRequest('pages.updatePage', updatePageDto);
       return page;

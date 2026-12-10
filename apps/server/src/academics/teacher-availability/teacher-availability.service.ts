@@ -82,7 +82,7 @@ export class TeacherAvailabilityService {
       .exec();
     if (groups.length > 0) {
       const cohorts = await this.cohortModel
-        .find({ _id: { $in: groups.map((g) => g.cohortId) } })
+        .find({ _id: { $in: groups.flatMap((group) => group.cohortId ? [group.cohortId] : []) } })
         .select('_id startDate')
         .lean()
         .exec();

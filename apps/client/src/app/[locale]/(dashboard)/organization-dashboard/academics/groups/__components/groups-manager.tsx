@@ -25,17 +25,23 @@ import {
 import { ROUTE_ORG_ACADEMICS_GROUP } from '@/lib/data/constants/routes.constants';
 import { useGroups } from '@/lib/hooks/academics/use-academics.hook';
 import { StatusBadge } from './status-badge';
+import { AcademicHierarchyNotice } from '../../__components/academic-hierarchy-notice';
+import { QuickGroupDialog } from '../../__components/quick-group-dialog';
+import { GroupImportDialog } from '../../__components/group-import-dialog';
 
 const ALL = 'ALL';
 
 export function GroupsManager() {
   const t = useTranslations('Academics');
   const router = useRouter();
-  const cohortId = useSearchParams().get('cohortId') ?? undefined;
+  const params = useSearchParams();
+  const cohortId = params.get('cohortId') ?? undefined;
+  const levelId = params.get('levelId') ?? undefined;
   const [status, setStatus] = useState<string>(ALL);
   const [atRisk, setAtRisk] = useState(false);
   const { data: groups = [], isLoading } = useGroups({
     cohortId,
+    levelId,
     status: status === ALL ? undefined : (status as GroupStatus),
     atRisk: atRisk || undefined,
   });
@@ -44,6 +50,10 @@ export function GroupsManager() {
     <div className="space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t('groups.title')}</h1>
+        <div className="flex flex-wrap gap-2"><GroupImportDialog /><QuickGroupDialog /></div>
+      </div>
+      <AcademicHierarchyNotice />
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={atRisk} onCheckedChange={(value) => setAtRisk(value === true)} />
           {t('tasks.atRisk')}

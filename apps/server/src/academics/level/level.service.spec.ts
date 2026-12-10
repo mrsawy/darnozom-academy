@@ -13,11 +13,23 @@ function setup() {
   const courseModel = { findOne: jest.fn() };
   const cohortModel = { countDocuments: jest.fn() };
   const ageRangeModel = { exists: jest.fn(), find: jest.fn() };
-  const service = new LevelService(levelModel as never, courseModel as never, cohortModel as never, ageRangeModel as never);
-  return { service, levelModel, courseModel, cohortModel, ageRangeModel };
+  const groupModel = { exists: jest.fn() };
+  const service = new LevelService(levelModel as never, courseModel as never, cohortModel as never, ageRangeModel as never, groupModel as never);
+  return { service, levelModel, courseModel, cohortModel, ageRangeModel, groupModel };
 }
 
 describe('LevelService', () => {
+  it('lists live levels across courses only in the actor’s organization', async () => {
+    const { service, levelModel } = setup();
+    const levels = [{ _id: levelId, courseId, name: 'Beginner' }];
+    levelModel.find.mockReturnValue(mockQuery(levels));
+    await expect(service.findAll(actor)).resolves.toEqual([{ ...levels[0], ageRange: null }]);
+    const [filter] = levelModel.find.mock.calls[0];
+    expect(String(filter.organizationId)).toBe(actor.organizationId);
+    expect(filter.deletedAt).toBeNull();
+    expect(filter).not.toHaveProperty('courseId');
+  });
+
   it('rejects a course from another organization', async () => {
     const { service, courseModel, levelModel } = setup();
     courseModel.findOne.mockReturnValue(mockQuery(null));
@@ -56,6 +68,14 @@ describe('LevelService', () => {
     const { service, levelModel, cohortModel } = setup();
     levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
     cohortModel.countDocuments.mockReturnValue(mockQuery(1));
+    await expect(service.remove(actor, levelId)).rejects.toThrow(new ConflictException(AcademicsErrors.HAS_DEPENDENTS));
+  });
+
+  it('refuses to delete a level that has groups without a batch', async () => {
+    const { service, levelModel, cohortModel, groupModel } = setup();
+    levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
+    cohortModel.countDocuments.mockReturnValue(mockQuery(0));
+    groupModel.exists.mockResolvedValue({ _id: 'group' });
     await expect(service.remove(actor, levelId)).rejects.toThrow(new ConflictException(AcademicsErrors.HAS_DEPENDENTS));
   });
 });

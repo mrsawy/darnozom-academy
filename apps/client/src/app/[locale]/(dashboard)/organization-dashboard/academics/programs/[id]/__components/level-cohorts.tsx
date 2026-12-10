@@ -27,7 +27,7 @@ import {
   useUpdateCohort,
 } from '@/lib/hooks/academics/use-academics.hook';
 import { EditFieldsDialog } from './edit-fields-dialog/edit-fields-dialog';
-import { CohortGroups } from './cohort-groups';
+import { StructureGroups } from './structure-groups';
 import { ConfirmButton } from './confirm-button';
 import { StepHeader } from './step-header';
 
@@ -53,7 +53,6 @@ export function LevelCohorts({ levelId }: { levelId: string }) {
   return (
     <div className="space-y-3">
       <StepHeader
-        step={3}
         icon={<CalendarDays className="size-4" />}
         title={t('programs.cohorts')}
         description={t('programs.cohortsHint')}
@@ -163,7 +162,7 @@ export function LevelCohorts({ levelId }: { levelId: string }) {
                   </Link>
                 </Button>
                 <Button asChild variant="secondary" size="sm">
-                  <Link href={ROUTE_ORG_ACADEMICS_GROUP_NEW(cohort._id)}>
+                  <Link href={ROUTE_ORG_ACADEMICS_GROUP_NEW(cohort._id, levelId)}>
                     <Plus className="size-4" />
                     <span className="hidden sm:inline">{t('programs.newGroup')}</span>
                   </Link>
@@ -183,7 +182,7 @@ export function LevelCohorts({ levelId }: { levelId: string }) {
                 <Users className="size-3.5" />
                 {t('groups.title')}
               </p>
-              <CohortGroups cohortId={cohort._id} />
+              <StructureGroups cohortId={cohort._id} />
             </div>
           </li>
         ))}

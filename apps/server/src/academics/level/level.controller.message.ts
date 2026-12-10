@@ -21,6 +21,12 @@ export class LevelControllerMessage {
     return this.levelService.findAll(actorFromContext(context), payload.courseId);
   }
 
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.LEVEL })
+  @MessagePattern('academics.levels.findOrganizationLevels')
+  findOrganizationLevels(@Ctx() context: IUserContext) {
+    return this.levelService.findAll(actorFromContext(context));
+  }
+
   @RequirePermissionsGuard({ action: Actions.CREATE, subject: Subjects.LEVEL })
   @MessagePattern('academics.levels.create')
   create(@Payload(new RpcValidationPipe()) payload: CreateLevelDto, @Ctx() context: IUserContext) {

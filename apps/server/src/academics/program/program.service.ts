@@ -1,6 +1,6 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, Model, Types } from 'mongoose';
+import { ClientSession, FilterQuery, Model, Types } from 'mongoose';
 import { AcademicsErrors, AcademicsSuccessMessages } from '@darnozom/shared-types';
 import { TrainingCourse } from 'src/academics/training-course/entities/training-course.entity';
 import { buildSoftDeleteSet, withNotDeletedFilter } from 'src/utils/soft-delete';
@@ -19,10 +19,12 @@ export class ProgramService {
     @InjectModel(Level.name) private readonly levelModel: Model<Level>
   ) {}
 
-  private async assertNameAvailable(actor: AcademicsActor, name: string, excludeId?: string) {
+  private async assertNameAvailable(actor: AcademicsActor, name: string, excludeId?: string, session?: ClientSession) {
     const filter: FilterQuery<Program> = withNotDeletedFilter({ organizationId: oid(actor.organizationId), name });
     if (excludeId) filter._id = { $ne: oid(excludeId) };
-    const existing = await this.programModel.findOne(filter).lean().exec();
+    const query = this.programModel.findOne(filter).lean();
+    if (session) query.session(session);
+    const existing = await query.exec();
     if (existing) throw new ConflictException(AcademicsErrors.PROGRAM_NAME_ALREADY_EXISTS);
   }
 
@@ -31,19 +33,28 @@ export class ProgramService {
     return this.programModel.find(withNotDeletedFilter({ organizationId: oid(actor.organizationId) })).sort({ name: 1 }).lean().exec();
   }
 
-  async findOne(actor: AcademicsActor, id: string) {
-    const program = await this.programModel
+  async findOne(actor: AcademicsActor, id: string, session?: ClientSession) {
+    const query = this.programModel
       .findOne(withNotDeletedFilter({ _id: oid(id), organizationId: oid(actor.organizationId) }))
-      .lean()
-      .exec();
+      .lean();
+    if (session) query.session(session);
+    const program = await query.exec();
     if (!program) throw new NotFoundException(AcademicsErrors.PROGRAM_NOT_FOUND);
     return program;
   }
 
-  async create(actor: AcademicsActor, dto: CreateProgramDto) {
+  async assertCourseInProgram(actor: AcademicsActor, programId: Types.ObjectId, courseId: Types.ObjectId, session: ClientSession) {
+    const course = await this.courseModel.findOne({
+      _id: courseId, programId, organizationId: oid(actor.organizationId), deletedAt: null,
+    }).select('_id').session(session).lean().exec();
+    if (!course) throw new BadRequestException(AcademicsErrors.LEVEL_NOT_IN_PROGRAM);
+  }
+
+  async create(actor: AcademicsActor, dto: CreateProgramDto, session?: ClientSession) {
     const name = dto.name.trim();
-    await this.assertNameAvailable(actor, name);
-    const created = await this.programModel.create({ ...dto, name, organizationId: oid(actor.organizationId) });
+    await this.assertNameAvailable(actor, name, undefined, session);
+    const data = { ...dto, name, organizationId: oid(actor.organizationId) };
+    const created = session ? (await this.programModel.create([data], { session }))[0] : await this.programModel.create(data);
     return created.toObject();
   }
 
@@ -100,8 +111,11 @@ export class ProgramService {
     return course;
   }
 
-  async createCourse(actor: AcademicsActor, name: string) {
-    const created = await this.courseModel.create({ organizationId: oid(actor.organizationId), name: name.trim() });
+  async createCourse(actor: AcademicsActor, name: string, linked?: { programId: Types.ObjectId; session: ClientSession }) {
+    const data = { organizationId: oid(actor.organizationId), name: name.trim() };
+    const created = linked
+      ? (await this.courseModel.create([{ ...data, programId: linked.programId }], { session: linked.session }))[0]
+      : await this.courseModel.create(data);
     const { _id, programId } = created.toObject();
     return { _id, name: created.name, programId: programId ?? null };
   }

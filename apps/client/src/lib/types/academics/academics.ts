@@ -25,6 +25,7 @@ export interface IProgram {
   _id: string;
   name: string;
   description?: string;
+  createdAt?: string;
 }
 
 export interface ICourseOption {
@@ -53,6 +54,7 @@ export interface ILevel {
   courseId: string;
   name: string;
   order: number;
+  createdAt?: string;
   ageRangeId?: string | null;
   ageRange?: IAgeRangeSummary | null;
   certificateRules?: ICertificateRules;
@@ -78,7 +80,7 @@ export interface IGroupStudent {
 
 export interface IGroup {
   _id: string;
-  cohortId: string;
+  cohortId?: string | null;
   levelId: string;
   courseId: string;
   name: string;
@@ -90,6 +92,7 @@ export interface IGroup {
   minStudents: number;
   maxStudents: number;
   totalSessions?: number | null;
+  plannedSessions?: { startsAt: string; endsAt: string }[];
   /** Effective start date: the group's own, else its batch's. */
   startDate?: string | null;
   estimatedEndDate?: string | null;
@@ -112,6 +115,7 @@ export interface IGroupDetail extends IGroup {
 }
 
 export interface GroupQuery {
+  levelId?: string;
   cohortId?: string;
   status?: GroupStatus;
   childId?: string;
@@ -157,6 +161,18 @@ export interface GroupFormValues {
   meetingLink: string | null;
   whatsappGroupLink: string | null;
 }
+
+export type QuickGroupValues = Omit<GroupFormValues, 'minStudents' | 'maxStudents' | 'totalSessions' | 'startDate' | 'estimatedEndDate'> & {
+  programId?: string;
+  programName?: string;
+  levelId?: string;
+  courseName?: string;
+  levelName?: string;
+  startDate: string;
+  estimatedEndDate: string;
+};
+
+export type GroupPlacement = { levelId: string; cohortId?: string } | { levelId?: string; cohortId: string };
 
 export interface IStudentCandidate {
   _id: string;

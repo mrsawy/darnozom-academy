@@ -9,7 +9,10 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import mongoose, { ClientSession, PaginateModel, PaginateOptions } from 'mongoose';
+import mongoose, { ClientSession, Model, PaginateModel, PaginateOptions, Types } from 'mongoose';
+import { TeacherAvailability } from 'src/academics/teacher-availability/entities/teacher-availability.entity';
+import type { PutAvailabilityDto } from 'src/academics/teacher-availability/dto/teacher-availability.dto';
+import type { UserCsvExportPage } from '../dto/user-csv.dto';
 import { User, UserDocument } from '../entities/user.entity';
 import * as bcrypt from 'bcrypt';
 import { handleError } from '../../utils/errorHandling';
@@ -37,10 +40,62 @@ export class UserService {
 
   constructor(
     @InjectModel(User.name) private readonly userModel: PaginateModel<User>,
-    private readonly eventEmitter: EventEmitter2
+    private readonly eventEmitter: EventEmitter2,
+    @InjectModel(TeacherAvailability.name) private readonly availabilityModel: Model<TeacherAvailability>
   ) {}
 
-  async create(createUserDto: CreateUserDto & { organizationId?: mongoose.Types.ObjectId }, session?: ClientSession) {
+  async exportOrganizationUsersPage(organizationId: Types.ObjectId, cursor?: string): Promise<UserCsvExportPage> {
+    const pageSize = 200;
+    const users = await this.userModel
+      .find(withNotDeletedUserFilter({ organizationId, ...(cursor ? { _id: { $gt: new Types.ObjectId(cursor) } } : {}) }))
+      .sort({ _id: 1 })
+      .limit(pageSize + 1)
+      .select('firstName lastName username email phone roleName status profile preferences parentUserId childUsersIds categoriesIds ageRangesIds')
+      .lean()
+      .exec();
+    const hasMore = users.length > pageSize;
+    const page = users.slice(0, pageSize);
+    const availability = await this.availabilityModel
+      .find({ organizationId, teacherId: { $in: page.filter((user) => user.roleName === Roles.INSTRUCTOR).map((user) => user._id) } })
+      .select('teacherId timezone slots')
+      .lean()
+      .exec();
+    const availabilityByTeacher = new Map(availability.map(({ teacherId, timezone, slots }) => [String(teacherId), { timezone, slots }]));
+    return {
+      rows: page.map((user) => ({
+        ...user,
+        country: user.profile?.address?.country,
+        availability: availabilityByTeacher.get(String(user._id)),
+      })),
+      nextCursor: hasMore ? String(page[page.length - 1]._id) : null,
+    };
+  }
+
+  async validateCsvUserRelationships(user: CreateUserDto, organizationId: Types.ObjectId, session: ClientSession) {
+    const { roleName, parentUserId, childUsersIds } = user;
+    if (parentUserId == null && childUsersIds == null) return;
+    const ids = parentUserId == null ? (childUsersIds ?? []) : [parentUserId];
+    if (!ids.length) return;
+    if ((parentUserId != null && roleName !== Roles.STUDENT) ||
+        (childUsersIds?.length && roleName !== Roles.PARENT) ||
+        ids.some((id) => !mongoose.isObjectIdOrHexString(id))) {
+      throw new BadRequestException('csvInvalidRelationships');
+    }
+    const count = await this.userModel.countDocuments(withNotDeletedUserFilter({
+      _id: { $in: ids },
+      organizationId,
+      roleName: roleName === Roles.STUDENT ? Roles.PARENT : Roles.STUDENT,
+    })).session(session);
+    if (count !== new Set(ids.map((id) => String(id).toLowerCase())).size) {
+      throw new BadRequestException('csvInvalidRelationships');
+    }
+  }
+
+  async createCsvAvailability(organizationId: Types.ObjectId, teacherId: Types.ObjectId, availability: PutAvailabilityDto, session: ClientSession) {
+    await this.availabilityModel.create([{ organizationId, teacherId, ...availability }], { session });
+  }
+
+  async create(createUserDto: CreateUserDto & { organizationId?: mongoose.Types.ObjectId }, session?: ClientSession, deferEvents = false) {
     try {
       const hashedPassword = createUserDto.password ? await hashPassword(createUserDto.password) : undefined;
 
@@ -50,14 +105,7 @@ export class UserService {
       });
       await createdUser.save({ session });
 
-      if (createUserDto.roleName === Roles.INSTRUCTOR && createUserDto.categoriesIds?.length) {
-        this.eventEmitter.emit(
-          INSTRUCTOR_CATEGORY_CHANGED_EVENT,
-          new InstructorCategoryChangedEvent(createUserDto.categoriesIds.map(String), [], createdUser._id.toString())
-        );
-      }
-
-      this.eventEmitter.emit(USER_CREATED_FOR_AI_EVENT, new UserCreatedForAiEvent(createdUser._id.toString()));
+      if (!deferEvents) this.notifyCreated(createdUser);
 
       return createdUser;
     } catch (error: unknown) {
@@ -71,6 +119,13 @@ export class UserService {
       }
       throw new InternalServerErrorException(UserErrors.FAILED_TO_CREATE_USER);
     }
+  }
+
+  notifyCreated(user: Pick<User, '_id' | 'roleName' | 'categoriesIds'>) {
+    if (user.roleName === Roles.INSTRUCTOR && user.categoriesIds?.length) {
+      this.eventEmitter.emit(INSTRUCTOR_CATEGORY_CHANGED_EVENT, new InstructorCategoryChangedEvent(user.categoriesIds.map(String), [], String(user._id)));
+    }
+    this.eventEmitter.emit(USER_CREATED_FOR_AI_EVENT, new UserCreatedForAiEvent(String(user._id)));
   }
 
   findAll() {
