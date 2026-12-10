@@ -34,7 +34,8 @@ export class GroupTeacherService {
     private readonly state: GroupStateService
   ) {}
 
-  private async referenceDateFor(cohortId: Types.ObjectId): Promise<Date> {
+  private async referenceDateFor(cohortId?: Types.ObjectId | null): Promise<Date> {
+    if (!cohortId) return new Date();
     const cohort = await this.cohortModel.findOne({ _id: cohortId }).select('startDate').lean<{ startDate: Date }>().exec();
     return cohort?.startDate ?? new Date();
   }

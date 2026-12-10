@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { ClientSession, Model, Types } from 'mongoose';
 import { AcademicsErrors, AcademicsSuccessMessages } from '@darnozom/shared-types';
 import { buildSoftDeleteSet, withNotDeletedFilter } from 'src/utils/soft-delete';
 import { AcademicsActor } from '../common/actor';
@@ -38,19 +38,21 @@ export class CohortService {
     return cohort;
   }
 
-  async create(actor: AcademicsActor, dto: CreateCohortDto) {
-    const level = await this.levelModel
+  async create(actor: AcademicsActor, dto: CreateCohortDto, session?: ClientSession) {
+    const levelQuery = this.levelModel
       .findOne(withNotDeletedFilter({ _id: oid(dto.levelId), organizationId: oid(actor.organizationId) }))
       .select('_id')
-      .lean()
-      .exec();
+      .lean();
+    if (session) levelQuery.session(session);
+    const level = await levelQuery.exec();
     if (!level) throw new NotFoundException(AcademicsErrors.LEVEL_NOT_FOUND);
-    const created = await this.cohortModel.create({
+    const data = {
       organizationId: oid(actor.organizationId),
       levelId: oid(dto.levelId),
       name: dto.name.trim(),
       startDate: new Date(dto.startDate),
-    });
+    };
+    const created = session ? (await this.cohortModel.create([data], { session }))[0] : await this.cohortModel.create(data);
     return created.toObject();
   }
 

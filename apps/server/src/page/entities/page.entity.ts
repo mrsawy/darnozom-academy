@@ -21,6 +21,15 @@ export class Page extends Document {
 
   @Prop({ type: Boolean, default: false })
   published: boolean;
+
+  @Prop({ type: Object, required: false })
+  seo?: {
+    title?: string;
+    description?: string;
+    ogImage?: string;
+    siteName?: string;
+    favicon?: string;
+  };
 }
 
 export const PageSchema = SchemaFactory.createForClass(Page);

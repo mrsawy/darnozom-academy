@@ -11,7 +11,7 @@ export function StepHeader({
   count,
   action,
 }: {
-  step: number;
+  step?: number;
   icon?: ReactNode;
   title: string;
   description?: string;
@@ -21,9 +21,11 @@ export function StepHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
-        <span className="bg-primary text-primary-foreground mt-px flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
-          {step}
-        </span>
+        {step !== undefined && (
+          <span className="bg-primary text-primary-foreground mt-px flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+            {step}
+          </span>
+        )}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {icon ? <span className="text-muted-foreground">{icon}</span> : null}

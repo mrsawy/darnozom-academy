@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, Model, Types } from 'mongoose';
-import { AcademicsErrors, AcademicsSuccessMessages, GroupStatus, GroupStudentStatus, Roles, TaskClosedReason } from '@darnozom/shared-types';
+import { ClientSession, FilterQuery, Model, Types } from 'mongoose';
+import { AcademicsErrors, AcademicsSuccessMessages, GroupPaymentStatus, GroupStatus, GroupStudentStatus, Roles, TaskClosedReason } from '@darnozom/shared-types';
 import { User } from 'src/user/entities/user.entity';
 import { ParentService } from 'src/user/services/parent.service';
 import { buildSoftDeleteSet, withNotDeletedFilter } from 'src/utils/soft-delete';
@@ -100,11 +100,13 @@ export class GroupService {
     if (!resolved) return [];
     const requested: FilterQuery<Group> = { ...buildGroupFilter(query) };
     if (query.cohortId) requested.cohortId = oid(query.cohortId);
+    if (query.levelId) requested.levelId = oid(query.levelId);
     if (query.status) requested.status = query.status;
     if (query.teacherId) requested.teacherId = oid(query.teacherId);
     // The scope goes last so it always overrides the requested filters.
     const groups = await this.groupModel
       .find(withNotDeletedFilter({ ...requested, ...resolved.filter }))
+      .select('-plannedSessions')
       // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query.prototype.sort, not Array#sort
       .sort({ createdAt: -1 })
       .lean<GroupLean[]>()
@@ -125,23 +127,46 @@ export class GroupService {
   }
 
   async create(actor: AcademicsActor, dto: CreateGroupDto): Promise<GroupView> {
-    const cohort = await this.cohortModel
-      .findOne(withNotDeletedFilter({ _id: oid(dto.cohortId), organizationId: oid(actor.organizationId) }))
-      .lean<{ _id: Types.ObjectId; levelId: Types.ObjectId; startDate: Date }>()
-      .exec();
-    if (!cohort) throw new NotFoundException(AcademicsErrors.COHORT_NOT_FOUND);
-    const level = await this.levelModel
-      .findOne({ _id: cohort.levelId })
+    return this.state.toView(await this.createDocument(actor, dto));
+  }
+
+  async createDocument(
+    actor: AcademicsActor,
+    dto: Omit<CreateGroupDto, 'totalSessions'> & { totalSessions: number | null },
+    session?: ClientSession,
+    imported?: { sessions?: NonNullable<GroupLean['plannedSessions']>; studentIds: Types.ObjectId[] }
+  ): Promise<GroupLean> {
+    const organizationId = oid(actor.organizationId);
+    let levelId = dto.levelId ? oid(dto.levelId) : undefined;
+    let startDate = dto.startDate ? new Date(dto.startDate) : undefined;
+    let cohortId: Types.ObjectId | null = null;
+    if (dto.cohortId) {
+      const cohortQuery = this.cohortModel
+        .findOne(withNotDeletedFilter({ _id: oid(dto.cohortId), organizationId, ...(levelId ? { levelId } : {}) }))
+        .lean<{ _id: Types.ObjectId; levelId: Types.ObjectId; startDate: Date }>();
+      if (session) cohortQuery.session(session);
+      const cohort = await cohortQuery.exec();
+      if (!cohort) throw new NotFoundException(AcademicsErrors.COHORT_NOT_FOUND);
+      cohortId = cohort._id;
+      levelId ??= cohort.levelId;
+      startDate ??= cohort.startDate;
+    }
+    if (!levelId) throw new BadRequestException(AcademicsErrors.LEVEL_NOT_FOUND);
+    const timetableOnly = imported != null && !imported.sessions?.length;
+    if (!startDate && !timetableOnly) throw new BadRequestException(AcademicsErrors.GROUP_START_DATE_REQUIRED);
+    const levelQuery = this.levelModel
+      .findOne(withNotDeletedFilter({ _id: levelId, organizationId }))
       .select('_id courseId')
-      .lean<{ _id: Types.ObjectId; courseId: Types.ObjectId }>()
-      .exec();
+      .lean<{ _id: Types.ObjectId; courseId: Types.ObjectId }>();
+    if (session) levelQuery.session(session);
+    const level = await levelQuery.exec();
     if (!level) throw new NotFoundException(AcademicsErrors.LEVEL_NOT_FOUND);
     if (!isValidSchedule(dto.schedule)) throw new BadRequestException(AcademicsErrors.INVALID_SCHEDULE);
     if (dto.maxStudents < dto.minStudents) throw new BadRequestException(AcademicsErrors.INVALID_STUDENT_LIMITS);
 
-    const created = await this.groupModel.create({
-      organizationId: oid(actor.organizationId),
-      cohortId: cohort._id,
+    const data = {
+      organizationId,
+      cohortId,
       levelId: level._id,
       courseId: level.courseId,
       name: dto.name.trim(),
@@ -150,22 +175,36 @@ export class GroupService {
       minStudents: dto.minStudents,
       maxStudents: dto.maxStudents,
       totalSessions: dto.totalSessions,
-      // Defaults to the batch's start date but is the group's own from here on.
-      startDate: dto.startDate ? new Date(dto.startDate) : cohort.startDate,
+      startDate,
       estimatedEndDate: dto.estimatedEndDate ? new Date(dto.estimatedEndDate) : null,
       ...(dto.meetingProvider ? { meetingProvider: dto.meetingProvider } : {}),
       meetingLink: dto.meetingLink ?? null,
       whatsappGroupLink: dto.whatsappGroupLink ?? null,
-    });
-    return await this.state.toView(created.toObject() as unknown as GroupLean);
+      ...(imported ? {
+        ...(timetableOnly ? { importedTimetable: true } : { plannedSessions: imported.sessions }),
+        students: imported.studentIds.map((studentId) => ({
+          studentId, paymentStatus: GroupPaymentStatus.UNPAID, status: GroupStudentStatus.ACTIVE,
+          whatsappAdded: false, addedAt: new Date(), addedBy: oid(actor._id),
+        })),
+      } : {}),
+    };
+    const created = session ? (await this.groupModel.create([data], { session }))[0] : await this.groupModel.create(data);
+    return created.toObject() as unknown as GroupLean;
   }
 
   async update(actor: AcademicsActor, id: string, dto: UpdateGroupDto): Promise<GroupView> {
     const group = await this.state.loadForWrite(actor, id);
+    if (dto.startDate === null && !group.cohortId) throw new BadRequestException(AcademicsErrors.GROUP_START_DATE_REQUIRED);
     if (dto.schedule !== undefined && !isValidSchedule(dto.schedule)) throw new BadRequestException(AcademicsErrors.INVALID_SCHEDULE);
     const scheduleChanged = isScheduleChange(group, dto);
     const totalChanged = dto.totalSessions !== undefined && dto.totalSessions !== group.totalSessions;
     const startDateChanged = dto.startDate !== undefined && (await this.state.startDateChanged(group, dto.startDate));
+    const endDateChanged = dto.estimatedEndDate !== undefined &&
+      (dto.estimatedEndDate ? new Date(dto.estimatedEndDate).getTime() : null) !== (group.estimatedEndDate?.getTime() ?? null);
+    if (group.plannedSessions?.length && group.status !== GroupStatus.RUNNING &&
+        (scheduleChanged || totalChanged || startDateChanged || endDateChanged)) {
+      throw new ConflictException(AcademicsErrors.IMPORTED_SESSION_PLAN_LOCKED);
+    }
     // A running group's weekly slots and time zone may change (upcoming sessions are re-planned below);
     // how many sessions it has and when it began may not.
     if (group.status === GroupStatus.RUNNING && (totalChanged || startDateChanged)) {

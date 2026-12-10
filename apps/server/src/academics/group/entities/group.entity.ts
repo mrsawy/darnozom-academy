@@ -17,6 +17,16 @@ export class GroupScheduleSlot {
 export const GroupScheduleSlotSchema = SchemaFactory.createForClass(GroupScheduleSlot);
 
 @Schema({ _id: false })
+export class PlannedGroupSession {
+  @Prop({ type: Date, required: true })
+  startsAt: Date;
+
+  @Prop({ type: Date, required: true })
+  endsAt: Date;
+}
+const PlannedGroupSessionSchema = SchemaFactory.createForClass(PlannedGroupSession);
+
+@Schema({ _id: false })
 export class GroupStudent {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true })
   studentId: Types.ObjectId;
@@ -87,8 +97,8 @@ export class Group extends Document<Types.ObjectId> {
   @Prop({ type: Types.ObjectId, ref: 'Organization', required: true })
   organizationId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Cohort', required: true })
-  cohortId: Types.ObjectId;
+  @Prop({ type: Types.ObjectId, ref: 'Cohort', default: null })
+  cohortId?: Types.ObjectId | null;
 
   @Prop({ type: Types.ObjectId, ref: 'Level', required: true })
   levelId: Types.ObjectId;
@@ -125,7 +135,7 @@ export class Group extends Document<Types.ObjectId> {
   @Prop({ type: String, required: true })
   timezone: string;
 
-  /** The group's own start date. Null = inherit the batch (cohort) start date. */
+  /** The group's own start date. Legacy batch-linked groups may inherit it. */
   @Prop({ type: Date, required: false, default: null })
   startDate: Date | null;
 
@@ -138,6 +148,12 @@ export class Group extends Document<Types.ObjectId> {
   /** Sessions generated when the group starts; null on groups created before sub-project 2. */
   @Prop({ type: Number, required: false, min: 1, max: 500, default: null })
   totalSessions?: number | null;
+
+  @Prop({ type: [PlannedGroupSessionSchema], default: undefined })
+  plannedSessions?: PlannedGroupSession[];
+
+  @Prop({ type: Boolean, default: undefined })
+  importedTimetable?: boolean;
 
   /** Informational estimated end date (UI only, not used in session calculations). */
   @Prop({ type: Date, required: false, default: null })
@@ -176,5 +192,14 @@ GroupSchema.index({ organizationId: 1, status: 1 });
 GroupSchema.index({ organizationId: 1, atRisk: 1 });
 GroupSchema.index({ teacherId: 1, status: 1 });
 GroupSchema.index({ cohortId: 1 });
+GroupSchema.index({ organizationId: 1, levelId: 1 });
+GroupSchema.index(
+  { organizationId: 1, levelId: 1, name: 1 },
+  { unique: true, partialFilterExpression: { deletedAt: null, 'plannedSessions.0': { $exists: true } }, name: 'unique_imported_group_name_per_level' }
+);
+GroupSchema.index(
+  { organizationId: 1, levelId: 1, name: 1, importedTimetable: 1 },
+  { unique: true, partialFilterExpression: { deletedAt: null, importedTimetable: true }, name: 'unique_timetable_import_name_per_level' }
+);
 GroupSchema.index({ 'students.studentId': 1 });
 applySoftDeleteMiddleware(GroupSchema);

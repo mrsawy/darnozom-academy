@@ -1,6 +1,7 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { BillingModule } from 'src/billing/billing.module';
 import { UserService } from './services/user.service';
+import { OrganizationAccountService } from './services/organization-account.service';
 import { UserControllerHttp } from './controllers/http/user.controller.http';
 import { User, UserSchema } from './entities/user.entity';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -24,6 +25,7 @@ import { StudentControllerHttp } from './controllers/http/student.controller.htt
 import { StudentControllerMessage } from './controllers/message/student.controller.message';
 import { SessionBooking, SessionBookingSchema } from 'src/private-session/entities/session-booking.entity';
 import { PrivateSession, PrivateSessionSchema } from 'src/private-session/entities/private-session.entity';
+import { TeacherAvailability, TeacherAvailabilitySchema } from 'src/academics/teacher-availability/entities/teacher-availability.entity';
 
 @Module({
   imports: [
@@ -35,6 +37,7 @@ import { PrivateSession, PrivateSessionSchema } from 'src/private-session/entiti
       { name: CourseContent.name, schema: CourseContentSchema },
       { name: SessionBooking.name, schema: SessionBookingSchema },
       { name: PrivateSession.name, schema: PrivateSessionSchema },
+      { name: TeacherAvailability.name, schema: TeacherAvailabilitySchema },
     ]),
     forwardRef(() => AuthModule),
     RoleModule,
@@ -52,7 +55,7 @@ import { PrivateSession, PrivateSessionSchema } from 'src/private-session/entiti
     StudentControllerHttp,
     StudentControllerMessage,
   ],
-  providers: [UserService, InstructorService, ParentService, StudentService],
-  exports: [UserService, InstructorService, ParentService, StudentService],
+  providers: [UserService, InstructorService, ParentService, StudentService, OrganizationAccountService],
+  exports: [UserService, InstructorService, ParentService, StudentService, OrganizationAccountService],
 })
 export class UserModule {}

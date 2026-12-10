@@ -4,6 +4,7 @@ import { useRouter } from '@/i18n/navigation';
 import { useEffect } from 'react';
 import type { Data } from '@puckeditor/core';
 import { IPage } from '@/lib/types/page/page.interface';
+import { Organization } from '@/lib/types/organization/organization.interface';
 import { usePageBySlug } from '@/lib/hooks/page/page.hook';
 import PuckEditor from './puck-editor';
 import PuckEditorSkeleton from './puck-editor.skeleton';
@@ -13,6 +14,7 @@ import { useTranslations } from 'next-intl';
 interface PageEditorClientProps {
   slug: string;
   organizationSlug?: string;
+  organization?: Organization;
 }
 
 const toPuckData = (page: IPage): Data => {
@@ -32,7 +34,11 @@ const toPuckData = (page: IPage): Data => {
   };
 };
 
-export default function PageEditorClient({ slug, organizationSlug }: PageEditorClientProps) {
+export default function PageEditorClient({
+  slug,
+  organizationSlug,
+  organization,
+}: PageEditorClientProps) {
   const t = useTranslations('MyPagesSections');
   const router = useRouter();
   const { data, isLoading, isError, error } = usePageBySlug(slug);
@@ -58,5 +64,13 @@ export default function PageEditorClient({ slug, organizationSlug }: PageEditorC
     );
   }
 
-  return <PuckEditor slug={slug} organizationSlug={organizationSlug} initialData={toPuckData(data)} />;
+  return (
+    <PuckEditor
+      slug={slug}
+      organizationSlug={organizationSlug}
+      organization={organization}
+      page={data}
+      initialData={toPuckData(data)}
+    />
+  );
 }

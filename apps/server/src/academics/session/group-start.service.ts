@@ -35,12 +35,15 @@ export class GroupStartService {
     // The group's own start date wins; otherwise it follows its batch.
     let startDate = group.startDate ?? null;
     if (!startDate) {
+      if (!group.cohortId) throw new ConflictException(AcademicsErrors.GROUP_START_DATE_REQUIRED);
       const cohort = await this.cohortModel.findOne({ _id: group.cohortId }).select('startDate').lean<{ startDate: Date }>().exec();
       if (!cohort) throw new NotFoundException(AcademicsErrors.COHORT_NOT_FOUND);
       startDate = cohort.startDate;
     }
 
-    const generated = generateSessions(group.schedule, group.timezone, startDate, group.totalSessions);
+    const generated = group.plannedSessions?.length
+      ? group.plannedSessions.map(({ startsAt, endsAt }, index) => ({ startsAt, endsAt, sequence: index + 1 }))
+      : generateSessions(group.schedule, group.timezone, startDate, group.totalSessions);
     const now = new Date();
     const dbSession = await this.connection.startSession();
     try {

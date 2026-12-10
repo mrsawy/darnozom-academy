@@ -5,7 +5,7 @@ import { DataTable } from '@/components/molecules/data-table/data-table';
 import { IPage } from '@/lib/types/page/page.interface';
 import { ColumnDef } from '@tanstack/react-table';
 import { Button } from '@/components/atoms/button';
-import { IconDotsVertical, IconSearch, IconExternalLink, IconEdit, IconHome, IconWorld, IconLink } from '@tabler/icons-react';
+import { IconDotsVertical, IconSearch, IconExternalLink, IconEdit, IconHome, IconWorld, IconLink, IconShare } from '@tabler/icons-react';
 import { Input } from '@/components/atoms/input';
 import {
   DropdownMenu,
@@ -16,6 +16,7 @@ import {
 } from '@/components/atoms/dropdown-menu';
 import { Badge } from '@/components/atoms/badge';
 import AddPageDialog from './add-page-dialog';
+import { PageSeoDialog } from './page-seo-dialog';
 import { usePageLinkSync } from '@/lib/hooks/page/page-links.hook';
 import {
   useDeletePage,
@@ -98,6 +99,7 @@ function PageDataTable({ organization }: { organization: Organization }) {
 
   const [pageList, setPageList] = useState<IPage[]>(pages?.docs ?? []);
   const [globalFilter, setGlobalFilter] = useState<string>('');
+  const [seoDialogPage, setSeoDialogPage] = useState<IPage | null>(null);
 
   React.useEffect(() => {
     setPageList(pages?.docs ?? []);
@@ -243,6 +245,13 @@ function PageDataTable({ organization }: { organization: Organization }) {
               title={t('buttons.editPage')}>
               <IconEdit className="h-4 w-4" />
             </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setSeoDialogPage(row.original)}
+              title={t('buttons.seoSettings')}>
+              <IconShare className="h-4 w-4" />
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -265,6 +274,12 @@ function PageDataTable({ organization }: { organization: Organization }) {
                   onClick={() => handleViewPage(row.original.slug)}>
                   <IconExternalLink className="mr-2 h-4 w-4" />
                   {t('buttons.view')}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="cursor-pointer"
+                  onClick={() => setSeoDialogPage(row.original)}>
+                  <IconShare className="mr-2 h-4 w-4" />
+                  {t('buttons.seoSettings')}
                 </DropdownMenuItem>
                 {row.original.published && currentHomePageSlug !== row.original.slug && (
                   <DropdownMenuItem
@@ -402,6 +417,17 @@ function PageDataTable({ organization }: { organization: Organization }) {
         globalFilter={globalFilter}
         onGlobalFilterChange={setGlobalFilter}
         onChangeData={setPageList}
+      />
+
+      <PageSeoDialog
+        page={seoDialogPage}
+        open={Boolean(seoDialogPage)}
+        onOpenChange={(open) => {
+          if (!open) setSeoDialogPage(null);
+        }}
+        organization={organization}
+        verifiedCustomHost={verifiedCustomHost}
+        isHomePage={Boolean(seoDialogPage && currentHomePageSlug === seoDialogPage.slug)}
       />
     </div>
   );

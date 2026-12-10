@@ -13,6 +13,7 @@ const parent: AcademicsActor = { _id: '64b0000000000000000000a2', organizationId
 const contentOfficer: AcademicsActor = { _id: '64b0000000000000000000a3', organizationId: ORG, roleName: Roles.CONTENT_OFFICER, additionalRoles: [] };
 const groupId = new Types.ObjectId('64b000000000000000000011');
 const cohortId = '64b000000000000000000022';
+const startDate = new Date('2026-12-15');
 const levelId = new Types.ObjectId('64b000000000000000000033');
 const courseId = new Types.ObjectId('64b000000000000000000044');
 
@@ -83,7 +84,7 @@ describe('GroupService', () => {
 
     it('rejects an invalid schedule and max below min', async () => {
       const { service, cohortModel, levelModel, groupModel } = setup();
-      cohortModel.findOne.mockReturnValue(mockQuery({ _id: cohortId, levelId }));
+      cohortModel.findOne.mockReturnValue(mockQuery({ _id: cohortId, levelId, startDate }));
       levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
       const overlapping = [
         { dayOfWeek: 1, startTime: '17:00', durationMinutes: 60 },
@@ -100,7 +101,7 @@ describe('GroupService', () => {
 
     it('copies level and course from the cohort and returns readiness', async () => {
       const { service, cohortModel, levelModel, groupModel } = setup();
-      cohortModel.findOne.mockReturnValue(mockQuery({ _id: cohortId, levelId }));
+      cohortModel.findOne.mockReturnValue(mockQuery({ _id: cohortId, levelId, startDate }));
       levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
       groupModel.create.mockImplementation(async (doc) => ({
         toObject: () => ({ ...doc, _id: groupId, students: [], contentSent: { done: false }, status: GroupStatus.FORMING }),
@@ -113,6 +114,18 @@ describe('GroupService', () => {
       expect(created.courseId).toBe(courseId);
       expect(created.name).toBe('Group A');
       expect(view.readiness.ready).toBe(false);
+    });
+
+    it('creates a group under an organization level without looking up a batch', async () => {
+      const { service, cohortModel, levelModel, groupModel } = setup();
+      levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
+      groupModel.create.mockImplementation(async (doc) => ({
+        toObject: () => baseGroup(doc),
+      }));
+      await service.create(staff, { ...validDto, cohortId: undefined, levelId: String(levelId), startDate: '2026-12-15' });
+      expect(cohortModel.findOne).not.toHaveBeenCalled();
+      expect(levelModel.findOne).toHaveBeenCalledWith(expect.objectContaining({ _id: levelId, organizationId: new Types.ObjectId(ORG) }));
+      expect(groupModel.create).toHaveBeenCalledWith(expect.objectContaining({ levelId, cohortId: null, startDate }));
     });
   });
 
@@ -283,7 +296,7 @@ describe('GroupService', () => {
 describe('GroupService totalSessions and running locks', () => {
   it('create stores totalSessions', async () => {
     const { service, cohortModel, levelModel, groupModel } = setup();
-    cohortModel.findOne.mockReturnValue(mockQuery({ _id: cohortId, levelId }));
+    cohortModel.findOne.mockReturnValue(mockQuery({ _id: cohortId, levelId, startDate }));
     levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
     groupModel.create.mockResolvedValue({ toObject: () => baseGroup({ totalSessions: 12 }) });
     await service.create(staff, validDto);

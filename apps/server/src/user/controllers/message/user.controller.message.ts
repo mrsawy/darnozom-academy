@@ -1,11 +1,10 @@
-import { Controller, UseGuards, BadRequestException, Inject, forwardRef, Logger } from '@nestjs/common';
+import { Controller, UseGuards, BadRequestException, ConflictException, ForbiddenException, Inject, forwardRef } from '@nestjs/common';
 import { UserService } from '../../services/user.service';
 import { User } from '../../entities/user.entity';
 import mongoose, { Connection, PaginateOptions } from 'mongoose';
 import { InjectConnection } from '@nestjs/mongoose';
 import { AuthGuard } from 'src/auth/guards/auth.guard';
 import { RoleService } from 'src/role/role.service';
-import { handleRpcError } from 'src/utils/errorHandling';
 import { Ctx, MessagePattern, Payload } from '@nestjs/microservices';
 import { IUserContext } from 'src/utils/types/IUserContext.interface';
 import { RpcValidationPipe } from 'src/utils/RpcValidationPipe';
@@ -13,21 +12,21 @@ import { WalletService } from 'src/wallet/wallet.service';
 import { convertObjectValuesToObjectId } from 'src/utils/ObjectId.utils';
 import { ApplyRpcErrorHandling } from 'src/utils/docerators/error-handeling/class/ApplyRpcErrorHandling.decorator';
 import { CreateUserDto } from '@darnozom/shared-types/dto';
-import { SubscriptionService } from 'src/subscription/services/subscription.service';
-import { Actions, Roles, Subjects, UserErrors, UserSuccessMessages } from '@darnozom/shared-types';
+import { OrganizationAccountService } from '../../services/organization-account.service';
+import { AcademicsErrors, Actions, Roles, Subjects, UserErrors, UserStatus, UserSuccessMessages } from '@darnozom/shared-types';
 import { RequirePermissionsGuard } from 'src/role/permission.decorator';
+import { isValidAvailability } from 'src/academics/domain/time';
+import { ExportUsersCsvDto, ImportUserCsvRowDto, type UserCsvExportPage } from '../../dto/user-csv.dto';
 
 @Controller('user')
 @ApplyRpcErrorHandling
 export class UserControllerMessage {
-  private readonly logger = new Logger(UserControllerMessage.name);
-
   constructor(
     private readonly userService: UserService,
     private readonly roleService: RoleService,
     @Inject(forwardRef(() => WalletService)) private readonly walletService: WalletService,
     @InjectConnection() private readonly connection: Connection,
-    private readonly subscriptionService: SubscriptionService
+    private readonly organizationAccounts: OrganizationAccountService
   ) {}
 
   @MessagePattern('user.getOwnData')
@@ -134,8 +133,67 @@ export class UserControllerMessage {
     @Payload(new RpcValidationPipe())
     payload: CreateUserDto
   ) {
-    this.logger.debug(`organizationCreateUser payload: ${JSON.stringify(payload)}`);
+    return this.createOrganizationUser(context, payload);
+  }
 
+  @MessagePattern('users.organizationExportCsv')
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.USER }, { action: Actions.UPDATE, subject: Subjects.USER })
+  async organizationExportCsv(
+    @Ctx() context: IUserContext,
+    @Payload(new RpcValidationPipe()) payload: ExportUsersCsvDto
+  ): Promise<UserCsvExportPage> {
+    const organizationId = context.userPayload.organizationId;
+    if (!organizationId) throw new BadRequestException(UserErrors.ORGANIZATION_ID_REQUIRED);
+    return this.userService.exportOrganizationUsersPage(organizationId, payload.cursor);
+  }
+
+  @MessagePattern('users.organizationImportCsvRow')
+  @RequirePermissionsGuard({ action: Actions.CREATE, subject: Subjects.USER })
+  async organizationImportCsvRow(
+    @Ctx() context: IUserContext,
+    @Payload(new RpcValidationPipe()) { user, availability }: ImportUserCsvRowDto
+  ) {
+    const { country, ...payload } = user;
+    const ability = context.userAbility;
+    const assignsStaff = ![Roles.STUDENT, Roles.PARENT, Roles.INSTRUCTOR].includes(payload.roleName);
+    const assignsOrganizationLead = [Roles.SUPER_ADMIN, Roles.OWNER].includes(payload.roleName);
+    const isOrganizationLead = [Roles.SUPER_ADMIN, Roles.OWNER].includes(context.userPayload.roleName);
+    if (
+      payload.roleName === Roles.GUEST ||
+      payload.roleName === Roles.PLATFORM_ADMIN ||
+      (assignsStaff && !ability?.can(Actions.UPDATE, Subjects.ROLE)) ||
+      (assignsOrganizationLead && !isOrganizationLead)
+    ) {
+      throw new ForbiddenException('csvRoleForbidden');
+    }
+    if (payload.status === UserStatus.DELETED) throw new BadRequestException('csvStatusInvalid');
+    if (availability) {
+      if (!ability?.can(Actions.UPDATE, Subjects.TEACHER_AVAILABILITY)) throw new ForbiddenException('csvAvailabilityForbidden');
+      if (payload.roleName !== Roles.INSTRUCTOR || !isValidAvailability(availability.slots)) {
+        throw new BadRequestException(AcademicsErrors.INVALID_AVAILABILITY);
+      }
+    }
+    try {
+      await this.createOrganizationUser(
+        context,
+        { ...payload, profile: { ...payload.profile, address: { ...payload.profile?.address, country } } },
+        { availability }
+      );
+      return { status: 'imported' };
+    } catch (error) {
+      if (error instanceof ConflictException && error.message.startsWith(`${UserErrors.FIELD_VALUE_ALREADY_EXISTS}|`)) {
+        return { status: 'duplicate', field: error.message.split('|')[1] };
+      }
+      throw error;
+    }
+  }
+
+  // Keep raw transaction errors available to the CSV handler for duplicate classification.
+  private readonly createOrganizationUser = async (
+    context: IUserContext,
+    payload: CreateUserDto,
+    csv?: Pick<ImportUserCsvRowDto, 'availability'>
+  ) => {
     if (payload.roleName === Roles.PLATFORM_ADMIN) {
       throw new BadRequestException(UserErrors.CANNOT_ASSIGN_PLATFORM_ADMIN);
     }
@@ -148,35 +206,24 @@ export class UserControllerMessage {
       if (!organizationId) {
         throw new BadRequestException(UserErrors.ORGANIZATION_ID_REQUIRED);
       }
-      if (payload.roleName === Roles.PARENT) {
-        await this.subscriptionService.assertWithinLimit(organizationId.toString(), 'parentAccountsPerSubscription');
+      await this.organizationAccounts.assertCapacity(String(organizationId), csv ? 1 : 0, payload.roleName === Roles.PARENT ? 1 : 0);
+      if (csv) {
+        await this.userService.validateCsvUserRelationships(payload, organizationId, session);
       }
-      const userId = new mongoose.Types.ObjectId();
-      const walletId = new mongoose.Types.ObjectId();
-      const createUserPayload = {
-        ...convertObjectValuesToObjectId(payload),
-        _id: userId,
-        organizationId: new mongoose.Types.ObjectId(organizationId),
-        walletId,
-      };
-      const createdUser = await this.userService.create(createUserPayload, session);
-      await this.walletService.create({ _id: walletId, userId: userId, currency: payload.preferredCurrency }, session);
-
-      await this.subscriptionService.incrementUsage(organizationId.toString(), 'usersUsed', 1, session);
-      if (payload.roleName === Roles.PARENT) {
-        await this.subscriptionService.incrementUsage(organizationId.toString(), 'parentUsersUsed', 1, session);
+      const createdUser = await this.organizationAccounts.create(
+        new mongoose.Types.ObjectId(organizationId), csv ? payload : convertObjectValuesToObjectId(payload), session
+      );
+      if (csv?.availability) {
+        await this.userService.createCsvAvailability(organizationId, createdUser._id, csv.availability, session);
       }
 
       await session.commitTransaction();
       return createdUser;
-    } catch (error: unknown) {
-      await session.abortTransaction();
+    } finally {
+      if (session.inTransaction()) await session.abortTransaction();
       await session.endSession();
-
-      this.logger.warn(`organizationCreateUser error: ${JSON.stringify(error)}`);
-      handleRpcError(error);
     }
-  }
+  };
 
   @MessagePattern('users.organizationUpdateUser')
   @UseGuards(AuthGuard)

@@ -7,6 +7,17 @@ export interface GeneratedSession {
   endsAt: Date;
 }
 
+/** Counts weekly start times between the two calendar dates, including both dates. */
+export function countScheduledSessions(schedule: ScheduleSlot[], startDate: string, endDate: string): number {
+  const start = DateTime.fromISO(startDate, { zone: 'utc' }).startOf('day');
+  const end = DateTime.fromISO(endDate, { zone: 'utc' }).startOf('day');
+  const days = end.diff(start, 'days').days + 1;
+  if (!Number.isFinite(days) || days < 1) return 0;
+  const fullWeeks = Math.floor(days / 7);
+  const extraDays = days % 7;
+  return fullWeeks * schedule.length + schedule.filter((slot) => (slot.dayOfWeek - start.weekday + 7) % 7 < extraDays).length;
+}
+
 /**
  * Walks forward from startDate (its UTC calendar date, read as a local date in `timezone`),
  * emitting each weekday's slots in start-time order until totalSessions exist.

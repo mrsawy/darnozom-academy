@@ -26,6 +26,9 @@ import {
   usePrograms,
 } from '@/lib/hooks/academics/use-academics.hook';
 import { ConfirmButton } from '../[id]/__components/confirm-button';
+import { AcademicHierarchyNotice } from '../../__components/academic-hierarchy-notice';
+import { QuickGroupDialog } from '../../__components/quick-group-dialog';
+import { GroupImportDialog } from '../../__components/group-import-dialog';
 
 export function ProgramsManager() {
   const t = useTranslations('Academics');
@@ -51,61 +54,67 @@ export function ProgramsManager() {
           <h1 className="text-2xl font-semibold tracking-tight">{t('programs.title')}</h1>
           <p className="text-muted-foreground mt-1 text-sm">{t('programs.listHint')}</p>
         </div>
-        <Dialog open={open} onOpenChange={openDialog}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="size-4" />
-              {t('programs.new')}
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                createProgram.mutate(
-                  { name, description: description.trim() || undefined },
-                  { onSuccess: () => setOpen(false) }
-                );
-              }}>
-              <DialogHeader>
-                <DialogTitle>{t('programs.new')}</DialogTitle>
-                <DialogDescription>{t('programs.newHint')}</DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="program-name">{t('name')}</Label>
-                  <Input
-                    id="program-name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={t('programs.namePlaceholder')}
-                    required
-                    autoFocus
-                  />
+        <div className="flex flex-wrap gap-2">
+          <GroupImportDialog />
+          <QuickGroupDialog />
+          <Dialog open={open} onOpenChange={openDialog}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="size-4" />
+                {t('programs.new')}
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  createProgram.mutate(
+                    { name, description: description.trim() || undefined },
+                    { onSuccess: () => setOpen(false) }
+                  );
+                }}>
+                <DialogHeader>
+                  <DialogTitle>{t('programs.new')}</DialogTitle>
+                  <DialogDescription>{t('programs.newHint')}</DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="program-name">{t('name')}</Label>
+                    <Input
+                      id="program-name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={t('programs.namePlaceholder')}
+                      required
+                      autoFocus
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="program-description">{t('description')}</Label>
+                    <Textarea
+                      id="program-description"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder={t('programs.descriptionPlaceholder')}
+                      rows={3}
+                    />
+                  </div>
                 </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="program-description">{t('description')}</Label>
-                  <Textarea
-                    id="program-description"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder={t('programs.descriptionPlaceholder')}
-                    rows={3}
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                  {t('cancel')}
-                </Button>
-                <Button type="submit" disabled={!name.trim() || createProgram.isPending}>
-                  {t('create')}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                    {t('cancel')}
+                  </Button>
+                  <Button type="submit" disabled={!name.trim() || createProgram.isPending}>
+                    {t('create')}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
+
+      <AcademicHierarchyNotice />
 
       {isLoading ? <LoadingState /> : null}
 

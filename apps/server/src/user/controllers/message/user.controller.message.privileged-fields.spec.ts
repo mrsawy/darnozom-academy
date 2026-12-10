@@ -1,6 +1,8 @@
-import { Roles } from '@darnozom/shared-types';
+import { ConflictException } from '@nestjs/common';
+import { Country, Currency, Roles, UserErrors } from '@darnozom/shared-types';
 import { IUserContext } from 'src/utils/types/IUserContext.interface';
 import { UserControllerMessage } from './user.controller.message';
+import { OrganizationAccountService } from '../../services/organization-account.service';
 
 // @nestjs/mapped-types is ESM-only (createRequire + import.meta) and Jest cannot load it; DTO shapes don't matter here.
 jest.mock('@nestjs/mapped-types', () => {
@@ -37,5 +39,46 @@ describe('generic user updates cannot grant roles', () => {
       userData: { firstName: 'Sara', additionalRoles: [Roles.OWNER] } as never,
     });
     expect(userService.update).toHaveBeenCalledWith(expect.anything(), { firstName: 'Sara' });
+  });
+});
+
+describe('organization CSV import', () => {
+  it('reports duplicate users and aborts their transaction before creating a wallet', async () => {
+    const session = {
+      startTransaction: jest.fn(),
+      inTransaction: jest.fn().mockReturnValue(true),
+      abortTransaction: jest.fn(),
+      endSession: jest.fn(),
+    };
+    const userService = {
+      validateCsvUserRelationships: jest.fn(),
+      create: jest.fn().mockRejectedValue(new ConflictException(`${UserErrors.FIELD_VALUE_ALREADY_EXISTS}|email|sara@example.com`)),
+    };
+    const walletService = { create: jest.fn() };
+    const controller = new UserControllerMessage(
+      userService as never,
+      {} as never,
+      walletService as never,
+      { startSession: jest.fn().mockResolvedValue(session) } as never,
+      new OrganizationAccountService(userService as never, walletService as never, { assertWithinLimit: jest.fn() } as never)
+    );
+    const context = { userPayload: { _id: USER_ID, organizationId: ORG_ID } } as unknown as IUserContext;
+
+    await expect(controller.organizationImportCsvRow(context, {
+      user: {
+        username: 'sara',
+        firstName: 'Sara',
+        lastName: 'Ahmed',
+        email: 'sara@example.com',
+        phone: '+201234567890',
+        password: 'Example123',
+        country: Country.Egypt,
+        roleName: Roles.STUDENT,
+        preferredCurrency: Currency.EGP,
+      },
+    })).resolves.toEqual({ status: 'duplicate', field: 'email' });
+    expect(session.abortTransaction).toHaveBeenCalledTimes(1);
+    expect(session.endSession).toHaveBeenCalledTimes(1);
+    expect(walletService.create).not.toHaveBeenCalled();
   });
 });

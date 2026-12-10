@@ -11,7 +11,7 @@ import { monthlyChargeDueDates, monthlyIdempotencyKey } from '../domain/charge-s
 interface GroupForMonthlyBilling {
   _id: Types.ObjectId;
   organizationId: Types.ObjectId;
-  cohortId: Types.ObjectId;
+  cohortId?: Types.ObjectId | null;
   status: GroupStatus;
   timezone: string;
   startDate?: Date | null;
@@ -89,7 +89,7 @@ export class MonthlyChargesService {
 
           // The group's own start date wins; otherwise it follows its cohort.
           let startDate = group.startDate ?? null;
-          if (!startDate) {
+          if (!startDate && group.cohortId) {
             const cohort = await this.cohortModel.findOne({ _id: group.cohortId }).lean<CohortForMonthlyBilling | null>().exec();
             startDate = cohort?.startDate ?? null;
           }

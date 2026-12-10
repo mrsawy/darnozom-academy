@@ -8,11 +8,10 @@ import { ROUTE_HOME } from '@/lib/data/constants/routes.constants';
 import { cn } from '@/lib/utils';
 
 export interface ErrorPageProps {
-  reset?: () => void;
   className?: string;
 }
 
-export function ErrorPage({ reset, className }: ErrorPageProps) {
+export function ErrorPage({ className }: ErrorPageProps) {
   const t = useTranslations('ErrorPage');
 
   return (
@@ -48,12 +47,10 @@ export function ErrorPage({ reset, className }: ErrorPageProps) {
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          {reset ? (
-            <Button type="button" onClick={reset} className="gap-2">
-              <RotateCcw className="size-4" aria-hidden />
-              {t('tryAgain')}
-            </Button>
-          ) : null}
+          <Button type="button" onClick={() => window.location.reload()} className="gap-2">
+            <RotateCcw className="size-4" aria-hidden />
+            {t('tryAgain')}
+          </Button>
           <Button type="button" variant="outline" asChild className="gap-2">
             <Link href={ROUTE_HOME}>
               <Home className="size-4" aria-hidden />
