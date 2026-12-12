@@ -142,7 +142,14 @@ jobs:
             chmod 600 .env.production
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             export IMAGE_PREFIX IMAGE_TAG
-            docker compose -f docker-compose.prod.yml pull
+            # ghcr.io sometimes resets large layer downloads; finished layers are kept, so retrying converges.
+            pulled=0
+            for attempt in 1 2 3 4 5; do
+              if docker compose -f docker-compose.prod.yml pull; then pulled=1; break; fi
+              echo "pull attempt $attempt failed, retrying in 15s"
+              sleep 15
+            done
+            [ "$pulled" = 1 ] || { echo "::error::docker compose pull failed after 5 attempts"; exit 1; }
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
             docker compose -f docker-compose.prod.yml exec -T server node dist/apps/server/src/database/seeds/seed.prod.js --env prod
             docker logout ghcr.io
