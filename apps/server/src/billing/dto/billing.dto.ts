@@ -45,6 +45,14 @@ export class SubscriptionIdPayload {
   @IsMongoId() id: string;
 }
 
+/** Only the amount and the note are editable; type, currency, student and group are fixed at creation. */
+export class UpdateSubscriptionPayload extends SubscriptionIdPayload {
+  /** Integer minor units. 0 means a full scholarship. */
+  @IsOptional() @IsInt() @Min(0) amountMinor?: number;
+
+  @IsOptional() @IsString() note?: string;
+}
+
 export class InitiatePaymentPayload {
   @IsString() @MinLength(1) method: string;
   @IsInt() @Min(1) amountMinor: number;

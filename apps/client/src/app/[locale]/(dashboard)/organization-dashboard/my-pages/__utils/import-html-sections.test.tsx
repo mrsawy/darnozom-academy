@@ -68,7 +68,7 @@ describe('section-based HTML import', () => {
 
     const preview = screen.getByTitle('البرامج');
     const srcDoc = preview.getAttribute('srcdoc') ?? '';
-    expect(preview).toHaveAttribute('sandbox', 'allow-scripts allow-popups allow-top-navigation-by-user-activation');
+    expect(preview).toHaveAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
     expect(srcDoc).toContain('<html lang="ar" dir="rtl">');
     expect(srcDoc).toContain('.website { color: #333; }');
     expect(srcDoc).toContain('Course card');

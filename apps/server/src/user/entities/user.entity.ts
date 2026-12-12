@@ -7,6 +7,15 @@ import { applyUserSoftDeleteMiddleware } from '../utils/user-soft-delete.middlew
 export type UserDocument = User & Document<Types.ObjectId>;
 
 /** TypeScript types for embedded documents (used for typing only; schemas are plain Mongoose schemas below) */
+/** A single signed-in device. `rtid` is the current refresh-token id; `previousRtid` is honored briefly after rotation. */
+export interface AuthSessionEntry {
+  sid: string;
+  rtid: string;
+  previousRtid: string | null;
+  rotatedAt: Date;
+  createdAt: Date;
+}
+
 export interface Address {
   street?: string;
   city?: string;
@@ -162,6 +171,28 @@ export class User extends Document<mongoose.Types.ObjectId> {
 
   @Prop({ type: Date, required: false })
   activeSessionUpdatedAt?: Date;
+
+  /**
+   * One entry per signed-in device, so an account can be used on several devices at once
+   * (capped; the oldest entry is evicted). `select: false` keeps refresh-token ids out of API payloads;
+   * use `.select('+sessions')` when you need them. The legacy `activeSessionId` / `activeRefreshTokenId`
+   * fields only hold sessions created before multi-device support and are migrated on first refresh.
+   */
+  @Prop({
+    type: [
+      {
+        _id: false,
+        sid: { type: String, required: true },
+        rtid: { type: String, required: true },
+        previousRtid: { type: String, default: null },
+        rotatedAt: { type: Date },
+        createdAt: { type: Date },
+      },
+    ],
+    default: [],
+    select: false,
+  })
+  sessions?: AuthSessionEntry[];
 
   @Prop({ type: mongoose.Types.ObjectId })
   walletId: mongoose.Types.ObjectId;

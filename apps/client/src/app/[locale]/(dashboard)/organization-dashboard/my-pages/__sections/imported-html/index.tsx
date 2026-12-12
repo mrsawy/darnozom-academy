@@ -187,7 +187,7 @@ function ImportedHtmlPreview(props: ImportedHtmlProps) {
         title={props.label || 'Imported HTML section'}
         className="block w-full border-0"
         style={{ height }}
-        sandbox="allow-scripts allow-popups allow-top-navigation-by-user-activation"
+        sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
         referrerPolicy="no-referrer"
         onLoad={(event) =>
           event.currentTarget.contentWindow?.postMessage('puck-import-measure', '*')

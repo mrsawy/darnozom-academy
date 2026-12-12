@@ -4993,6 +4993,7 @@
     "billingFamilySubscriptionNeedsSiblings": "A family subscription requires at least two students from the same family.",
     "billingAmountInvalid": "The amount entered is invalid.",
     "billingAmountLocked": "The amount for this subscription is locked and cannot be changed.",
+    "billingSubscriptionHasPayments": "This subscription has payments recorded against it and can't be deleted. End it instead.",
     "billingPaymentNotFound": "Payment record not found.",
     "billingPaymentNotReviewable": "This payment is not pending review.",
     "billingPaymentMethodUnknown": "Unknown payment method.",
@@ -7916,7 +7917,8 @@
       "monthly": "Monthly subscription fee",
       "perSession": "Session attendance fee",
       "family": "Family bundle subscription fee",
-      "scholarship": "Scholarship waiver"
+      "scholarship": "Scholarship waiver",
+      "amountChange": "Subscription amount increased"
     },
     "method": {
       "RECEIPT_UPLOAD": "Bank Transfer / Receipt",
@@ -7935,7 +7937,20 @@
     "addField": "Add Field",
     "addMethod": "Add Method",
     "createMethod": "Create Method",
-    "remove": "Remove"
+    "remove": "Remove",
+    "edit": "Edit",
+    "delete": "Delete",
+    "editSubscriptionTitle": "Edit subscription",
+    "editAmountHintFullCourse": "The difference is posted to the family's statement; the charge already posted is not rewritten.",
+    "editAmountHintMonthly": "Applies to charges not yet posted. Months already charged stay as they are.",
+    "editAmountLocked": "The amount of an ended subscription is locked.",
+    "deleteSubscriptionTitle": "Delete this subscription?",
+    "deleteSubscriptionBody": "Anything it still owes is cancelled with reversing entries on the family's statement. A subscription with payments recorded against it cannot be deleted; end it instead.",
+    "deleted": "Subscription deleted",
+    "adjustment": {
+      "amountChange": "Subscription amount reduced",
+      "subscriptionDeleted": "Subscription deleted: charge cancelled"
+    }
   },
   "Accounting": {
     "subscriptions": {
@@ -7964,7 +7979,8 @@
         "paid": "Paid",
         "outstanding": "Outstanding",
         "status": "Status",
-        "started": "Started"
+        "started": "Started",
+        "actions": "Actions"
       },
       "payerParent": "Parent",
       "payerStudent": "Student",

@@ -1,13 +1,13 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { BillingErrors, Currency, LedgerEntryType } from '@darnozom/shared-types';
+import { BillingErrors, Currency, FamilyPaymentState, LedgerEntryType } from '@darnozom/shared-types';
 import { Allocation } from '../entities/allocation.entity';
 import { FamilyPayment } from '../entities/payment.entity';
 import { LedgerEntry } from '../entities/ledger-entry.entity';
 import { LedgerBalance, LedgerEntryLean } from '../billing.types';
-import { allocateFifo, OpenCharge } from '../domain/allocation';
+import { allocateFifo, type OpenCharge } from '../domain/allocation';
 import { PlannedCharge } from '../domain/charge-schedule';
 import { isValidAmountMinor } from '../domain/money';
 import { BILLING_LEDGER_CHANGED_EVENT, BillingLedgerChangedPayload } from '../events/billing.events';
@@ -226,6 +226,170 @@ export class LedgerService {
     })) as unknown as LedgerEntryLean;
 
     this.announce(input.organizationId, input.familyId, [entry]);
+    return entry;
+  }
+
+  /**
+   * Keeps the statement in step with an edited FULL_COURSE amount by posting the difference; the
+   * charge already posted is never rewritten. A rise is a new CHARGE. A cut is a credit ADJUSTMENT,
+   * allocated against the subscription's open charges so they stop counting as owed and stop
+   * absorbing later payments.
+   */
+  async postSubscriptionAmountChange(input: {
+    organizationId: string;
+    familyId: string;
+    subscriptionId: string;
+    studentId: string;
+    groupId: string;
+    currency: Currency;
+    deltaMinor: number;
+    createdBy: string;
+  }): Promise<void> {
+    if (input.deltaMinor === 0) return;
+
+    if (input.deltaMinor > 0) {
+      await this.postCharges({
+        organizationId: input.organizationId,
+        familyId: input.familyId,
+        currency: input.currency,
+        createdBy: input.createdBy,
+        subscriptionId: input.subscriptionId,
+        charges: [
+          {
+            amountMinor: input.deltaMinor,
+            dueAt: new Date(),
+            studentId: input.studentId,
+            groupId: input.groupId,
+            // No key: an amount may be raised, lowered and raised again, and each rise is its own charge.
+            idempotencyKey: null,
+            descriptionKey: 'billing.charge.amountChange',
+          },
+        ],
+      });
+      return;
+    }
+
+    const credit = await this.postSettlingCredit({
+      organizationId: input.organizationId,
+      familyId: input.familyId,
+      studentId: input.studentId,
+      groupId: input.groupId,
+      currency: input.currency,
+      amountMinor: -input.deltaMinor,
+      description: 'billing.adjustment.amountChange',
+      createdBy: input.createdBy,
+      onlyCharges: (charge) => charge.subscriptionId === input.subscriptionId,
+    });
+    this.announce(input.organizationId, input.familyId, [credit]);
+  }
+
+  /**
+   * Cancels what a subscription still owes so it can be deleted. Refused when any money was paid or
+   * is in flight against it. Nothing is deleted: each unsettled charge gets a reversing ADJUSTMENT,
+   * allocated against it, so the statement still shows the charge and its reversal.
+   */
+  async reverseSubscription(input: {
+    organizationId: string;
+    familyId: string;
+    subscriptionId: string;
+    createdBy: string;
+  }): Promise<void> {
+    const subscriptionId = oid(input.subscriptionId);
+
+    const inFlight = await this.paymentModel.exists({
+      subscriptionId,
+      status: { $nin: [FamilyPaymentState.REJECTED, FamilyPaymentState.FAILED] },
+    });
+    if (inFlight) throw new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS);
+
+    const charges = await this.entryModel
+      .find({ subscriptionId, type: LedgerEntryType.CHARGE })
+      .lean<LedgerEntryLean[]>()
+      .exec();
+    if (charges.length === 0) return;
+
+    const allocations = await this.allocationModel
+      .find({ chargeLedgerEntryId: { $in: charges.map((charge) => charge._id) } })
+      .lean<{ paymentLedgerEntryId: Types.ObjectId; chargeLedgerEntryId: Types.ObjectId; amountMinor: number }[]>()
+      .exec();
+    if (allocations.length > 0) {
+      // An unscoped payment can settle this subscription's charges without ever naming it.
+      const paidFrom = await this.entryModel.exists({
+        _id: { $in: allocations.map((allocation) => allocation.paymentLedgerEntryId) },
+        type: LedgerEntryType.PAYMENT,
+      });
+      if (paidFrom) throw new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS);
+    }
+
+    const allocatedByCharge = new Map<string, number>();
+    for (const allocation of allocations) {
+      const key = String(allocation.chargeLedgerEntryId);
+      allocatedByCharge.set(key, (allocatedByCharge.get(key) ?? 0) + allocation.amountMinor);
+    }
+
+    const written: LedgerEntryLean[] = [];
+    for (const charge of charges) {
+      const outstandingMinor = charge.amountMinor - (allocatedByCharge.get(String(charge._id)) ?? 0);
+      if (outstandingMinor <= 0) continue;
+      written.push(
+        await this.postSettlingCredit({
+          organizationId: input.organizationId,
+          familyId: input.familyId,
+          studentId: charge.studentId ? String(charge.studentId) : null,
+          groupId: charge.groupId ? String(charge.groupId) : null,
+          currency: charge.currency,
+          amountMinor: outstandingMinor,
+          description: 'billing.adjustment.subscriptionDeleted',
+          createdBy: input.createdBy,
+          onlyCharges: (open) => open.chargeLedgerEntryId === String(charge._id),
+        })
+      );
+    }
+    this.announce(input.organizationId, input.familyId, written);
+  }
+
+  /** A credit ADJUSTMENT, with the open charges it cancels allocated against it. */
+  private async postSettlingCredit(input: {
+    organizationId: string;
+    familyId: string;
+    studentId: string | null;
+    groupId: string | null;
+    currency: Currency;
+    amountMinor: number;
+    description: string;
+    createdBy: string;
+    onlyCharges: (charge: OpenCharge) => boolean;
+  }): Promise<LedgerEntryLean> {
+    const entry = (await this.entryModel.create({
+      organizationId: oid(input.organizationId),
+      familyId: oid(input.familyId),
+      studentId: input.studentId ? oid(input.studentId) : null,
+      groupId: input.groupId ? oid(input.groupId) : null,
+      subscriptionId: null,
+      sessionId: null,
+      paymentId: null,
+      type: LedgerEntryType.ADJUSTMENT,
+      amountMinor: input.amountMinor,
+      direction: -1,
+      currency: input.currency,
+      dueAt: null,
+      description: input.description,
+      createdBy: oid(input.createdBy),
+      idempotencyKey: null,
+    })) as unknown as LedgerEntryLean;
+
+    const open = (await this.openCharges(input.familyId)).filter(input.onlyCharges);
+    const plan = allocateFifo(input.amountMinor, input.currency, open);
+    if (plan.allocations.length > 0) {
+      await this.allocationModel.insertMany(
+        plan.allocations.map((allocation) => ({
+          organizationId: oid(input.organizationId),
+          paymentLedgerEntryId: entry._id,
+          chargeLedgerEntryId: oid(allocation.chargeLedgerEntryId),
+          amountMinor: allocation.amountMinor,
+        }))
+      );
+    }
     return entry;
   }
 

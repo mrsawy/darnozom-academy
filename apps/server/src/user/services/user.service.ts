@@ -267,6 +267,7 @@ export class UserService {
         activeRefreshTokenId: null,
         previousRefreshTokenId: null,
         refreshTokenRotatedAt: null,
+        sessions: [],
       },
     });
     return {

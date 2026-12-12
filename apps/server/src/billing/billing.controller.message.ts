@@ -24,6 +24,7 @@ import {
   SetPaymentMethodConfigEnabledPayload,
   SubscriptionIdPayload,
   UpdateBillingSettingsPayload,
+  UpdateSubscriptionPayload,
   UpsertPaymentMethodConfigFieldsPayload,
 } from './dto/billing.dto';
 import { LedgerService } from './ledger/ledger.service';
@@ -77,6 +78,18 @@ export class BillingControllerMessage {
   @MessagePattern('billing.subscriptions.end')
   endSubscription(@Payload(new RpcValidationPipe()) payload: SubscriptionIdPayload, @Ctx() context: IUserContext) {
     return this.subscriptions.end(actorFromContext(context), payload.id);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.BILLING })
+  @MessagePattern('billing.subscriptions.update')
+  updateSubscription(@Payload(new RpcValidationPipe()) payload: UpdateSubscriptionPayload, @Ctx() context: IUserContext) {
+    return this.subscriptions.update(actorFromContext(context), payload);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.BILLING })
+  @MessagePattern('billing.subscriptions.delete')
+  deleteSubscription(@Payload(new RpcValidationPipe()) payload: SubscriptionIdPayload, @Ctx() context: IUserContext) {
+    return this.subscriptions.remove(actorFromContext(context), payload.id);
   }
 
   @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.BILLING })

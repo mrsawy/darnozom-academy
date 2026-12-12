@@ -11,6 +11,7 @@ import type {
   ListSubscriptionsQuery,
   InitiatePaymentFormValues,
   IPaymentMethodOption,
+  UpdateSubscriptionFormValues,
 } from '@/lib/types/billing/billing';
 import type {
   IPaymentMethodConfig,
@@ -39,6 +40,14 @@ export async function getSubscriptionsForFamily(familyId: string) {
 
 export async function endSubscription(id: string) {
   return createAuthorizedNatsRequest<IBillingSubscription>('billing.subscriptions.end', { id });
+}
+
+export async function updateSubscription(data: UpdateSubscriptionFormValues) {
+  return createAuthorizedNatsRequest<IBillingSubscription>('billing.subscriptions.update', data);
+}
+
+export async function deleteSubscription(id: string) {
+  return createAuthorizedNatsRequest<{ _id: string }>('billing.subscriptions.delete', { id });
 }
 
 export async function getFamilyStatement(familyId: string) {

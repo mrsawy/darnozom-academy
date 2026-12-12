@@ -4993,6 +4993,7 @@
     "billingFamilySubscriptionNeedsSiblings": "الاشتراك العائلي يتطلب طالبين على الأقل من نفس العائلة.",
     "billingAmountInvalid": "المبلغ المدخل غير صحيح.",
     "billingAmountLocked": "مبلغ هذا الاشتراك مقفل ولا يمكن تغييره.",
+    "billingSubscriptionHasPayments": "عليه مدفوعات مسجّلة ولا يمكن حذف هذا الاشتراك. يمكنك إنهاؤه بدلاً من ذلك.",
     "billingPaymentNotFound": "سجل الدفعة غير موجود.",
     "billingPaymentNotReviewable": "هذه الدفعة ليست في انتظار المراجعة.",
     "billingPaymentMethodUnknown": "طريقة دفع غير معروفة.",
@@ -7916,7 +7917,8 @@
       "monthly": "رسوم الاشتراك الشهري",
       "perSession": "رسوم حضور الجلسة",
       "family": "رسوم الباقة العائلية",
-      "scholarship": "إعفاء منحة دراسية"
+      "scholarship": "إعفاء منحة دراسية",
+      "amountChange": "زيادة مبلغ الاشتراك"
     },
     "method": {
       "RECEIPT_UPLOAD": "تحويل بنكي / إيصال",
@@ -7935,7 +7937,20 @@
     "addField": "إضافة حقل",
     "addMethod": "إضافة طريقة",
     "createMethod": "إنشاء طريقة",
-    "remove": "إزالة"
+    "remove": "إزالة",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "editSubscriptionTitle": "تعديل الاشتراك",
+    "editAmountHintFullCourse": "يُسجَّل الفرق في كشف حساب الأسرة ولا يُعاد كتابة الرسم المسجَّل سابقاً.",
+    "editAmountHintMonthly": "يسري على الرسوم التي لم تُسجَّل بعد، أما الأشهر المحاسَب عليها فتبقى كما هي.",
+    "editAmountLocked": "مبلغ الاشتراك المنتهي مقفل.",
+    "deleteSubscriptionTitle": "حذف هذا الاشتراك؟",
+    "deleteSubscriptionBody": "يُلغى ما تبقّى عليه بقيود عكسية في كشف حساب الأسرة. لا يمكن حذف اشتراك سُجّلت عليه مدفوعات، يمكنك إنهاؤه بدلاً من ذلك.",
+    "deleted": "تم حذف الاشتراك",
+    "adjustment": {
+      "amountChange": "تخفيض مبلغ الاشتراك",
+      "subscriptionDeleted": "حذف الاشتراك: إلغاء الرسم"
+    }
   },
   "Accounting": {
     "subscriptions": {
@@ -7964,7 +7979,8 @@
         "paid": "المدفوع",
         "outstanding": "المتبقي",
         "status": "الحالة",
-        "started": "تاريخ البدء"
+        "started": "تاريخ البدء",
+        "actions": "إجراءات"
       },
       "payerParent": "ولي أمر",
       "payerStudent": "طالب",
