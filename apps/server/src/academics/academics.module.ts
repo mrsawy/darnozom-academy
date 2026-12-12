@@ -28,6 +28,7 @@ import { QuickGroupControllerMessage } from './group/quick-group.controller.mess
 import { QuickGroupService } from './group/quick-group.service';
 import { GroupImportControllerMessage } from './group/group-import.controller.message';
 import { GroupImportService } from './group/group-import.service';
+import { GROUP_IMPORT_QUEUE, GroupImportJobs, GroupImportProcessor } from './group/group-import.queue';
 import { TeacherAvailability, TeacherAvailabilitySchema } from './teacher-availability/entities/teacher-availability.entity';
 import { TeacherAvailabilityService } from './teacher-availability/teacher-availability.service';
 import { TeacherAvailabilityControllerMessage } from './teacher-availability/teacher-availability.controller.message';
@@ -89,6 +90,7 @@ import { BillingLedgerListener } from './events/billing-ledger.listener';
     ]),
     BullModule.registerQueue({ name: SESSION_STATUS_QUEUE }),
     BullModule.registerQueue({ name: PRE_START_TASK_QUEUE }),
+    BullModule.registerQueue({ name: GROUP_IMPORT_QUEUE }),
     NotificationModule,
     AgoraModule,
     forwardRef(() => AuthModule),
@@ -118,6 +120,8 @@ import { BillingLedgerListener } from './events/billing-ledger.listener';
     GroupService,
     QuickGroupService,
     GroupImportService,
+    GroupImportJobs,
+    GroupImportProcessor,
     GroupTeacherService,
     GroupStudentsService,
     GroupAttendanceService,

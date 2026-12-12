@@ -14,12 +14,12 @@ import type {
   ITeacherCandidate,
   QuickGroupValues,
 } from '@/lib/types/academics/academics';
+import type { WorkbookImportProgress } from '@darnozom/shared-types';
 
 export async function getGroups(query: GroupQuery) {
   return createAuthorizedNatsRequest<IGroup[]>('academics.groups.findAll', query);
 }
-export async function importAcademicWorkbook(data: { groups: GroupImportData[]; acknowledgeAccounts: true; contentSent?: boolean }) {
-  return createAuthorizedNatsRequest<{
+type AcademicWorkbookResult = {
     groupIds: string[];
     sessions: number;
     students: number;
@@ -27,7 +27,18 @@ export async function importAcademicWorkbook(data: { groups: GroupImportData[]; 
     createdFathers: number;
     createdInstructors: number;
     updatedGroups: number;
-  }>('academics.groups.importWorkbook', data);
+};
+
+export async function importAcademicWorkbook(data: { requestId: string; groups: GroupImportData[]; acknowledgeAccounts: true; contentSent?: boolean }) {
+  return createAuthorizedNatsRequest<{ requestId: string }>('academics.groups.queueWorkbook', data, false, 10_000);
+}
+
+export async function getAcademicWorkbookStatus(requestId: string) {
+  return createAuthorizedNatsRequest<
+    | { state: 'waiting' | 'active'; progress: WorkbookImportProgress }
+    | { state: 'completed'; result: AcademicWorkbookResult; progress: WorkbookImportProgress }
+    | { state: 'failed'; error: string; progress: WorkbookImportProgress }
+  >('academics.groups.workbookStatus', { requestId }, false, 10_000);
 }
 export async function getGroup(id: string) {
   return createAuthorizedNatsRequest<IGroupDetail>('academics.groups.findOne', { id });

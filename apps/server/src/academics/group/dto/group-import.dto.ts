@@ -11,6 +11,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
   ValidateNested,
@@ -138,4 +139,14 @@ export class GroupWorkbookImportDto {
   @ValidateNested({ each: true })
   @Type(() => GroupImportEntryDto)
   groups!: GroupImportEntryDto[];
+}
+
+export class QueueGroupWorkbookImportDto extends GroupWorkbookImportDto {
+  @IsUUID('4')
+  requestId!: string;
+}
+
+export class GroupWorkbookImportStatusDto {
+  @IsUUID('4')
+  requestId!: string;
 }

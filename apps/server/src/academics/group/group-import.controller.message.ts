@@ -6,7 +6,8 @@ import { ApplyRpcErrorHandling } from 'src/utils/docerators/error-handeling/clas
 import { RpcValidationPipe } from 'src/utils/RpcValidationPipe';
 import { IUserContext } from 'src/utils/types/IUserContext.interface';
 import { actorFromContext } from '../common/actor';
-import { GroupImportDto, GroupWorkbookImportDto } from './dto/group-import.dto';
+import { GroupImportDto, GroupWorkbookImportDto, GroupWorkbookImportStatusDto, QueueGroupWorkbookImportDto } from './dto/group-import.dto';
+import { GroupImportJobs } from './group-import.queue';
 import { GroupImportService } from './group-import.service';
 
 function RequireGroupImportPermissions() {
@@ -25,7 +26,7 @@ function RequireGroupImportPermissions() {
 @Controller()
 @ApplyRpcErrorHandling
 export class GroupImportControllerMessage {
-  constructor(private readonly imports: GroupImportService) {}
+  constructor(private readonly imports: GroupImportService, private readonly jobs: GroupImportJobs) {}
 
   @RequireGroupImportPermissions()
   @MessagePattern('academics.groups.import')
@@ -37,5 +38,17 @@ export class GroupImportControllerMessage {
   @MessagePattern('academics.groups.importWorkbook')
   createWorkbook(@Payload(new RpcValidationPipe()) dto: GroupWorkbookImportDto, @Ctx() context: IUserContext) {
     return this.imports.createWorkbook(actorFromContext(context), dto);
+  }
+
+  @RequireGroupImportPermissions()
+  @MessagePattern('academics.groups.queueWorkbook')
+  queueWorkbook(@Payload(new RpcValidationPipe()) dto: QueueGroupWorkbookImportDto, @Ctx() context: IUserContext) {
+    return this.jobs.start(actorFromContext(context), dto);
+  }
+
+  @RequireGroupImportPermissions()
+  @MessagePattern('academics.groups.workbookStatus')
+  workbookStatus(@Payload(new RpcValidationPipe()) dto: GroupWorkbookImportStatusDto, @Ctx() context: IUserContext) {
+    return this.jobs.status(actorFromContext(context), dto.requestId);
   }
 }

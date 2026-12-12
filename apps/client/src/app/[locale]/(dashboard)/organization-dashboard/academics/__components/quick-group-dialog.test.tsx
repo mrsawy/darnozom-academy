@@ -1,16 +1,18 @@
-import { act, type ComponentProps } from 'react';
+import { act, useState, type ComponentProps } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { addDays, format } from 'date-fns';
 import { createRoot } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
+import type { WorkbookImportProgress } from '@darnozom/shared-types';
 import { describe, expect, it, vi } from 'vitest';
 import messages from '../../../../../../../messages/en.json';
 import GroupsPage from '../groups/page';
 import ProgramsPage from '../programs/page';
 
-const { quickCreate, importWorkbook } = vi.hoisted(() => ({
+const { quickCreate, importWorkbook, reportProgress } = vi.hoisted(() => ({
   quickCreate: vi.fn(),
   importWorkbook: vi.fn(),
+  reportProgress: vi.fn<(progress: WorkbookImportProgress) => void>(),
 }));
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
@@ -41,7 +43,17 @@ vi.mock('@/lib/hooks/academics/use-academics.hook', () => ({
   useCreateProgram: () => ({}),
   useDeleteProgram: () => ({}),
   useQuickCreateGroup: () => ({ mutate: quickCreate }),
-  useImportAcademicWorkbook: () => ({ mutate: importWorkbook }),
+  useImportAcademicWorkbook: (onProgress: (progress: WorkbookImportProgress) => void) => {
+    const [isPending, setIsPending] = useState(false);
+    reportProgress.mockImplementation(onProgress);
+    return {
+      isPending,
+      mutate: (...args: unknown[]) => {
+        importWorkbook(...args);
+        setIsPending(true);
+      },
+    };
+  },
   useOrganizationLevels: () => ({
     data: [
       { _id: 'level-a', name: 'Beginner', courseId: 'latest-course', createdAt: '2026-02-01' },
@@ -123,6 +135,7 @@ it('reviews a weekly workbook, edits dates and group data, and imports only on a
       {
         acknowledgeAccounts: true,
         contentSent: true,
+        requestId: expect.any(String),
         groups: [
           expect.objectContaining({
             name: 'Edited Saturday A',
@@ -132,6 +145,43 @@ it('reviews a weekly workbook, edits dates and group data, and imports only on a
         ],
       },
       expect.any(Object)
+    );
+    const progress = () => document.querySelector('[role="progressbar"]');
+    expect(progress()?.getAttribute('aria-valuenow')).toBe('0');
+    await act(async () => reportProgress({ phase: 'processing', currentIndex: 0, outcomes: [] }));
+    expect(progress()?.getAttribute('aria-valuenow')).toBe('0');
+    expect(progress()?.getAttribute('aria-valuetext')).toBe('Processing Edited Saturday A');
+    await act(async () =>
+      reportProgress({ phase: 'saving', outcomes: [{ index: 0, state: 'created' }] })
+    );
+    expect(progress()?.getAttribute('aria-valuenow')).toBe('99');
+    expect(progress()?.getAttribute('aria-valuetext')).toBe(t.savingProgress);
+    await act(async () =>
+      reportProgress({
+        phase: 'failed',
+        outcomes: [{ index: 0, state: 'failed', error: 'groupImportAmbiguous' }],
+      })
+    );
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      messages.errors.groupImportAmbiguous
+    );
+    await act(async () =>
+      reportProgress({ phase: 'completed', outcomes: [{ index: 0, state: 'created' }] })
+    );
+    expect(progress()?.getAttribute('aria-valuenow')).toBe('100');
+    expect(document.querySelector('[role="dialog"] li')?.textContent).toContain(
+      t.progress.row.created
+    );
+    await act(async () =>
+      reportProgress({
+        phase: 'completedWithErrors',
+        committedByGroup: true,
+        outcomes: [{ index: 0, state: 'failed', error: 'groupImportTransactionAborted' }],
+      })
+    );
+    expect(progress()?.getAttribute('aria-valuetext')).toBe(t.progress.completedWithErrors);
+    expect(document.querySelector('[role="dialog"] li')?.textContent).toContain(
+      messages.errors.groupImportTransactionAborted
     );
   } finally {
     await act(async () => root.unmount());
