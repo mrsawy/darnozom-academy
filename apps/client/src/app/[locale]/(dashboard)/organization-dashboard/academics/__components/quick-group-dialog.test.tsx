@@ -110,12 +110,19 @@ it('reviews a weekly workbook, edits dates and group data, and imports only on a
     await act(async () => otherGroup.click());
     await act(async () => button(t.review.reject).click());
     expect(importWorkbook).not.toHaveBeenCalled();
-    await act(async () => document.querySelector<HTMLButtonElement>('[role="dialog"] [role="checkbox"]')?.click());
+    const checkbox = (label: string) =>
+      [...document.querySelectorAll('[role="dialog"] label')]
+        .find((element) => element.textContent?.trim().startsWith(label))
+        ?.querySelector<HTMLButtonElement>('[role="checkbox"]');
+    expect(checkbox(t.contentSent)?.getAttribute('aria-checked')).toBe('false');
+    await act(async () => checkbox(t.contentSent)?.click());
+    await act(async () => checkbox(t.acknowledge)?.click());
     expect(button(t.submit).disabled).toBe(false);
     await act(async () => button(t.submit).click());
     expect(importWorkbook).toHaveBeenCalledWith(
       {
         acknowledgeAccounts: true,
+        contentSent: true,
         groups: [
           expect.objectContaining({
             name: 'Edited Saturday A',

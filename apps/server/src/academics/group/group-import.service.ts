@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
-import { AcademicsErrors, Country, Currency, MeetingProvider, Roles, ScheduleSlot, UserErrors, UserStatus } from '@darnozom/shared-types';
+import { AcademicsErrors, Country, Currency, GroupStatus, hasRole, MeetingProvider, Roles, ScheduleSlot, UserErrors, UserStatus } from '@darnozom/shared-types';
 import { DateTime } from 'luxon';
 import { ClientSession, Connection, Model, Types } from 'mongoose';
 import { User } from 'src/user/entities/user.entity';
@@ -15,6 +15,7 @@ import { LevelService } from '../level/level.service';
 import { Program } from '../program/entities/program.entity';
 import { ProgramService } from '../program/program.service';
 import { TrainingCourse } from '../training-course/entities/training-course.entity';
+import { TeacherAvailability } from '../teacher-availability/entities/teacher-availability.entity';
 import { GroupImportDto, GroupImportEntryDto, GroupWorkbookImportDto } from './dto/group-import.dto';
 import { Group } from './entities/group.entity';
 import { GroupService } from './group.service';
@@ -43,7 +44,8 @@ export class GroupImportService {
     private readonly levels: LevelService,
     private readonly groups: GroupService,
     private readonly accounts: OrganizationAccountService,
-    private readonly users: UserService
+    private readonly users: UserService,
+    @InjectModel(TeacherAvailability.name) private readonly availabilityModel: Model<TeacherAvailability>
   ) {}
 
   private async resolveLevel(actor: AcademicsActor, org: Types.ObjectId, dto: GroupImportEntryDto, session: ClientSession) {
@@ -124,6 +126,8 @@ export class GroupImportService {
       students: summaries.reduce((total, group) => total + group.students, 0),
       createdStudents: summaries.reduce((total, group) => total + group.createdStudents, 0),
       createdFathers: summaries.reduce((total, group) => total + group.createdFathers, 0),
+      createdInstructors: summaries.reduce((total, group) => total + (group.createdInstructors ?? 0), 0),
+      updatedGroups: summaries.reduce((total, group) => total + Number(group.updatedGroup ?? false), 0),
     };
   }
 
@@ -136,7 +140,7 @@ export class GroupImportService {
     ) {
       throw new BadRequestException(AcademicsErrors.GROUP_IMPORT_WORKBOOK_LIMIT);
     }
-    const entries = dto.groups.map((group) => ({ dto: group, plan: this.prepareGroup(group) }));
+    const entries = dto.groups.map((group) => ({ dto: group, plan: this.prepareGroup(group, dto.contentSent === true) }));
     const org = new Types.ObjectId(actor.organizationId);
     const session = await this.connection.startSession();
     try {
@@ -160,7 +164,7 @@ export class GroupImportService {
     }
   }
 
-  private prepareGroup(dto: GroupImportEntryDto) {
+  private prepareGroup(dto: GroupImportEntryDto, contentSent: boolean) {
     if (!dto.name.trim()) throw new BadRequestException(AcademicsErrors.GROUP_IMPORT_AMBIGUOUS);
     const sessions = dto.sessions
       .map(({ startsAt, endsAt }) => ({ startsAt: new Date(startsAt), endsAt: new Date(endsAt) }))
@@ -208,7 +212,7 @@ export class GroupImportService {
 
     const studentEmails = new Set(dto.students.map((student) => emailKey(student.email)));
     if (studentEmails.size !== dto.students.length) throw new BadRequestException(AcademicsErrors.GROUP_IMPORT_DUPLICATE_STUDENT);
-    return { sessions, schedule, startDate, estimatedEndDate, studentEmails, totalSessions: count ?? (sessions.length || null) };
+    return { sessions, schedule, startDate, estimatedEndDate, studentEmails, contentSent, totalSessions: count ?? (sessions.length || null) };
   }
 
   private async importGroup(
@@ -219,8 +223,27 @@ export class GroupImportService {
     session: ClientSession,
     staged: { users: number; fathers: number }
   ) {
-    const { sessions, schedule, startDate, estimatedEndDate, studentEmails, totalSessions } = plan;
-    const emails = [...studentEmails, ...dto.students.flatMap((student) => (student.father ? [emailKey(student.father.email)] : []))];
+    const { sessions, schedule, startDate, estimatedEndDate, studentEmails, totalSessions, contentSent } = plan;
+    const level = await this.resolveLevel(actor, org, dto, session);
+    const groupName = dto.name.trim();
+    const matchingGroups = await this.groupModel
+      .find({ organizationId: org, levelId: level._id, name: groupName, deletedAt: null })
+      .select('_id teacherId status timezone')
+      .limit(2)
+      .session(session)
+      .lean()
+      .exec();
+    if (matchingGroups.length > 1) throw new ConflictException(AcademicsErrors.GROUP_IMPORT_AMBIGUOUS);
+    const existingGroup = matchingGroups[0];
+    if (existingGroup && !dto.instructor) throw new ConflictException(AcademicsErrors.GROUP_IMPORT_ALREADY_EXISTS);
+
+    const students = existingGroup ? [] : dto.students;
+    const emails = students.flatMap((student) => [emailKey(student.email), ...(student.father ? [emailKey(student.father.email)] : [])]);
+    const instructorEmail = dto.instructor && emailKey(dto.instructor.email);
+    if (instructorEmail) {
+      if (emails.includes(instructorEmail)) throw new ConflictException(AcademicsErrors.GROUP_IMPORT_ROLE_CONFLICT);
+      emails.push(instructorEmail);
+    }
     const existing = emails.length
       ? await this.userModel
           .find({
@@ -228,18 +251,31 @@ export class GroupImportService {
             deletedAt: null,
             email: { $in: emails },
           })
-          .select('_id email roleName status')
+          .select('_id email roleName additionalRoles status')
           .collation({ locale: 'en', strength: 2 })
           .session(session)
           .lean()
           .exec()
       : [];
-    const byEmail = new Map<string, Pick<User, '_id' | 'roleName' | 'status'>>(existing.map((user) => [emailKey(user.email), user]));
+    const byEmail = new Map<string, Pick<User, '_id' | 'roleName' | 'additionalRoles' | 'status'>>(
+      existing.map((user) => [emailKey(user.email), user])
+    );
     if (byEmail.size !== existing.length) throw new ConflictException(AcademicsErrors.GROUP_IMPORT_AMBIGUOUS);
+    const existingInstructor = instructorEmail ? byEmail.get(instructorEmail) : undefined;
+    if (existingInstructor && (!hasRole(existingInstructor, Roles.INSTRUCTOR) || existingInstructor.status !== UserStatus.ACTIVE)) {
+      throw new ConflictException(AcademicsErrors.GROUP_IMPORT_ROLE_CONFLICT);
+    }
+    const instructorToCreate = dto.instructor && !existingInstructor ? completeAccount(dto.instructor) : undefined;
+    if (existingGroup?.teacherId && String(existingGroup.teacherId) !== String(existingInstructor?._id)) {
+      throw new ConflictException(AcademicsErrors.GROUP_IMPORT_INSTRUCTOR_ASSIGNED);
+    }
+    if (existingGroup && !existingGroup.teacherId && ![GroupStatus.FORMING, GroupStatus.READY_TO_START].includes(existingGroup.status)) {
+      throw new ConflictException(AcademicsErrors.GROUP_RUNNING_TEACHER_LOCKED);
+    }
     const studentsToCreate: { account: NewAccount; fatherEmail: string }[] = [];
     const fathersToCreate = new Map<string, NewAccount>();
     const studentIds: Types.ObjectId[] = [];
-    for (const student of dto.students) {
+    for (const student of students) {
       const user = byEmail.get(emailKey(student.email));
       if (user) {
         if (user.roleName !== Roles.STUDENT || user.status === UserStatus.DELETED) {
@@ -257,20 +293,49 @@ export class GroupImportService {
       if (!father && !fathersToCreate.has(fatherEmail)) fathersToCreate.set(fatherEmail, completeAccount(student.father));
       studentsToCreate.push({ account: completeAccount(student), fatherEmail });
     }
-    const newUsers = studentsToCreate.length + fathersToCreate.size;
+    const newUsers = studentsToCreate.length + fathersToCreate.size + Number(!!instructorToCreate);
     if (newUsers) {
       // The quota check reads committed usage, so include accounts already staged by this import.
       await this.accounts.assertCapacity(String(org), staged.users + newUsers, staged.fathers + fathersToCreate.size);
     }
-    const level = await this.resolveLevel(actor, org, dto, session);
-    const groupName = dto.name.trim();
-    const duplicate = await this.groupModel
-      .exists({ organizationId: org, levelId: level._id, name: groupName, deletedAt: null })
-      .session(session)
-      .exec();
-    if (duplicate) throw new ConflictException(AcademicsErrors.GROUP_IMPORT_ALREADY_EXISTS);
-
     const createdUsers: User[] = [];
+    let teacherId = existingInstructor?._id;
+    if (instructorToCreate) {
+      const instructor = await this.createAccount(org, instructorToCreate, Roles.INSTRUCTOR, dto.country, session);
+      createdUsers.push(instructor);
+      teacherId = instructor._id;
+    }
+    if (teacherId) {
+      const slots = Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, startTime: '00:00', endTime: '24:00' }));
+      await this.availabilityModel.updateOne(
+        { organizationId: org, teacherId },
+        { $setOnInsert: { organizationId: org, teacherId, timezone: existingGroup?.timezone ?? dto.timezone, slots } },
+        { upsert: true, session }
+      ).exec();
+    }
+    if (existingGroup) {
+      const updatedGroup = !existingGroup.teacherId && !!teacherId;
+      if (updatedGroup) {
+        const result = await this.groupModel.updateOne(
+          { _id: existingGroup._id, organizationId: org, deletedAt: null, teacherId: null, status: existingGroup.status },
+          { $set: { teacherId } },
+          { session }
+        ).exec();
+        if (!result.matchedCount) throw new ConflictException(AcademicsErrors.GROUP_IMPORT_INSTRUCTOR_ASSIGNED);
+      }
+      return {
+        createdUsers,
+        summary: {
+          groupId: String(existingGroup._id),
+          sessions: 0,
+          students: 0,
+          createdStudents: 0,
+          createdFathers: 0,
+          createdInstructors: Number(!!instructorToCreate),
+          updatedGroup,
+        },
+      };
+    }
     for (const [email, data] of fathersToCreate) {
       const father = await this.createAccount(org, data, Roles.PARENT, dto.country, session);
       byEmail.set(email, father);
@@ -302,7 +367,12 @@ export class GroupImportService {
         whatsappGroupLink: dto.whatsappGroupLink,
       },
       session,
-      { sessions: sessions.length ? sessions : undefined, studentIds }
+      {
+        sessions: sessions.length ? sessions : undefined,
+        studentIds,
+        ...(teacherId ? { teacherId } : {}),
+        ...(contentSent ? { contentSent } : {}),
+      }
     );
     return {
       createdUsers,
@@ -312,6 +382,7 @@ export class GroupImportService {
         students: studentIds.length,
         createdStudents: studentsToCreate.length,
         createdFathers: fathersToCreate.size,
+        ...(dto.instructor ? { createdInstructors: Number(!!instructorToCreate) } : {}),
       },
     };
   }

@@ -27,6 +27,7 @@ export enum AcademicsErrors {
   GROUP_IMPORT_ROLE_CONFLICT = 'groupImportRoleConflict',
   GROUP_IMPORT_AMBIGUOUS = 'groupImportAmbiguous',
   GROUP_IMPORT_ALREADY_EXISTS = 'groupImportAlreadyExists',
+  GROUP_IMPORT_INSTRUCTOR_ASSIGNED = 'groupImportInstructorAssigned',
   GROUP_IMPORT_WORKBOOK_LIMIT = 'groupImportWorkbookLimit',
   INVALID_STUDENT_LIMITS = 'invalidStudentLimits',
   STUDENT_NOT_FOUND_IN_ORGANIZATION = 'studentNotFoundInOrganization',

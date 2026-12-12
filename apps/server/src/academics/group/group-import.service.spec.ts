@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { Country, Roles, UserStatus } from '@darnozom/shared-types';
+import { Country, GroupStatus, Roles, UserStatus } from '@darnozom/shared-types';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { mockQuery } from '__test__/academics/mock-query';
@@ -42,7 +42,8 @@ function setup() {
   const programModel = { findOne: jest.fn(() => query({ _id: 'program' })) };
   const courseModel = { find: jest.fn(() => query([{ _id: 'course' }])) };
   const levelModel = { find: jest.fn(() => query([{ _id: 'level', name: '1', order: 1 }])) };
-  const groupModel = { exists: jest.fn(() => query(null)) };
+  const groupModel = { find: jest.fn(() => query([])), updateOne: jest.fn(() => query({ matchedCount: 1 })) };
+  const availability = { updateOne: jest.fn(() => query({ matchedCount: 1 })) };
   const programs = { create: jest.fn(), createCourse: jest.fn() };
   const levels = { create: jest.fn() };
   const groups = { createDocument: jest.fn().mockResolvedValue({ _id: 'new-group' }) };
@@ -59,9 +60,10 @@ function setup() {
     levels as never,
     groups as never,
     accounts as never,
-    users as never
+    users as never,
+    availability as never
   );
-  return { service, session, userModel, groups, accounts, users };
+  return { service, session, userModel, groups, accounts, users, groupModel, availability };
 }
 
 it('validates a full payload with inferred timetable and requires account acknowledgement', () => {
@@ -108,6 +110,7 @@ it('imports several groups together and counts each newly created account only o
   );
   const dto = plainToInstance(GroupWorkbookImportDto, {
     acknowledgeAccounts,
+    contentSent: true,
     groups: [
       { ...first, students: [fields.students[1]] },
       { ...first, name: 'Second group', students: [fields.students[1], fields.students[2]] },
@@ -122,11 +125,84 @@ it('imports several groups together and counts each newly created account only o
     students: 3,
     createdStudents: 2,
     createdFathers: 1,
+    createdInstructors: 0,
+    updatedGroups: 0,
   });
   expect(session.withTransaction).toHaveBeenCalledTimes(1);
   expect(accounts.assertCapacity.mock.calls).toEqual([[actor.organizationId, 2, 1], [actor.organizationId, 3, 1]]);
   expect(groups.createDocument.mock.calls[1][3].studentIds).toEqual(['new1@example.com', 'new2@example.com']);
+  expect(groups.createDocument.mock.calls.map((call) => call[3].contentSent)).toEqual([true, true]);
   expect(users.notifyCreated).toHaveBeenCalledTimes(3);
+});
+
+it('creates an active instructor once for multiple groups sharing their email', async () => {
+  const { service, userModel, accounts, users, groups } = setup();
+  const { acknowledgeAccounts, ...group } = fields;
+  const instructor = { email: 'teacher@example.com', firstName: 'Test', lastName: 'Teacher', phone: '12025550123' };
+  userModel.find.mockImplementationOnce(() => query([])).mockImplementationOnce(() =>
+    query([{ ...instructor, _id: 'teacher', roleName: Roles.INSTRUCTOR, status: UserStatus.ACTIVE }])
+  );
+  const dto = plainToInstance(GroupWorkbookImportDto, {
+    acknowledgeAccounts,
+    groups: [
+      { ...group, students: [], instructor },
+      { ...group, name: 'Second group', students: [], instructor: { email: 'TEACHER@example.com' } },
+    ],
+  });
+  expect(validateSync(dto, { whitelist: true, forbidNonWhitelisted: true })).toEqual([]);
+  await expect(service.createWorkbook(actor, dto)).resolves.toMatchObject({ createdInstructors: 1 });
+  expect(accounts.assertCapacity).toHaveBeenCalledWith(actor.organizationId, 1, 0);
+  expect(accounts.create).toHaveBeenCalledTimes(1);
+  expect(accounts.create.mock.calls[0][1]).toMatchObject({ ...instructor, roleName: Roles.INSTRUCTOR, status: UserStatus.ACTIVE });
+  expect(groups.createDocument.mock.calls.map((call) => call[3].teacherId)).toEqual(['teacher@example.com', 'teacher']);
+  expect(users.notifyCreated).toHaveBeenCalledTimes(1);
+});
+
+it('backfills an existing group and creates a full-week availability record without recreating the group or its roster', async () => {
+  const { service, groupModel, groups, availability, accounts, userModel, session } = setup();
+  const { acknowledgeAccounts, ...group } = fields;
+  const existingGroup = { _id: 'old-group', teacherId: null, status: GroupStatus.FORMING, timezone: 'Africa/Cairo' };
+  groupModel.find.mockImplementation(() => query([existingGroup]));
+  userModel.find.mockImplementationOnce(() => query([]));
+  const instructor = { email: 'teacher@example.com', firstName: 'Test', lastName: 'Teacher', phone: '12025550123' };
+  const dto = plainToInstance(GroupWorkbookImportDto, { acknowledgeAccounts, contentSent: true, groups: [{ ...group, instructor }] });
+  await expect(service.createWorkbook(actor, dto)).resolves.toMatchObject({
+    groupIds: ['old-group'], updatedGroups: 1, createdInstructors: 1, createdStudents: 0, createdFathers: 0,
+  });
+  expect(groups.createDocument).not.toHaveBeenCalled();
+  expect(accounts.create).toHaveBeenCalledTimes(1);
+  expect(groupModel.updateOne).toHaveBeenCalledWith(
+    expect.objectContaining({ _id: 'old-group', teacherId: null }),
+    { $set: { teacherId: instructor.email } },
+    { session }
+  );
+  expect(availability.updateOne).toHaveBeenCalledWith(
+    expect.objectContaining({ teacherId: instructor.email }),
+    { $setOnInsert: expect.objectContaining({
+      timezone: 'Africa/Cairo',
+      slots: Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, startTime: '00:00', endTime: '24:00' })),
+    }) },
+    { upsert: true, session }
+  );
+
+  groupModel.find.mockImplementation(() => query([{ ...existingGroup, teacherId: instructor.email }]));
+  userModel.find.mockImplementationOnce(() => query([{ ...instructor, _id: instructor.email, roleName: Roles.INSTRUCTOR, status: UserStatus.ACTIVE }]));
+  await expect(service.createWorkbook(actor, dto)).resolves.toMatchObject({ updatedGroups: 0, createdInstructors: 0 });
+  expect(accounts.create).toHaveBeenCalledTimes(1);
+  expect(groupModel.updateOne).toHaveBeenCalledTimes(1);
+});
+
+it('keeps a different instructor already assigned to a matching group', async () => {
+  const { service, groupModel, userModel, accounts, availability } = setup();
+  const { acknowledgeAccounts, ...group } = fields;
+  groupModel.find.mockImplementation(() => query([{ _id: 'old-group', teacherId: 'assigned', status: GroupStatus.FORMING }]));
+  userModel.find.mockImplementation(() => query([]));
+  const instructor = { email: 'teacher@example.com', firstName: 'Test', lastName: 'Teacher', phone: '12025550123' };
+  const dto = plainToInstance(GroupWorkbookImportDto, { acknowledgeAccounts, groups: [{ ...group, instructor }] });
+  await expect(service.createWorkbook(actor, dto)).rejects.toThrow('groupImportInstructorAssigned');
+  expect(accounts.create).not.toHaveBeenCalled();
+  expect(groupModel.updateOne).not.toHaveBeenCalled();
+  expect(availability.updateOne).not.toHaveBeenCalled();
 });
 
 it('does not publish account events when a later group fails inside the workbook transaction', async () => {

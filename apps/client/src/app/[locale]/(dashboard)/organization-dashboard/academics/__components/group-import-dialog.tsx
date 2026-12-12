@@ -55,6 +55,7 @@ export function GroupImportDialog() {
   const [open, setOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [contentSent, setContentSent] = useState(false);
   const [data, setData] = useState<GroupImportData[]>();
   const [excluded, setExcluded] = useState<number[]>([]);
   const [fileError, setFileError] = useState('');
@@ -75,6 +76,7 @@ export function GroupImportDialog() {
   ];
   if (
     !required.every((subject) => can(Actions.CREATE, subject)) ||
+    !can(Actions.UPDATE, Subjects.GROUP) ||
     !can(Actions.UPDATE, Subjects.PROGRAM) ||
     !can(Actions.UPDATE, Subjects.USER)
   )
@@ -126,6 +128,7 @@ export function GroupImportDialog() {
         setExcluded([]);
         setFileError('');
         setAcknowledged(false);
+        setContentSent(false);
       }}>
       <DialogTrigger asChild>
         <Button variant="outline">
@@ -152,6 +155,7 @@ export function GroupImportDialog() {
               </code>
               <p>{t('sessionRows')}</p>
               <p>{t('studentRows')}</p>
+              <p>{t('instructorRows')}</p>
               <Button type="button" variant="outline" size="sm" onClick={downloadTemplate}>
                 <Download className="size-4" />
                 {t('template')}
@@ -190,8 +194,24 @@ export function GroupImportDialog() {
                   0
                 ),
                 students: included.reduce((total, group) => total + group.students.length, 0),
+                instructors: new Set(
+                  included.flatMap(({ instructor }) =>
+                    instructor?.email.trim() ? [instructor.email.trim().toLowerCase()] : []
+                  )
+                ).size,
               })}
             </p>
+            <label className="flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm">
+              <Checkbox
+                checked={contentSent}
+                disabled={importer.isPending}
+                onCheckedChange={(value) => setContentSent(value === true)}
+              />
+              <span>
+                <span className="block font-medium">{t('contentSent')}</span>
+                <span className="text-muted-foreground">{t('contentSentHint')}</span>
+              </span>
+            </label>
             <GroupImportReview
               groups={data}
               excluded={excluded}
@@ -241,7 +261,7 @@ export function GroupImportDialog() {
                 onClick={() => {
                   if (!included.length || hasIssues || !acknowledged || importer.isPending) return;
                   importer.mutate(
-                    { groups: included, acknowledgeAccounts: true },
+                    { groups: included, acknowledgeAccounts: true, contentSent },
                     {
                       onSuccess: ({ groupIds }) => {
                         void queryClient.invalidateQueries({ queryKey: userKeys.organization() });

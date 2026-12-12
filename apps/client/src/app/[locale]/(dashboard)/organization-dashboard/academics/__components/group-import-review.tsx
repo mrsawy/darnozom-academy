@@ -89,6 +89,7 @@ function groupImportIssue(group: GroupImportData) {
   const accounts = group.students.flatMap((student) =>
     student.father ? [student, student.father] : [student]
   );
+  if (group.instructor) accounts.push(group.instructor);
   if (
     new Set(group.students.map(({ email }) => email.trim().toLowerCase())).size !==
       group.students.length ||
@@ -376,6 +377,46 @@ export function GroupImportReview({
               ))}
             </section>
           )}
+          <section className="space-y-2">
+            <h4 className="text-sm font-semibold">{t('review.instructor')}</h4>
+            {group.instructor ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {accountFields.map((field) => (
+                  <label key={field} className="grid gap-1 text-sm">
+                    {t(`review.${field}`)}
+                    <Input
+                      value={group.instructor?.[field] ?? ''}
+                      onChange={(e) => {
+                        const instructor = group.instructor!;
+                        const value = e.target.value;
+                        set({
+                          instructor: {
+                            ...instructor,
+                            [field]: field === 'email' ? value : value || undefined,
+                          },
+                        });
+                      }}
+                    />
+                  </label>
+                ))}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => set({ instructor: undefined })}>
+                  {t('review.removeInstructor')}
+                </Button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => set({ instructor: { email: '' } })}>
+                {t('review.addInstructor')}
+              </Button>
+            )}
+          </section>
           <section className="space-y-2">
             <h4 className="text-sm font-semibold">
               {t('review.students', { count: group.students.length })}

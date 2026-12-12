@@ -4,6 +4,7 @@ import {
   ArrayMinSize,
   Equals,
   IsArray,
+  IsBoolean,
   IsDateString,
   IsEmail,
   IsNotEmpty,
@@ -80,6 +81,12 @@ export class GroupImportEntryDto extends GroupScheduleDto {
   @IsEnum(Country)
   country!: Country;
 
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ImportAccountDto)
+  instructor?: ImportAccountDto;
+
   @Transform(trim)
   @IsString()
   @IsNotEmpty()
@@ -119,6 +126,10 @@ export class GroupImportDto extends GroupImportEntryDto {
 export class GroupWorkbookImportDto {
   @Equals(true)
   acknowledgeAccounts!: true;
+
+  @IsOptional()
+  @IsBoolean()
+  contentSent?: boolean;
 
   @IsArray()
   @ArrayMinSize(1)

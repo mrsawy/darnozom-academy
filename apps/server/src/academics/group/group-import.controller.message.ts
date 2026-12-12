@@ -15,6 +15,7 @@ function RequireGroupImportPermissions() {
     { action: Actions.UPDATE, subject: Subjects.PROGRAM },
     { action: Actions.CREATE, subject: Subjects.LEVEL },
     { action: Actions.CREATE, subject: Subjects.GROUP },
+    { action: Actions.UPDATE, subject: Subjects.GROUP },
     { action: Actions.CREATE, subject: Subjects.SESSION },
     { action: Actions.CREATE, subject: Subjects.USER },
     { action: Actions.UPDATE, subject: Subjects.USER }

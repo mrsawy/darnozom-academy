@@ -18,13 +18,15 @@ import type {
 export async function getGroups(query: GroupQuery) {
   return createAuthorizedNatsRequest<IGroup[]>('academics.groups.findAll', query);
 }
-export async function importAcademicWorkbook(data: { groups: GroupImportData[]; acknowledgeAccounts: true }) {
+export async function importAcademicWorkbook(data: { groups: GroupImportData[]; acknowledgeAccounts: true; contentSent?: boolean }) {
   return createAuthorizedNatsRequest<{
     groupIds: string[];
     sessions: number;
     students: number;
     createdStudents: number;
     createdFathers: number;
+    createdInstructors: number;
+    updatedGroups: number;
   }>('academics.groups.importWorkbook', data);
 }
 export async function getGroup(id: string) {

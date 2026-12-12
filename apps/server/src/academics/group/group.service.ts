@@ -134,7 +134,7 @@ export class GroupService {
     actor: AcademicsActor,
     dto: Omit<CreateGroupDto, 'totalSessions'> & { totalSessions: number | null },
     session?: ClientSession,
-    imported?: { sessions?: NonNullable<GroupLean['plannedSessions']>; studentIds: Types.ObjectId[] }
+    imported?: { sessions?: NonNullable<GroupLean['plannedSessions']>; studentIds: Types.ObjectId[]; teacherId?: Types.ObjectId; contentSent?: boolean }
   ): Promise<GroupLean> {
     const organizationId = oid(actor.organizationId);
     let levelId = dto.levelId ? oid(dto.levelId) : undefined;
@@ -181,6 +181,8 @@ export class GroupService {
       meetingLink: dto.meetingLink ?? null,
       whatsappGroupLink: dto.whatsappGroupLink ?? null,
       ...(imported ? {
+        ...(imported.teacherId ? { teacherId: imported.teacherId } : {}),
+        ...(imported.contentSent ? { contentSent: { done: true, by: oid(actor._id), at: new Date() } } : {}),
         ...(timetableOnly ? { importedTimetable: true } : { plannedSessions: imported.sessions }),
         students: imported.studentIds.map((studentId) => ({
           studentId, paymentStatus: GroupPaymentStatus.UNPAID, status: GroupStudentStatus.ACTIVE,

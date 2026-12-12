@@ -25,6 +25,10 @@ const columns = [
   'fatherFirstName',
   'fatherLastName',
   'fatherPhone',
+  'instructorEmail',
+  'instructorFirstName',
+  'instructorLastName',
+  'instructorPhone',
 ] as const;
 
 export const groupImportTemplate = '\uFEFF' + columns.join(',') + '\r\n';
@@ -42,6 +46,7 @@ export interface GroupImportData {
   startDate?: string;
   estimatedEndDate?: string;
   meetingLink?: string;
+  instructor?: ImportAccount;
   sessions: { startsAt: string; endsAt: string }[];
   students: (ImportAccount & { father?: ImportAccount })[];
 }
@@ -124,6 +129,14 @@ export function parseGroupImport([header, ...rows]: SpreadsheetRecord[]): Import
             ))
         )
           return { error: 'row', line: row.line };
+        const instructorEmail = get('instructorEmail');
+        const instructorDetails = [
+          'instructorFirstName',
+          'instructorLastName',
+          'instructorPhone',
+        ] as const;
+        if (!instructorEmail && instructorDetails.some(get))
+          return { error: 'row', line: row.line };
         entry.group = {
           programName,
           courseName,
@@ -135,6 +148,16 @@ export function parseGroupImport([header, ...rows]: SpreadsheetRecord[]): Import
           startDate: optional('startDate'),
           estimatedEndDate: optional('endDate'),
           meetingLink: optional('meetingLink'),
+          ...(instructorEmail
+            ? {
+                instructor: {
+                  email: instructorEmail,
+                  firstName: optional('instructorFirstName'),
+                  lastName: optional('instructorLastName'),
+                  phone: optional('instructorPhone'),
+                },
+              }
+            : {}),
         };
         break;
       }
