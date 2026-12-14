@@ -39,6 +39,12 @@ interface CacheEntry {
 
 const POSITIVE_CACHE_TTL_MS = 5 * 60 * 1000;
 const NEGATIVE_CACHE_TTL_MS = 30 * 1000;
+function stripTrailingDots(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '.') end -= 1;
+  return value.slice(0, end);
+}
+
 const RESERVED_ROOT_DOMAINS = ['darnozom.com', 'darnozomlms.com', 'localhost', 'local'];
 const MAX_DOMAINS_PER_ORG = 10;
 const HOSTNAME_REGEX =
@@ -78,9 +84,9 @@ export class CustomDomainService implements OnModuleInit {
     const raw = this.configService.get<string>('CUSTOM_DOMAIN_LEGACY_CNAME_TARGETS') ?? 'nozom.darnozom.com';
     const legacy = raw
       .split(',')
-      .map((t) => t.trim().toLowerCase().replace(/\.+$/, ''))
+      .map((t) => stripTrailingDots(t.trim().toLowerCase()))
       .filter(Boolean);
-    return Array.from(new Set([this.getCnameTarget(), ...legacy]));
+    return [...new Set([this.getCnameTarget(), ...legacy])];
   }
 
   getTargetIp(): string | null {
@@ -335,9 +341,7 @@ export class CustomDomainService implements OnModuleInit {
     let routingVerified = false;
     try {
       const cnames = await this.dnsAdapter.resolveCname(hostname);
-      routingVerified = cnames.some((record) =>
-        acceptedCnameTargets.includes(record.replace(/\.+$/, '').toLowerCase())
-      );
+      routingVerified = cnames.some((record) => acceptedCnameTargets.includes(stripTrailingDots(record).toLowerCase()));
     } catch {
       routingVerified = false;
     }
