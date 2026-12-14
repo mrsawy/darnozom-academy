@@ -50,13 +50,37 @@ const FRAME_SCRIPT = `(() => {
     const height = Math.ceil(bounds.top + scrollY + Math.max(bounds.height, body.scrollHeight));
     parent.postMessage({ type: 'puck-import-height', height }, '*');
   };
+  const reportOverflow = () => {
+    let bottom = 0;
+    document.querySelectorAll('details[open] ul, details[open] [role=menu]').forEach((menu) => {
+      bottom = Math.max(bottom, Math.ceil(menu.getBoundingClientRect().bottom + scrollY) + 12);
+    });
+    // Let the section below show through the frame's empty area while a menu hangs over it.
+    for (const el of [document.documentElement, document.body]) {
+      el.style.background = bottom ? 'transparent' : '';
+    }
+    parent.postMessage({ type: 'puck-import-overflow', height: bottom }, '*');
+  };
+  addEventListener('toggle', () => requestAnimationFrame(reportOverflow), true);
+  const closeMenus = (except) => {
+    document.querySelectorAll('details[open]').forEach((d) => {
+      if (d !== except) d.removeAttribute('open');
+    });
+    reportOverflow();
+  };
+  addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeMenus(null);
+  });
   new ResizeObserver(reportHeight).observe(document.body);
   addEventListener('load', reportHeight, true);
   reportHeight();
   addEventListener('message', (event) => {
-    if (event.source === parent && event.data === 'puck-import-measure') reportHeight();
+    if (event.source !== parent) return;
+    if (event.data === 'puck-import-measure') reportHeight();
+    if (event.data === 'puck-import-dismiss') closeMenus(null);
   });
   addEventListener('click', (event) => {
+    closeMenus(event.target?.closest?.('details'));
     const trigger = event.target?.closest?.('[data-video]');
     const video = trigger?.getAttribute('data-video');
     if (video) {
@@ -72,7 +96,7 @@ const FRAME_SCRIPT = `(() => {
   });
 })();`;
 const FRAME_POLICY =
-  "default-src 'none'; script-src 'sha256-RD8/f8PJ3JuOl74MjRaWeBNgZxyGBKZErp0mcJKnM8U='; style-src 'unsafe-inline' https:; img-src https: http: data:; font-src https: data:; media-src https: http: data:; form-action 'none'; base-uri 'none'";
+  "default-src 'none'; script-src 'sha256-FFax7fxuzlK6f9Zq2QIkurZm8f4C8PJ0ZfsF9W+WALc='; style-src 'unsafe-inline' https:; img-src https: http: data:; font-src https: data:; media-src https: http: data:; form-action 'none'; base-uri 'none'";
 
 /** Resolves `page:<slug>` links; on the live site they navigate the whole tab, in the editor a new tab. */
 function resolveLinks(props: ImportedHtmlProps, organizationSlug?: string) {
@@ -145,6 +169,7 @@ function ImportedHtmlPreview(props: ImportedHtmlProps) {
   const styles = stylesKey ? importedHtmlStylesById?.[stylesKey] : importedHtmlStyles;
   const iframe = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(160);
+  const [overflow, setOverflow] = useState(0);
   const [video, setVideo] = useState<string | null>(null);
 
   useEffect(() => {
@@ -161,6 +186,9 @@ function ImportedHtmlPreview(props: ImportedHtmlProps) {
         event.data.height > 0
       ) {
         setHeight(Math.max(24, event.data.height));
+      }
+      if (event.data.type === 'puck-import-overflow' && Number.isFinite(event.data.height)) {
+        setOverflow(Math.max(0, event.data.height));
       }
       if (
         event.data.type === 'puck-import-video' &&
@@ -184,7 +212,10 @@ function ImportedHtmlPreview(props: ImportedHtmlProps) {
       }
     }
 
+    // Clicking anywhere outside the frame closes its open menus (e.g. the language picker).
+    const dismiss = () => frameWindow.postMessage('puck-import-dismiss', '*');
     ownerWindow.addEventListener('message', handleMessage);
+    ownerWindow.document.addEventListener('pointerdown', dismiss);
     frameWindow.postMessage('puck-import-measure', '*');
     const visibility =
       ownerWindow.IntersectionObserver &&
@@ -201,11 +232,15 @@ function ImportedHtmlPreview(props: ImportedHtmlProps) {
     return () => {
       visibility?.disconnect();
       ownerWindow.removeEventListener('message', handleMessage);
+      ownerWindow.document.removeEventListener('pointerdown', dismiss);
     };
   }, [stylesKey]);
 
   return (
-    <div className="relative w-full">
+    <div
+      className="relative w-full"
+      // The frame is taller than its slot while a menu is open, so the menu overlays the next section.
+      style={{ height, zIndex: overflow > height ? 60 : undefined }}>
       {[...new Set(props.anchors)].map((anchor) => (
         <span
           key={anchor}
@@ -218,7 +253,7 @@ function ImportedHtmlPreview(props: ImportedHtmlProps) {
         ref={iframe}
         title={props.label || 'Imported HTML section'}
         className="block w-full border-0"
-        style={{ height }}
+        style={{ height: Math.max(height, overflow) }}
         sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
         referrerPolicy="no-referrer"
         onLoad={(event) =>
