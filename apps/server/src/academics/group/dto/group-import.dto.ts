@@ -21,7 +21,7 @@ import { Country } from '@darnozom/shared-types';
 import { GroupScheduleDto, ScheduleSlotDto } from './group.dto';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
-const timestampOffset = /T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+const timestampOffset = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
 class ImportSessionDto {
   @IsDateString({ strict: true })

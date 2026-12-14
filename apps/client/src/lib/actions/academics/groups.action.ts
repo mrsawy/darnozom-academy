@@ -19,18 +19,28 @@ import type { WorkbookImportProgress } from '@darnozom/shared-types';
 export async function getGroups(query: GroupQuery) {
   return createAuthorizedNatsRequest<IGroup[]>('academics.groups.findAll', query);
 }
-type AcademicWorkbookResult = {
-    groupIds: string[];
-    sessions: number;
-    students: number;
-    createdStudents: number;
-    createdFathers: number;
-    createdInstructors: number;
-    updatedGroups: number;
-};
+interface AcademicWorkbookResult {
+  groupIds: string[];
+  sessions: number;
+  students: number;
+  createdStudents: number;
+  createdFathers: number;
+  createdInstructors: number;
+  updatedGroups: number;
+}
 
-export async function importAcademicWorkbook(data: { requestId: string; groups: GroupImportData[]; acknowledgeAccounts: true; contentSent?: boolean }) {
-  return createAuthorizedNatsRequest<{ requestId: string }>('academics.groups.queueWorkbook', data, false, 10_000);
+export async function importAcademicWorkbook(data: {
+  requestId: string;
+  groups: GroupImportData[];
+  acknowledgeAccounts: true;
+  contentSent?: boolean;
+}) {
+  return createAuthorizedNatsRequest<{ requestId: string }>(
+    'academics.groups.queueWorkbook',
+    data,
+    false,
+    10_000
+  );
 }
 
 export async function getAcademicWorkbookStatus(requestId: string) {
@@ -54,16 +64,20 @@ export async function quickCreateGroup(data: QuickGroupValues) {
     requestHeaders.get('cf-timezone'),
     data.timezone,
   ];
-  const timezone = candidates.find((zone) => {
-    if (!zone) return false;
-    try {
-      new Intl.DateTimeFormat('en', { timeZone: zone });
-      return true;
-    } catch {
-      return false;
-    }
-  }) ?? 'UTC';
-  return createAuthorizedNatsRequest<{ groupId: string }>('academics.groups.quickCreate', { ...data, timezone });
+  const timezone =
+    candidates.find((zone) => {
+      if (!zone) return false;
+      try {
+        new Intl.DateTimeFormat('en', { timeZone: zone });
+        return true;
+      } catch {
+        return false;
+      }
+    }) ?? 'UTC';
+  return createAuthorizedNatsRequest<{ groupId: string }>('academics.groups.quickCreate', {
+    ...data,
+    timezone,
+  });
 }
 export async function updateGroup(
   id: string,
@@ -111,5 +125,7 @@ export async function getTeacherCandidates(id: string) {
   });
 }
 export async function getGroupAttendanceMatrix(id: string) {
-  return createAuthorizedNatsRequest<IAttendanceMatrix>('academics.groups.attendanceMatrix', { id });
+  return createAuthorizedNatsRequest<IAttendanceMatrix>('academics.groups.attendanceMatrix', {
+    id,
+  });
 }

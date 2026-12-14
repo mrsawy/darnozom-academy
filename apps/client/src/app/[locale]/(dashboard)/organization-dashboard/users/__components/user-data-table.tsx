@@ -407,7 +407,11 @@ export default function UserDataTable({ role }: { role?: Roles } = {}) {
         <div className="flex flex-wrap items-center gap-2">
           {!role && <UserCsvControls />}
           <div data-onboarding="org-create-user" className="inline-flex rounded-xl p-1.5">
-            <Button asChild variant="default" size="default" className="h-10 px-5 text-sm shadow-md">
+            <Button
+              asChild
+              variant="default"
+              size="default"
+              className="h-10 px-5 text-sm shadow-md">
               <Link href={ROUTE_ORG_USERS_CREATE} className="inline-flex cursor-pointer">
                 <PlusIcon className="mr-2 h-4 w-4" />
                 {t('addUser')}

@@ -45,7 +45,7 @@ export class InAppNotificationStrategy implements INotificationStrategy {
         data: payload.data as Record<string, string> | undefined,
         type: (payload.metadata?.type as NotificationType) || NotificationType.INFO,
         relatedId: payload.metadata?.relatedId as string | undefined,
-        relatedModel: payload.metadata?.relatedModel as any,
+        relatedModel: payload.metadata?.relatedModel as Parameters<NotificationService['create']>[0]['relatedModel'],
       });
 
       // Also emit via Realtime websocket if available

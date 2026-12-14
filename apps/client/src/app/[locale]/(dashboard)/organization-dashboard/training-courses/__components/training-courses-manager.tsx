@@ -19,7 +19,9 @@ export function TrainingCoursesManager() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
       <header className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('programs.trainingCoursesTitle')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {t('programs.trainingCoursesTitle')}
+        </h1>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus className="size-4" />
           {t('programs.newTrainingCourse')}

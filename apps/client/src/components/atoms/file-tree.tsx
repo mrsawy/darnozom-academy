@@ -178,8 +178,9 @@ const TreeIndicator = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEle
 
 TreeIndicator.displayName = 'TreeIndicator';
 
-interface FolderComponentProps
-  extends React.ComponentPropsWithoutRef<typeof AccordionPrimitive.Item> {
+interface FolderComponentProps extends React.ComponentPropsWithoutRef<
+  typeof AccordionPrimitive.Item
+> {
   expandedItems?: string[];
   element: string;
   isSelectable?: boolean;

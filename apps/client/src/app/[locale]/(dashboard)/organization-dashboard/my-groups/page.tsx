@@ -8,7 +8,6 @@ import { useAuthUser } from '@/lib/hooks/user/use-user.hook';
 
 /** Filters by teacherId: staff who also teach would otherwise get their org-wide scope here. */
 function TaughtGroups({ teacherId }: { teacherId: string }) {
-  const t = useTranslations('Academics');
   const { data: groups = [], isLoading } = useGroups({ teacherId });
   return isLoading ? <LoadingState /> : <GroupSummaryList groups={groups} />;
 }

@@ -19,11 +19,10 @@ import { EntityStatusBadge } from '../../../../../__components/entity-status-bad
 
 interface ModuleContentsTableProps {
   orgId: string;
-  courseId: string;
   moduleId: string;
 }
 
-export function ModuleContentsTable({ orgId, courseId, moduleId }: ModuleContentsTableProps) {
+export function ModuleContentsTable({ orgId, moduleId }: ModuleContentsTableProps) {
   const t = useTranslations('AdminDashboard');
   const [page, setPage] = useState(1);
   const options = { page, limit: 10 };

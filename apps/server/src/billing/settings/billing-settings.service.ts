@@ -6,7 +6,8 @@ import { Organization } from 'src/organization/entities/organization.entity';
 import { BillingActor } from '../billing.types';
 import { UpdateBillingSettingsPayload } from '../dto/billing.dto';
 
-const oid = (id: string | Types.ObjectId) => (Types.ObjectId.isValid(String(id)) ? new Types.ObjectId(String(id)) : (id as unknown as Types.ObjectId));
+const oid = (id: string | Types.ObjectId) =>
+  Types.ObjectId.isValid(String(id)) ? new Types.ObjectId(String(id)) : (id as unknown as Types.ObjectId);
 
 export interface BillingSettingsView {
   enabledFamilyPaymentMethods: string[];

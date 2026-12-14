@@ -83,9 +83,7 @@ export function RecordPaymentDialog({
               {t('recordPaymentFull')}
             </Button>
           ) : null}
-          {invalid ? (
-            <p className="text-destructive text-xs">{t('recordPaymentInvalid')}</p>
-          ) : null}
+          {invalid ? <p className="text-destructive text-xs">{t('recordPaymentInvalid')}</p> : null}
         </div>
         <div className="space-y-2">
           <Label htmlFor="offline-note">{t('recordPaymentNote')}</Label>

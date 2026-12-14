@@ -37,14 +37,15 @@ export function HierarchyAutocomplete({
           option,
           score: defaultFilter(option.name, value, option.detail ? [option.detail] : []),
         }))
-        .sort((a, b) => b.score - a.score)
+        .toSorted((a, b) => b.score - a.score)
         .map(({ option }) => option)
     : [];
   const expanded = ranked.length > 0;
   const activeId = expanded && ranked[active] ? `${listId}-${active}` : undefined;
 
   useEffect(() => {
-    if (activeId) document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' });
+    if (activeId)
+      document.querySelector(`[id="${activeId}"]`)?.scrollIntoView?.({ block: 'nearest' });
   }, [activeId]);
 
   const choose = (option: HierarchySuggestion) => {
@@ -85,7 +86,7 @@ export function HierarchyAutocomplete({
             event.stopPropagation();
             setOpen(false);
             setActive(-1);
-          } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && options.length) {
+          } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && options.length > 0) {
             event.preventDefault();
             setOpen(true);
             setActive((current) =>
@@ -101,13 +102,14 @@ export function HierarchyAutocomplete({
           }
         }}
       />
-      {expanded && (
+      {expanded ? (
         <ul
           id={listId}
           role="listbox"
           aria-labelledby={id}
           className="bg-popover text-popover-foreground absolute inset-x-0 top-10 z-20 max-h-52 overflow-y-auto rounded-md border p-1 shadow-md">
           {ranked.map((option, index) => (
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- keyboard selection is handled on the combobox input (arrow keys + Enter)
             <li
               key={option.key}
               id={`${listId}-${index}`}
@@ -117,13 +119,13 @@ export function HierarchyAutocomplete({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(option)}>
               <span>{option.name}</span>
-              {option.detail && (
+              {option.detail ? (
                 <span className="text-muted-foreground text-xs">{option.detail}</span>
-              )}
+              ) : null}
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
       <p id={`${id}-hint`} className="text-muted-foreground mt-1 text-xs">
         {hint}
       </p>

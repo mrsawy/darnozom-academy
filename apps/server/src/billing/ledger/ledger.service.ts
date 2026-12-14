@@ -288,12 +288,7 @@ export class LedgerService {
    * is in flight against it. Nothing is deleted: each unsettled charge gets a reversing ADJUSTMENT,
    * allocated against it, so the statement still shows the charge and its reversal.
    */
-  async reverseSubscription(input: {
-    organizationId: string;
-    familyId: string;
-    subscriptionId: string;
-    createdBy: string;
-  }): Promise<void> {
+  async reverseSubscription(input: { organizationId: string; familyId: string; subscriptionId: string; createdBy: string }): Promise<void> {
     const subscriptionId = oid(input.subscriptionId);
 
     const inFlight = await this.paymentModel.exists({
@@ -302,10 +297,7 @@ export class LedgerService {
     });
     if (inFlight) throw new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS);
 
-    const charges = await this.entryModel
-      .find({ subscriptionId, type: LedgerEntryType.CHARGE })
-      .lean<LedgerEntryLean[]>()
-      .exec();
+    const charges = await this.entryModel.find({ subscriptionId, type: LedgerEntryType.CHARGE }).lean<LedgerEntryLean[]>().exec();
     if (charges.length === 0) return;
 
     const allocations = await this.allocationModel

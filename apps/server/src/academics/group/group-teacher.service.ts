@@ -91,7 +91,11 @@ export class GroupTeacherService {
     const group = await this.state.loadInOrg(actor, id);
     const [teachers, reference] = await Promise.all([
       this.userModel
-        .find({ organizationId: oid(actor.organizationId), deletedAt: null, $or: [{ roleName: Roles.INSTRUCTOR }, { additionalRoles: Roles.INSTRUCTOR }] })
+        .find({
+          organizationId: oid(actor.organizationId),
+          deletedAt: null,
+          $or: [{ roleName: Roles.INSTRUCTOR }, { additionalRoles: Roles.INSTRUCTOR }],
+        })
         .select(TEACHER_FIELDS)
         .lean<TeacherLean[]>()
         .exec(),
@@ -100,12 +104,21 @@ export class GroupTeacherService {
     return Promise.all(
       teachers.map(async (teacher) => {
         const fit = await this.evaluateFit(group, teacher, reference);
-        return { teacherId: String(teacher._id), name: `${teacher.firstName ?? ''} ${teacher.lastName ?? ''}`.trim(), ok: fit.ok, reasons: fit.reasons };
+        return {
+          teacherId: String(teacher._id),
+          name: `${teacher.firstName ?? ''} ${teacher.lastName ?? ''}`.trim(),
+          ok: fit.ok,
+          reasons: fit.reasons,
+        };
       })
     );
   }
 
-  async assertScheduleChangeFits(actor: AcademicsActor, group: GroupLean, next: { schedule: ScheduleSlot[]; timezone: string; startDate?: Date | null }): Promise<void> {
+  async assertScheduleChangeFits(
+    actor: AcademicsActor,
+    group: GroupLean,
+    next: { schedule: ScheduleSlot[]; timezone: string; startDate?: Date | null }
+  ): Promise<void> {
     if (!group.teacherId) return;
     const teacher = await this.userModel.findOne({ _id: group.teacherId }).select(TEACHER_FIELDS).lean<TeacherLean>().exec();
     if (!teacher) return;

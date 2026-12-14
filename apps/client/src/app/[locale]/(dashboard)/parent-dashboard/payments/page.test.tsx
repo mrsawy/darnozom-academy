@@ -11,7 +11,8 @@ vi.mock('next-intl', () => ({
 }));
 
 vi.mock('@/lib/store/userStore', () => ({
-  default: (selector: (s: { user: { _id: string } }) => unknown) => selector({ user: { _id: 'f1' } }),
+  default: (selector: (s: { user: { _id: string } }) => unknown) =>
+    selector({ user: { _id: 'f1' } }),
 }));
 
 const REJECTED_PAYMENT: IFamilyPayment = {
@@ -46,13 +47,16 @@ const UNDER_REVIEW_PAYMENT: IFamilyPayment = {
 let myPayments: IFamilyPayment[] = [REJECTED_PAYMENT];
 
 vi.mock('@/lib/hooks/billing/use-billing.hook', () => ({
-  useStatement: () => ({ data: { entries: [], balances: [], openSubscriptions: [] }, isLoading: false }),
+  useStatement: () => ({
+    data: { entries: [], balances: [], openSubscriptions: [] },
+    isLoading: false,
+  }),
   useFamilySubscriptions: () => ({ data: [] }),
   useMethods: () => ({ data: [] }),
   usePaymentMethodConfigs: () => ({ data: [] }),
   useInitiatePayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAttachReceipt: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  // eslint-disable-next-line unicorn/consistent-function-scoping -- vi.mock factories are hoisted
+
   useMyFamilyPayments: () => ({ data: myPayments }),
 }));
 
@@ -64,7 +68,9 @@ describe('ParentPaymentsPage rejected payments', () => {
   it('shows the reject reason for a rejected payment', () => {
     myPayments = [REJECTED_PAYMENT];
     render(<ParentPaymentsPage />);
-    expect(screen.getByText((_, element) => element?.textContent === 'rejected: Blurry screenshot')).toBeInTheDocument();
+    expect(
+      screen.getByText((_, element) => element?.textContent === 'rejected: Blurry screenshot')
+    ).toBeInTheDocument();
   });
 
   it('offers a retry action for a rejected payment', () => {

@@ -5,7 +5,11 @@ import { useLocale, useTranslations } from 'next-intl';
 import { AttendanceSource, AttendanceStatus } from '@darnozom/shared-types';
 import { Button } from '@/components/atoms/button';
 import { Input } from '@/components/atoms/input';
-import type { AttendanceEntry, ISessionAttendance, ISessionPresence } from '@/lib/types/academics/academics';
+import type {
+  AttendanceEntry,
+  ISessionAttendance,
+  ISessionPresence,
+} from '@/lib/types/academics/academics';
 
 const STATUSES = [
   AttendanceStatus.PRESENT,
@@ -27,11 +31,13 @@ function buildInitial(roster: string[], attendance: ISessionAttendance[]): Map<s
   return map;
 }
 
+const NO_PRESENCE: ISessionPresence[] = [];
+
 export function AttendanceTable({
   roster,
   people,
   attendance,
-  presence = [],
+  presence = NO_PRESENCE,
   disabled,
   pending,
   onSave,
@@ -85,7 +91,8 @@ export function AttendanceTable({
         {roster.map((id) => {
           const name = people[id] ?? id;
           const row = rows.get(id)!;
-          const isAuto = attendance.find((a) => a.studentId === id)?.source === AttendanceSource.AUTO;
+          const isAuto =
+            attendance.find((a) => a.studentId === id)?.source === AttendanceSource.AUTO;
           const joined = presence.find((p) => p.userId === id);
           return (
             <li key={id}>
@@ -107,17 +114,26 @@ export function AttendanceTable({
                 {isAuto || joined ? (
                   <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
                     {isAuto ? (
-                      <span className="bg-muted rounded px-1.5 py-0.5">{t('sessions.attendance.auto')}</span>
+                      <span className="bg-muted rounded px-1.5 py-0.5">
+                        {t('sessions.attendance.auto')}
+                      </span>
                     ) : null}
                     {joined ? (
                       <>
                         <span>
                           {t('sessions.presence.joinedAt', {
-                            time: new Date(joined.firstJoinedAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
+                            time: new Date(joined.firstJoinedAt).toLocaleTimeString(locale, {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            }),
                           })}
                         </span>
                         {joined.totalSeconds >= 60 ? (
-                          <span>{t('sessions.presence.minutes', { count: Math.round(joined.totalSeconds / 60) })}</span>
+                          <span>
+                            {t('sessions.presence.minutes', {
+                              count: Math.round(joined.totalSeconds / 60),
+                            })}
+                          </span>
                         ) : null}
                       </>
                     ) : null}

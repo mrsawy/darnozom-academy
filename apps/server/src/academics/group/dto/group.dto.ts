@@ -270,4 +270,3 @@ export class SetFinalResultPayload extends GroupStudentPayload {
   @IsEnum(FinalResult)
   finalResult!: FinalResult;
 }
-

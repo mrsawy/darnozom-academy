@@ -9,10 +9,24 @@ export async function getLevels(courseId: string) {
 export async function getOrganizationLevels() {
   return createAuthorizedNatsRequest<ILevel[]>('academics.levels.findOrganizationLevels');
 }
-export async function createLevel(data: { courseId: string; name: string; order: number; ageRangeId?: string; certificateRules?: import('@darnozom/shared-types').ICertificateRules }) {
+export async function createLevel(data: {
+  courseId: string;
+  name: string;
+  order: number;
+  ageRangeId?: string;
+  certificateRules?: import('@darnozom/shared-types').ICertificateRules;
+}) {
   return createAuthorizedNatsRequest<ILevel>('academics.levels.create', data);
 }
-export async function updateLevel(id: string, data: { name?: string; order?: number; ageRangeId?: string | null; certificateRules?: import('@darnozom/shared-types').ICertificateRules }) {
+export async function updateLevel(
+  id: string,
+  data: {
+    name?: string;
+    order?: number;
+    ageRangeId?: string | null;
+    certificateRules?: import('@darnozom/shared-types').ICertificateRules;
+  }
+) {
   return createAuthorizedNatsRequest<ILevel>('academics.levels.update', { id, data });
 }
 export async function deleteLevel(id: string) {

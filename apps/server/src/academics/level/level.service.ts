@@ -32,9 +32,14 @@ export class LevelService {
   /** Attaches the level's age range (name + bounds) so clients never resolve it themselves. */
   private async withAgeRanges<T extends { ageRangeId?: Types.ObjectId | null }>(levels: T[]) {
     const ids = [...new Set(levels.map((l) => (l.ageRangeId ? String(l.ageRangeId) : null)).filter((id): id is string => id !== null))];
-    const ranges = ids.length
-      ? await this.ageRangeModel.find(withNotDeletedFilter({ _id: { $in: ids.map((id) => oid(id)) } })).select('nameEn nameAr minAge maxAge').lean().exec()
-      : [];
+    const ranges =
+      ids.length > 0
+        ? await this.ageRangeModel
+            .find(withNotDeletedFilter({ _id: { $in: ids.map((id) => oid(id)) } }))
+            .select('nameEn nameAr minAge maxAge')
+            .lean()
+            .exec()
+        : [];
     const byId = new Map(ranges.map((r) => [String(r._id), r]));
     return levels.map((level) => ({ ...level, ageRange: level.ageRangeId ? (byId.get(String(level.ageRangeId)) ?? null) : null }));
   }
@@ -54,14 +59,12 @@ export class LevelService {
       organizationId: oid(actor.organizationId),
       ...(courseId ? { courseId: oid(courseId) } : {}),
     });
-    const levels = await (
-      this.levelModel
-        .find(filter)
-        // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query.prototype.sort, not Array#sort
-        .sort({ order: 1 })
-        .lean()
-        .exec()
-    );
+    const levels = await this.levelModel
+      .find(filter)
+      // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query.prototype.sort, not Array#sort
+      .sort({ order: 1 })
+      .lean()
+      .exec();
     return this.withAgeRanges(levels);
   }
 

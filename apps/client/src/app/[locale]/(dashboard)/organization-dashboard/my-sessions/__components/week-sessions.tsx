@@ -39,12 +39,12 @@ function TeacherUpcomingSection() {
                 className="flex flex-wrap items-center justify-between gap-3 p-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-sm">
+                    <span className="text-sm font-medium">
                       {session.groupName} · #{session.sessionNumber}
                     </span>
                     <SessionStatusBadge status={session.status as SessionStatus} />
                   </div>
-                  <p className="text-muted-foreground text-xs mt-1">
+                  <p className="text-muted-foreground mt-1 text-xs">
                     {new Intl.DateTimeFormat(locale, {
                       weekday: 'short',
                       month: 'short',
@@ -54,7 +54,7 @@ function TeacherUpcomingSection() {
                     }).format(new Date(session.startsAt))}
                   </p>
                 </div>
-                {session.actionLabel && (
+                {session.actionLabel ? (
                   <Button
                     asChild
                     size="sm"
@@ -63,11 +63,11 @@ function TeacherUpcomingSection() {
                       {session.actionLabel === 'TAKE_ATTENDANCE'
                         ? t('takeAttendance')
                         : session.actionLabel === 'SUBMIT_REPORT'
-                        ? t('submitReport')
-                        : t('enterFinalResults')}
+                          ? t('submitReport')
+                          : t('enterFinalResults')}
                     </Link>
                   </Button>
-                )}
+                ) : null}
               </div>
             ))}
           </div>

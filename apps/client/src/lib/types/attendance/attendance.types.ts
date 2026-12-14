@@ -13,8 +13,7 @@ export interface Attendance {
   courseId: string;
   slotId: string;
   studentId:
-    | string
-    | { _id: string; firstName: string; lastName: string; email: string; avatar?: string };
+    string | { _id: string; firstName: string; lastName: string; email: string; avatar?: string };
   organizationId: string;
   status: AttendanceStatus;
   notes?: string;

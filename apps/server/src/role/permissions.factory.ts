@@ -48,10 +48,7 @@ export class CaslAbilityFactory {
 
     // Guard: role may be null when a role document is missing from DB.
     const additionalRoleDocs = (user as { additionalRoleDocs?: (Partial<Role> | null)[] }).additionalRoleDocs ?? [];
-    const permissions: Role['permissions'] = [
-      ...(user.role?.permissions ?? []),
-      ...additionalRoleDocs.flatMap((doc) => doc?.permissions ?? []),
-    ];
+    const permissions: Role['permissions'] = [...(user.role?.permissions ?? []), ...additionalRoleDocs.flatMap((doc) => doc?.permissions ?? [])];
     for (const permission of permissions) {
       const { action, subject, conditions } = permission;
 

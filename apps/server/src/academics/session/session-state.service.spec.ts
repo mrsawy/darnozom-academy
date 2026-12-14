@@ -35,7 +35,13 @@ describe('SessionStateService', () => {
   it('lists ACTIVE students only (legacy entries without a status are active)', async () => {
     const { service, groupModel } = setup();
     groupModel.findOne.mockReturnValue(
-      mockQuery({ students: [{ studentId: a, status: GroupStudentStatus.ACTIVE }, { studentId: b, status: GroupStudentStatus.WITHDRAWN }, { studentId: new Types.ObjectId() }] })
+      mockQuery({
+        students: [
+          { studentId: a, status: GroupStudentStatus.ACTIVE },
+          { studentId: b, status: GroupStudentStatus.WITHDRAWN },
+          { studentId: new Types.ObjectId() },
+        ],
+      })
     );
     const ids = await service.activeStudentIds(groupId);
     expect(ids).toHaveLength(2);

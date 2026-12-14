@@ -383,12 +383,7 @@ export class CourseService {
   }
 
   async findOne(filters: FilterQuery<Course>, session?: ClientSession) {
-    const query = this.courseModel
-      .findOne(filters)
-      .populate('creator')
-      .populate('modules')
-      .populate('categories')
-      .populate('ageRanges');
+    const query = this.courseModel.findOne(filters).populate('creator').populate('modules').populate('categories').populate('ageRanges');
     if (session) query.session(session);
     const foundedCourse = await query.exec();
     if (!foundedCourse) throw new NotFoundException('Course Not Found');
@@ -396,12 +391,7 @@ export class CourseService {
   }
 
   async findOneById(id: string, session?: ClientSession) {
-    const query = this.courseModel
-      .findById(id)
-      .populate('creator')
-      .populate('modules')
-      .populate('categories')
-      .populate('ageRanges');
+    const query = this.courseModel.findById(id).populate('creator').populate('modules').populate('categories').populate('ageRanges');
     if (session) query.session(session);
     const foundedCourse = await query.exec();
     if (!foundedCourse) throw new NotFoundException('Course Not Found');

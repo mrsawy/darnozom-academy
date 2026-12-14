@@ -2,7 +2,11 @@
 
 import { useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Currency, PAYMENT_METHOD_MANUAL_TRANSFER, PAYMENT_METHOD_RECEIPT_UPLOAD } from '@darnozom/shared-types';
+import {
+  Currency,
+  PAYMENT_METHOD_MANUAL_TRANSFER,
+  PAYMENT_METHOD_RECEIPT_UPLOAD,
+} from '@darnozom/shared-types';
 import { formatMoney, parseMoney } from '@/lib/utils/billing/format-money';
 import type { IPaymentMethodOption } from '@/lib/types/billing/billing';
 import type { IPaymentMethodConfig } from '@/lib/types/billing/payment-method-config';
@@ -24,11 +28,14 @@ export interface PayDialogProps {
   fixedAmount?: { amountMinor: number; currency: Currency; subscriptionId?: string };
 }
 
-type SelectableOption = { kind: 'METHOD'; key: string } | { kind: 'CONFIG'; config: IPaymentMethodConfig };
+type SelectableOption =
+  { kind: 'METHOD'; key: string } | { kind: 'CONFIG'; config: IPaymentMethodConfig };
+
+const NO_PAYMENT_METHOD_CONFIGS: IPaymentMethodConfig[] = [];
 
 export function PayDialog({
   methods,
-  paymentMethodConfigs = [],
+  paymentMethodConfigs = NO_PAYMENT_METHOD_CONFIGS,
   onPay,
   isSubmitting,
   onClose,
@@ -40,10 +47,15 @@ export function PayDialog({
   const enabledConfigs = paymentMethodConfigs.filter((c) => c.enabled);
   const hasManualTransfer = methods.some((m) => m.key === PAYMENT_METHOD_MANUAL_TRANSFER);
   const options: SelectableOption[] = [
-    ...methods.filter((m) => m.key !== PAYMENT_METHOD_MANUAL_TRANSFER).map((m) => ({ kind: 'METHOD' as const, key: m.key })),
-    ...(hasManualTransfer ? enabledConfigs.map((config) => ({ kind: 'CONFIG' as const, config })) : []),
+    ...methods
+      .filter((m) => m.key !== PAYMENT_METHOD_MANUAL_TRANSFER)
+      .map((m) => ({ kind: 'METHOD' as const, key: m.key })),
+    ...(hasManualTransfer
+      ? enabledConfigs.map((config) => ({ kind: 'CONFIG' as const, config }))
+      : []),
   ];
-  const optionKey = (option: SelectableOption) => (option.kind === 'METHOD' ? option.key : option.config._id);
+  const optionKey = (option: SelectableOption) =>
+    option.kind === 'METHOD' ? option.key : option.config._id;
 
   const [selectedKey, setSelectedKey] = useState<string>(options[0] ? optionKey(options[0]) : '');
   const [amount, setAmount] = useState<string>('');
@@ -69,7 +81,8 @@ export function PayDialog({
 
   const activeKey = selectedKey || optionKey(options[0]);
   const activeOption = options.find((o) => optionKey(o) === activeKey) ?? options[0];
-  const isReceiptUpload = activeOption.kind === 'METHOD' && activeOption.key === PAYMENT_METHOD_RECEIPT_UPLOAD;
+  const isReceiptUpload =
+    activeOption.kind === 'METHOD' && activeOption.key === PAYMENT_METHOD_RECEIPT_UPLOAD;
   const activeConfig = activeOption.kind === 'CONFIG' ? activeOption.config : null;
 
   const parsedAmountMinor = fixedAmount ? fixedAmount.amountMinor : parseMoney(amount);
@@ -110,12 +123,15 @@ export function PayDialog({
         <div className="space-y-2">
           {options.map((option) => {
             const key = optionKey(option);
-            const label = option.kind === 'METHOD' ? t(`method.${option.key}`) : option.config.label;
+            const label =
+              option.kind === 'METHOD' ? t(`method.${option.key}`) : option.config.label;
             return (
               <label
                 key={key}
                 className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm transition-colors ${
-                  activeKey === key ? 'border-primary bg-primary/5 font-medium' : 'hover:bg-muted/50'
+                  activeKey === key
+                    ? 'border-primary bg-primary/5 font-medium'
+                    : 'hover:bg-muted/50'
                 }`}>
                 <input
                   type="radio"
@@ -136,7 +152,9 @@ export function PayDialog({
       {fixedAmount ? (
         <div className="bg-muted/30 rounded-md border p-3 text-sm">
           <span className="text-muted-foreground">{t('amount')}: </span>
-          <span className="font-mono font-semibold">{formatMoney(fixedAmount.amountMinor, fixedAmount.currency, locale)}</span>
+          <span className="font-mono font-semibold">
+            {formatMoney(fixedAmount.amountMinor, fixedAmount.currency, locale)}
+          </span>
           <p className="text-muted-foreground mt-1 text-xs">{t('amountFixed')}</p>
         </div>
       ) : (
@@ -180,7 +198,9 @@ export function PayDialog({
       )}
 
       {activeConfig ? (
-        parsedAmountMinor !== null ? (
+        parsedAmountMinor === null ? (
+          <p className="text-destructive text-xs">{t('amountInvalid')}</p>
+        ) : (
           <ManualTransferPayPanel
             config={activeConfig}
             amountMinor={parsedAmountMinor}
@@ -188,8 +208,6 @@ export function PayDialog({
             subscriptionId={fixedAmount?.subscriptionId}
             onSubmitted={() => onManualTransferSubmitted?.()}
           />
-        ) : (
-          <p className="text-destructive text-xs">{t('amountInvalid')}</p>
         )
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">

@@ -112,14 +112,12 @@ function createHistoryAdapter(remoteId: string, sink: MessagePaginationSink): Th
 
           return {
             headId: msgs.at(-1)?.id ?? null,
-            messages: msgs.map(
-              (msg, i): MessageFormatItem<TMessage> => ({
-                parentId: msgs[i - 1]?.id ?? null,
-                // useAISDKRuntime always passes aiSDKV6FormatAdapter so
-                // TMessage = UIMessage at runtime — the cast is safe.
-                message: msg as unknown as TMessage,
-              })
-            ),
+            messages: msgs.map((msg, i): MessageFormatItem<TMessage> => ({
+              parentId: msgs[i - 1]?.id ?? null,
+              // useAISDKRuntime always passes aiSDKV6FormatAdapter so
+              // TMessage = UIMessage at runtime — the cast is safe.
+              message: msg as unknown as TMessage,
+            })),
           };
         },
         async append() {

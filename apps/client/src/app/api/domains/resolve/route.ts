@@ -8,7 +8,7 @@ interface CachedResolution {
 }
 
 const memoryCache = new Map<string, CachedResolution>();
-const POSITIVE_TTL_MS = process.env.NODE_ENV === 'production' ? 2 * 60 * 1000 : 2_000;
+const POSITIVE_TTL_MS = process.env.NODE_ENV === 'production' ? 2 * 60 * 1000 : 2000;
 const NEGATIVE_TTL_MS = process.env.NODE_ENV === 'production' ? 20 * 1000 : 0;
 
 export async function GET(request: Request) {

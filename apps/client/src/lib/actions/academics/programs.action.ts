@@ -37,7 +37,9 @@ export async function updateTrainingCourse(id: string, name: string) {
   );
 }
 export async function deleteTrainingCourse(id: string) {
-  return createAuthorizedNatsRequest<{ message: string }>('academics.programs.deleteCourse', { id });
+  return createAuthorizedNatsRequest<{ message: string }>('academics.programs.deleteCourse', {
+    id,
+  });
 }
 export async function linkCourse(programId: string, courseId: string) {
   return createAuthorizedNatsRequest<{ programId: string; courseId: string }>(

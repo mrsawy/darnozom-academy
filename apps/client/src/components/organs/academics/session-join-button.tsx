@@ -24,7 +24,13 @@ interface SessionJoinButtonProps {
  * Joining through the platform is what records attendance.
  * Agora groups go to the in-app call page (which joins); external links are recorded first, then opened.
  */
-export function SessionJoinButton({ sessionId, provider, callHref, disabled, size = 'sm' }: SessionJoinButtonProps) {
+export function SessionJoinButton({
+  sessionId,
+  provider,
+  callHref,
+  disabled,
+  size = 'sm',
+}: SessionJoinButtonProps) {
   const t = useTranslations('Academics');
   const tErrors = useTranslations('errors');
   const router = useRouter();

@@ -6,9 +6,10 @@ import { BillingControllerMessage } from './billing.controller.message';
 
 const proto = BillingControllerMessage.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
 
-const context = () => ({
-  userPayload: { _id: 'actor', organizationId: 'org', roleName: Roles.ACCOUNTANT, additionalRoles: [] },
-}) as never;
+const context = () =>
+  ({
+    userPayload: { _id: 'actor', organizationId: 'org', roleName: Roles.ACCOUNTANT, additionalRoles: [] },
+  }) as never;
 
 const expected: [string, string, Actions, Subjects][] = [
   ['createSubscription', 'billing.subscriptions.create', Actions.MANAGE, Subjects.BILLING],
@@ -50,6 +51,7 @@ describe('BillingControllerMessage', () => {
 });
 
 describe('BillingControllerMessage delegation', () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- test helper kept next to its tests
   const makeController = () => {
     const subscriptions = {};
     const ledger = {};

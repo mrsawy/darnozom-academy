@@ -54,7 +54,7 @@ async function resolveCustomDomainInProxy(
       return null;
     }
     const resolved = (await resp.json()) as ResolvedCustomDomain;
-    const ttl = process.env.NODE_ENV === 'production' ? 120_000 : 2_000;
+    const ttl = process.env.NODE_ENV === 'production' ? 120_000 : 2000;
     customDomainCache.set(hostname, { data: resolved, expiresAt: now + ttl });
     return resolved;
   } catch {
@@ -177,7 +177,10 @@ export default async function proxy(request: NextRequest & { user?: IUser }) {
       const cleanPath = pathname.replace(/^\/(ar|en)(?=\/|$)/, '') || '/';
 
       if (isPlatformOnlyPath(cleanPath)) {
-        const target = new URL(`/${locale}${cleanPath}${request.nextUrl.search}`, `${getPlatformBaseOrigin()}/`);
+        const target = new URL(
+          `/${locale}${cleanPath}${request.nextUrl.search}`,
+          `${getPlatformBaseOrigin()}/`
+        );
         return NextResponse.redirect(target);
       }
 

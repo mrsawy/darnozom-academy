@@ -33,33 +33,31 @@ export function PublicHeader() {
   const dashboardUrl = user ? getDashboardUrl(user.roleName) : null;
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40 w-full border-b backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         {/* Brand & Nav */}
         <div className="flex items-center gap-6 md:gap-8">
-          <Link href={ROUTE_HOME} className="flex items-center gap-2 font-bold text-lg">
-            <span className="text-primary font-extrabold text-xl">Darnozom</span>
-            <span className="hidden text-sm text-muted-foreground sm:inline-block">|</span>
+          <Link href={ROUTE_HOME} className="flex items-center gap-2 text-lg font-bold">
+            <span className="text-primary text-xl font-extrabold">Darnozom</span>
+            <span className="text-muted-foreground hidden text-sm sm:inline-block">|</span>
             <span className="text-sm font-semibold">{t('brand')}</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+          <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
             <Link
               href={ROUTE_HOME}
-              className={`transition-colors hover:text-primary ${
+              className={`hover:text-primary transition-colors ${
                 pathname === ROUTE_HOME ? 'text-primary font-semibold' : 'text-muted-foreground'
-              }`}
-            >
+              }`}>
               {t('home')}
             </Link>
             <Link
               href={ROUTE_BOOKS}
-              className={`flex items-center gap-1.5 transition-colors hover:text-primary ${
+              className={`hover:text-primary flex items-center gap-1.5 transition-colors ${
                 pathname.startsWith(ROUTE_BOOKS)
                   ? 'text-primary font-semibold'
                   : 'text-muted-foreground'
-              }`}
-            >
+              }`}>
               <BookOpen className="h-4 w-4" />
               {t('books')}
             </Link>
@@ -76,8 +74,7 @@ export function PublicHeader() {
               {itemCount > 0 && (
                 <Badge
                   variant="default"
-                  className="h-5 min-w-5 px-1 flex items-center justify-center text-xs rounded-full"
-                >
+                  className="flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs">
                   {itemCount}
                 </Badge>
               )}
@@ -89,8 +86,7 @@ export function PublicHeader() {
             variant="ghost"
             size="sm"
             onClick={switchLocale}
-            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-          >
+            className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-xs">
             <Globe className="h-3.5 w-3.5" />
             <span>{otherLocaleLabel}</span>
           </Button>

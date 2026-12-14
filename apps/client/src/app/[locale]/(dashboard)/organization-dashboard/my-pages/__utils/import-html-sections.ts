@@ -40,7 +40,7 @@ function negativeTopMarginSelectors(css: string): string[] {
   const selectors: string[] = [];
   for (const [, selector] of css.matchAll(/([^{}]+)\{[^{}]*?\bmargin(?:-top)?\s*:\s*-\s*[\d.]/g)) {
     for (const part of selector.split(',')) {
-      const cleaned = part.trim().replace(/::?[\w-]+(\([^)]*\))?$/g, '');
+      const cleaned = part.trim().replaceAll(/::?[\w-]+(\([^)]*\))?$/g, '');
       if (cleaned && !cleaned.startsWith('@')) selectors.push(cleaned);
     }
   }
@@ -49,7 +49,7 @@ function negativeTopMarginSelectors(css: string): string[] {
 
 /** True when the first element drawn at the top of these nodes is pulled up by a negative margin. */
 function overlapsPreviousSection(nodes: ChildNode[], selectors: string[]): boolean {
-  if (!selectors.length) return false;
+  if (selectors.length === 0) return false;
   const selector = selectors.join(',');
   let element = nodes.find((node): node is Element => node.nodeType === Node.ELEMENT_NODE);
   while (element) {
@@ -67,8 +67,8 @@ function overlapsPreviousSection(nodes: ChildNode[], selectors: string[]): boole
 function mergeOverlappingParts(parts: ChildNode[][], selectors: string[]): ChildNode[][] {
   const merged: ChildNode[][] = [];
   for (const part of parts) {
-    if (merged.length && overlapsPreviousSection(part, selectors))
-      merged[merged.length - 1].push(...part);
+    const previous = merged.at(-1);
+    if (previous && overlapsPreviousSection(part, selectors)) previous.push(...part);
     else merged.push(part);
   }
   return merged;
@@ -79,11 +79,11 @@ function splitContainer(container: Element, overlapSelectors: string[]): ChildNo
   let looseNodes: ChildNode[] = [];
 
   function flush() {
-    if (looseNodes.length) parts.push(looseNodes);
+    if (looseNodes.length > 0) parts.push(looseNodes);
     looseNodes = [];
   }
 
-  for (const node of Array.from(container.childNodes)) {
+  for (const node of container.childNodes) {
     if (
       node.nodeType !== Node.ELEMENT_NODE &&
       (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim())
@@ -95,7 +95,7 @@ function splitContainer(container: Element, overlapSelectors: string[]): ChildNo
       (node.matches('main') ||
         (node.matches('div') &&
           (node.querySelector(SECTION_TAGS) ||
-            Array.from(node.children).filter(
+            [...node.children].filter(
               (child) => child.matches('div') && child.querySelector(HEADING_TAGS)
             ).length > 1)))
     ) {
@@ -120,7 +120,7 @@ function splitContainer(container: Element, overlapSelectors: string[]): ChildNo
 }
 
 function getNativeBlock(fragment: HTMLElement, id: string): ComponentData | undefined {
-  const elements = Array.from(fragment.children);
+  const elements = [...fragment.children];
   if (elements.length !== fragment.childNodes.length) return;
 
   if (elements.length === 1 && elements[0].matches('hr') && !elements[0].hasAttributes()) {
@@ -131,10 +131,10 @@ function getNativeBlock(fragment: HTMLElement, id: string): ComponentData | unde
     elements.length === 1 && elements[0].matches('section, article') ? elements[0] : fragment;
   if (container.hasAttributes()) return;
 
-  const blocks = Array.from(container.children);
+  const blocks = [...container.children];
   if (
     blocks.length === 0 ||
-    Array.from(container.childNodes).some(
+    [...container.childNodes].some(
       (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()
     ) ||
     blocks.some((block) => block.hasAttributes() || block.childElementCount > 0)
@@ -161,15 +161,16 @@ function getNativeBlock(fragment: HTMLElement, id: string): ComponentData | unde
 
 const SAFE_ACTION_HREF = /^(https?:\/\/|tel:|mailto:)/i;
 
+const link = (element: Element) => ({
+  href: element.getAttribute('href') ?? '',
+  label: (element.textContent ?? '').replaceAll(/\s+/g, ' ').trim(),
+});
+
 /** The WhatsApp pill (`.wa-float`) and mobile action bar (`.mbar`) that a page pins to the screen. */
 function extractFloatingActions(doc: Document): FloatingActions | undefined {
-  const link = (element: Element) => ({
-    href: element.getAttribute('href') ?? '',
-    label: (element.textContent ?? '').replaceAll(/\s+/g, ' ').trim(),
-  });
   const pill = doc.querySelector('a.wa-float');
   const whatsapp = pill && SAFE_ACTION_HREF.test(link(pill).href) ? link(pill) : undefined;
-  const bar = Array.from(doc.querySelectorAll('.mbar a[href]'))
+  const bar = [...doc.querySelectorAll('.mbar a[href]')]
     .map((anchor) => ({
       ...link(anchor),
       ...(anchor.querySelector('svg') ? { whatsapp: true } : {}),
@@ -185,7 +186,7 @@ export function importHtmlSections(html: string, css: string, title: string) {
     css: [...Array.from(doc.querySelectorAll('style'), (style) => style.textContent ?? ''), css]
       .filter((style) => style.trim())
       .join('\n'),
-    stylesheets: Array.from(doc.querySelectorAll('link[rel~="stylesheet"][href]'))
+    stylesheets: [...doc.querySelectorAll('link[rel~="stylesheet"][href]')]
       .map((link) => link.getAttribute('href') ?? '')
       .filter((href) => /^https:\/\//i.test(href)),
     lang: doc.documentElement.lang,
@@ -203,7 +204,7 @@ export function importHtmlSections(html: string, css: string, title: string) {
 
   const canUseNative =
     !sharedStyles.css &&
-    !sharedStyles.stylesheets.length &&
+    sharedStyles.stylesheets.length === 0 &&
     !sharedStyles.dir &&
     !doc.body.hasAttributes();
 
@@ -256,7 +257,7 @@ export function importHtmlSections(html: string, css: string, title: string) {
 
 export function appendHtmlSections(data: Data, html: string, label: string): Data {
   const imported = importHtmlSections(html, '', label);
-  if (!imported.content.length) return data;
+  if (imported.content.length === 0) return data;
 
   const rootProps: HtmlImportRootProps = data.root.props ?? {};
   const stylesById = rootProps.importedHtmlStylesById ?? {};

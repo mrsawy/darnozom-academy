@@ -16,7 +16,11 @@ describe('isJoinable', () => {
     expect(isJoinable(session(), new Date('2026-10-12T15:16:00Z'))).toBe(false);
   });
   it('is never joinable once cancelled or completed', () => {
-    expect(isJoinable(session(SessionStatus.CANCELLED), new Date('2026-10-12T14:30:00Z'))).toBe(false);
-    expect(isJoinable(session(SessionStatus.COMPLETED), new Date('2026-10-12T14:30:00Z'))).toBe(false);
+    expect(isJoinable(session(SessionStatus.CANCELLED), new Date('2026-10-12T14:30:00Z'))).toBe(
+      false
+    );
+    expect(isJoinable(session(SessionStatus.COMPLETED), new Date('2026-10-12T14:30:00Z'))).toBe(
+      false
+    );
   });
 });

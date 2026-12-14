@@ -181,7 +181,7 @@ export const ROUTE_STUDENT_MY_SESSIONS = '/student-dashboard/my-sessions';
 export const ROUTE_ORG_BILLING_RECEIPTS = '/organization-dashboard/billing/receipts';
 export const ROUTE_ORG_BILLING_COURSE_PAYMENTS = '/organization-dashboard/billing/course-payments';
 export const ROUTE_ORG_BILLING_SUBSCRIPTIONS = '/organization-dashboard/billing/subscriptions';
-export const ROUTE_ORG_BILLING_FAMILIES ='/organization-dashboard/billing/families';
+export const ROUTE_ORG_BILLING_FAMILIES = '/organization-dashboard/billing/families';
 export const ROUTE_ORG_BILLING_FAMILY = (familyId: string) =>
   `${ROUTE_ORG_BILLING_FAMILIES}/${familyId}`;
 export const ROUTE_ORG_PAYROLL = '/organization-dashboard/payroll';
@@ -193,8 +193,6 @@ export const ROUTE_PARENT_SESSIONS = '/parent-dashboard/sessions';
 export const ROUTE_PUBLIC_CERTIFICATE = (id: string) => `/certificates/${id}`;
 export const ROUTE_PUBLIC_VERIFY_CERTIFICATE = (token: string) => `/verify/${token}`;
 export const ROUTE_ORG_MESSAGE_TEMPLATES = '/organization-dashboard/message-templates';
-
-
 
 /** In-page anchors on the public landing page (used by the header nav and hero CTAs). */
 export const ANCHOR_HOME_TOP = '#top';

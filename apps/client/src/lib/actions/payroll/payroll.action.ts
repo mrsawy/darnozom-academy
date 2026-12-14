@@ -57,7 +57,9 @@ export async function disputeSession(data: DisputeSessionInput) {
 }
 
 export async function resolveDispute(sessionId: string) {
-  return createAuthorizedNatsRequest<ISessionDisputeResult>('academics.sessions.resolveDispute', { sessionId });
+  return createAuthorizedNatsRequest<ISessionDisputeResult>('academics.sessions.resolveDispute', {
+    sessionId,
+  });
 }
 
 export async function getPayrollLookup() {

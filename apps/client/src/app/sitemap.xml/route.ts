@@ -32,8 +32,7 @@ function platformSitemap(): string {
     LOCALES.map((locale) => {
       const suffix = path === '/' ? '' : path;
       const links = LOCALES.map(
-        (alt) =>
-          `<xhtml:link rel="alternate" hreflang="${alt}" href="${APP_URL}/${alt}${suffix}"/>`
+        (alt) => `<xhtml:link rel="alternate" hreflang="${alt}" href="${APP_URL}/${alt}${suffix}"/>`
       ).join('');
       return `<url><loc>${APP_URL}/${locale}${suffix}</loc><lastmod>${lastmod}</lastmod>${links}</url>`;
     })

@@ -54,8 +54,11 @@ function extractPlaceholdersAsFields(html: string): CustomComponentFieldDef[] {
       seen.add(key);
       fields.push({
         key,
-        label: key.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-        type: key.toLowerCase().includes('image') || key.toLowerCase().includes('img') ? 'image' : 'text',
+        label: key.replaceAll(/[_-]+/g, ' ').replaceAll(/\b\w/g, (c) => c.toUpperCase()),
+        type:
+          key.toLowerCase().includes('image') || key.toLowerCase().includes('img')
+            ? 'image'
+            : 'text',
         defaultValue: key,
       });
     }
@@ -196,7 +199,7 @@ export function PuckAiStudioTrigger({
 
   const handleUploadFiles = async (files: FileList | null, attachToCopilot = false) => {
     if (!files || files.length === 0) return;
-    for (const file of Array.from(files)) {
+    for (const file of files) {
       const uploaded = await uploadAssetMutation.mutateAsync(file);
       if (attachToCopilot) {
         setSessionAttachedAssets((prev) => [...prev, uploaded]);
@@ -212,9 +215,18 @@ export function PuckAiStudioTrigger({
         const response = await fetch(asset.publicUrl);
         if (!response.ok) throw new Error(t('importAssetError'));
         const rawHtml = await response.text();
-        const { html } = await externalizeEmbeddedImages(rawHtml, '', undefined, asset.fileName.replace(/\.html?$/i, ''));
+        const { html } = await externalizeEmbeddedImages(
+          rawHtml,
+          '',
+          undefined,
+          asset.fileName.replace(/\.html?$/i, '')
+        );
         const { appState, dispatch } = getPuck();
-        const next = appendHtmlSections(appState.data, html, asset.fileName.replace(/\.html?$/i, ''));
+        const next = appendHtmlSections(
+          appState.data,
+          html,
+          asset.fileName.replace(/\.html?$/i, '')
+        );
         if (next === appState.data) throw new Error(t('importAssetError'));
         dispatch({ type: 'setData', data: next });
         setOpen(false);
@@ -252,8 +264,8 @@ export function PuckAiStudioTrigger({
     const slug =
       compName
         .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, '-')
-        .replace(/^-+|-+$/g, '') + `-${Math.random().toString(36).slice(2, 5)}`;
+        .replaceAll(/[^a-z0-9-]+/g, '-')
+        .replaceAll(/^-+|-+$/g, '') + `-${Math.random().toString(36).slice(2, 5)}`;
 
     const fields = extractPlaceholdersAsFields(compHtml);
     const saved = await createComponentMutation.mutateAsync({
@@ -281,8 +293,7 @@ export function PuckAiStudioTrigger({
           type="button"
           variant="outline"
           size="sm"
-          className="gap-1.5 border-slate-300 bg-slate-100 font-semibold text-slate-900 hover:bg-slate-200 hover:text-slate-950 focus-visible:ring-slate-600 focus-visible:ring-offset-white"
-        >
+          className="gap-1.5 border-slate-300 bg-slate-100 font-semibold text-slate-900 hover:bg-slate-200 hover:text-slate-950 focus-visible:ring-slate-600 focus-visible:ring-offset-white">
           <IconSparkles aria-hidden="true" />
           {t('copilotButton')}
         </Button>
@@ -290,7 +301,7 @@ export function PuckAiStudioTrigger({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[780px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <IconSparkles className="h-5 w-5 text-primary" />
+            <IconSparkles className="text-primary h-5 w-5" />
             {t('copilotTitle')}
           </DialogTitle>
         </DialogHeader>
@@ -326,14 +337,14 @@ export function PuckAiStudioTrigger({
         {activeTab === 'chat' && (
           <div className="space-y-4 py-2">
             {chatHistory.length > 0 && (
-              <div className="max-h-60 space-y-2 overflow-y-auto rounded-lg border bg-muted/30 p-3 text-sm">
+              <div className="bg-muted/30 max-h-60 space-y-2 overflow-y-auto rounded-lg border p-3 text-sm">
                 {chatHistory.map((item, idx) => (
                   <div
                     key={idx}
                     className={
                       item.role === 'user'
-                        ? 'ml-auto max-w-[85%] rounded-lg bg-primary px-3 py-2 text-primary-foreground'
-                        : 'mr-auto max-w-[85%] rounded-lg border bg-card px-3 py-2'
+                        ? 'bg-primary text-primary-foreground ml-auto max-w-[85%] rounded-lg px-3 py-2'
+                        : 'bg-card mr-auto max-w-[85%] rounded-lg border px-3 py-2'
                     }>
                     {item.text}
                   </div>
@@ -357,7 +368,7 @@ export function PuckAiStudioTrigger({
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder={t('copilotPlaceholder')}
-                className="w-full rounded-lg border bg-background p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                className="bg-background focus:ring-primary w-full rounded-lg border p-3 text-sm focus:ring-2 focus:outline-none"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -375,9 +386,7 @@ export function PuckAiStudioTrigger({
                     disabled={uploadAssetMutation.isPending}
                     onClick={() => copilotFileRef.current?.click()}>
                     <IconFileUpload className="mr-1.5 h-4 w-4" />
-                    {uploadAssetMutation.isPending
-                      ? t('uploadingAsset')
-                      : t('uploadAssetButton')}
+                    {uploadAssetMutation.isPending ? t('uploadingAsset') : t('uploadAssetButton')}
                   </Button>
                 </div>
 
@@ -412,9 +421,7 @@ export function PuckAiStudioTrigger({
             </div>
 
             {assets.length === 0 ? (
-              <p className="text-muted-foreground py-8 text-center text-sm">
-                {t('noAssetsYet')}
-              </p>
+              <p className="text-muted-foreground py-8 text-center text-sm">{t('noAssetsYet')}</p>
             ) : (
               <div className="divide-y rounded-lg border">
                 {assets.map((asset) => (
@@ -444,14 +451,16 @@ export function PuckAiStudioTrigger({
                         variant="secondary"
                         disabled={asset.kind === PageAssetKind.HTML && isAiBusy}
                         onClick={() => void handleInsertAssetBlock(asset)}>
-                        {asset.kind === PageAssetKind.HTML ? t('insertHtmlSections') : t('insertIntoPage')}
+                        {asset.kind === PageAssetKind.HTML
+                          ? t('insertHtmlSections')
+                          : t('insertIntoPage')}
                       </Button>
                       <Button
                         type="button"
                         size="icon"
                         variant="ghost"
                         onClick={() => deleteAssetMutation.mutate(asset._id)}>
-                        <IconTrash className="h-4 w-4 text-destructive" />
+                        <IconTrash className="text-destructive h-4 w-4" />
                       </Button>
                     </div>
                   </div>
@@ -478,11 +487,12 @@ export function PuckAiStudioTrigger({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>Mode</Label>
+                  <Label htmlFor="puck-comp-mode">Mode</Label>
                   <select
+                    id="puck-comp-mode"
                     value={compMode}
                     onChange={(e) => setCompMode(e.target.value as CustomComponentRenderMode)}
-                    className="h-9 w-full rounded-md border bg-background px-3 text-sm">
+                    className="bg-background h-9 w-full rounded-md border px-3 text-sm">
                     <option value={CustomComponentRenderMode.INLINE_SANITIZED}>
                       {t('renderModeInline')}
                     </option>
@@ -498,7 +508,7 @@ export function PuckAiStudioTrigger({
                   rows={4}
                   value={compHtml}
                   onChange={(e) => setCompHtml(e.target.value)}
-                  className="w-full rounded-md border bg-background p-2 font-mono text-xs"
+                  className="bg-background w-full rounded-md border p-2 font-mono text-xs"
                 />
               </div>
               <div className="space-y-1">
@@ -507,7 +517,7 @@ export function PuckAiStudioTrigger({
                   rows={2}
                   value={compCss}
                   onChange={(e) => setCompCss(e.target.value)}
-                  className="w-full rounded-md border bg-background p-2 font-mono text-xs"
+                  className="bg-background w-full rounded-md border p-2 font-mono text-xs"
                 />
               </div>
               <Button
@@ -553,7 +563,7 @@ export function PuckAiStudioTrigger({
                         size="icon"
                         variant="ghost"
                         onClick={() => deleteComponentMutation.mutate(comp._id)}>
-                        <IconTrash className="h-4 w-4 text-destructive" />
+                        <IconTrash className="text-destructive h-4 w-4" />
                       </Button>
                     </div>
                   </div>

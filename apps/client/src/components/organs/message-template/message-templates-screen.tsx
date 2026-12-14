@@ -15,7 +15,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/atoms/table';
-import { useMessageTemplates, useDeleteTemplate } from '@/lib/hooks/message-template/use-message-template.hook';
+import {
+  useMessageTemplates,
+  useDeleteTemplate,
+} from '@/lib/hooks/message-template/use-message-template.hook';
 import { TemplateEditorDialog } from './template-editor-dialog';
 
 export function MessageTemplatesScreen() {
@@ -37,7 +40,7 @@ export function MessageTemplatesScreen() {
   }
 
   return (
-    <div className="space-y-6 p-4 md:p-6 max-w-4xl mx-auto">
+    <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{t('pageTitle')}</h1>
@@ -79,7 +82,7 @@ export function MessageTemplatesScreen() {
                         {t(`context.${tpl.context}`)}
                       </Badge>
                     </TableCell>
-                    <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
+                    <TableCell className="text-muted-foreground max-w-xs truncate text-sm">
                       {tpl.body}
                     </TableCell>
                     <TableCell>
@@ -105,11 +108,7 @@ export function MessageTemplatesScreen() {
         </CardContent>
       </Card>
 
-      <TemplateEditorDialog
-        open={editorOpen}
-        onOpenChange={setEditorOpen}
-        template={editing}
-      />
+      <TemplateEditorDialog open={editorOpen} onOpenChange={setEditorOpen} template={editing} />
     </div>
   );
 }

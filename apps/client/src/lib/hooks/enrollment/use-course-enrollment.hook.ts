@@ -3,12 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'react-toastify';
-import {
-  AuthErrors,
-  Currency,
-  Roles,
-  isUnauthenticatedError,
-} from '@darnozom/shared-types';
+import { AuthErrors, Currency, Roles, isUnauthenticatedError } from '@darnozom/shared-types';
 import { useRouter } from '@/i18n/navigation';
 import { useMutation, useQuery, useQueryClient } from '@/lib/utils';
 import { useWallet } from '@/lib/hooks/wallet/use-wallet';

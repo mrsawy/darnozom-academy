@@ -49,18 +49,18 @@ export function GroupImportProgress({
         </div>
         <Progress value={percent} aria-label={t('progressLabel')} aria-valuetext={heading} />
         <p className="text-muted-foreground">{t('groupProgress', details)}</p>
-        {progress.error && (
+        {progress.error ? (
           <p role="alert" className="text-destructive">
             {translateApiMessage(progress.error, errors)}
           </p>
-        )}
+        ) : null}
       </div>
       <ul
         className="max-h-[45dvh] divide-y overflow-y-auto rounded-md border"
         aria-label={t('progress.results')}>
         {groups
           .map((group, index) => ({ group, index }))
-          .sort(
+          .toSorted(
             (a, b) =>
               Number(outcomes.get(b.index)?.state === 'failed') -
               Number(outcomes.get(a.index)?.state === 'failed')
@@ -91,11 +91,11 @@ export function GroupImportProgress({
                 <span className={state === 'failed' ? 'text-destructive' : 'text-muted-foreground'}>
                   {t(`progress.row.${state}`)}
                 </span>
-                {outcome?.error && (
+                {outcome?.error ? (
                   <p className="text-destructive col-span-2">
                     {translateApiMessage(outcome.error, errors)}
                   </p>
-                )}
+                ) : null}
               </li>
             );
           })}

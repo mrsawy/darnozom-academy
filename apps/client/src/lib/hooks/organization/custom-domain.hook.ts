@@ -40,7 +40,11 @@ function useDomainMutation<TVars>(
   return useMutation({
     mutationFn: async (vars: TVars) =>
       throwIfNatsError(
-        await createAuthorizedNatsRequest<CustomDomainSettingsResponse>(pattern, toPayload(vars), true)
+        await createAuthorizedNatsRequest<CustomDomainSettingsResponse>(
+          pattern,
+          toPayload(vars),
+          true
+        )
       ),
     onSuccess: (res, vars) => {
       queryClient.setQueryData(customDomainKeys.all, res);

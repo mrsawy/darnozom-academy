@@ -24,6 +24,8 @@ import {
   useMarkTeacherAttendance,
   useSession,
   useSubmitReport,
+  useDeleteSession,
+  useRescheduleSession,
 } from '@/lib/hooks/academics/use-academics.hook';
 import { useNow } from '@/lib/hooks/use-now';
 import { useAuthUser } from '@/lib/hooks/user/use-user.hook';
@@ -31,8 +33,10 @@ import { formatSessionTime } from '@/lib/utils/academics/session-time';
 import { CancelSessionDialog } from '../../../academics/groups/[id]/__components/cancel-session-dialog';
 import { RescheduleSessionDialog } from '../../../academics/groups/[id]/__components/reschedule-session-dialog';
 import { useRouter } from '@/i18n/navigation';
-import { useDeleteSession, useRescheduleSession } from '@/lib/hooks/academics/use-academics.hook';
-import { ROUTE_ORG_ACADEMICS_GROUP, ROUTE_ORG_SESSION_CALL } from '@/lib/data/constants/routes.constants';
+import {
+  ROUTE_ORG_ACADEMICS_GROUP,
+  ROUTE_ORG_SESSION_CALL,
+} from '@/lib/data/constants/routes.constants';
 import { isJoinable } from '@/lib/utils/academics/join-window';
 import { AttendanceTable } from './attendance-table';
 import { ReportForm } from './report-form';
@@ -109,17 +113,12 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
             <Badge
               variant="destructive"
               className="cursor-pointer"
-              onClick={() => setDisputeModalOpen(true)}
-            >
+              onClick={() => setDisputeModalOpen(true)}>
               {tPayroll('disputedBadge')}
             </Badge>
           ) : null}
           {canDispute && session.status === SessionStatus.COMPLETED && !session.disputed ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDisputeModalOpen(true)}
-            >
+            <Button variant="outline" size="sm" onClick={() => setDisputeModalOpen(true)}>
               {tPayroll('dispute')}
             </Button>
           ) : null}
@@ -141,7 +140,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                 size="sm"
                 disabled={deleteSession.isPending}
                 onClick={() => {
-                  if (window.confirm(t('sessions.deleteConfirm'))) {
+                  if (globalThis.confirm(t('sessions.deleteConfirm'))) {
                     deleteSession.mutate(session._id, {
                       onSuccess: () => router.push(ROUTE_ORG_ACADEMICS_GROUP(session.groupId)),
                     });
@@ -163,7 +162,10 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
             {teacherPresence ? (
               <span className="text-muted-foreground me-3 text-xs">
                 {t('sessions.presence.joinedAt', {
-                  time: new Date(teacherPresence.firstJoinedAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
+                  time: new Date(teacherPresence.firstJoinedAt).toLocaleTimeString(locale, {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  }),
                 })}
                 {teacherPresence.totalSeconds >= 60
                   ? ` · ${t('sessions.presence.minutes', { count: Math.round(teacherPresence.totalSeconds / 60) })}`

@@ -33,7 +33,12 @@ const columns = [
 
 export const groupImportTemplate = '\uFEFF' + columns.join(',') + '\r\n';
 
-type ImportAccount = { email: string; firstName?: string; lastName?: string; phone?: string };
+interface ImportAccount {
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+}
 
 export interface GroupImportData {
   programName: string;
@@ -76,7 +81,7 @@ export function parseGroupImport([header, ...rows]: SpreadsheetRecord[]): Import
   )
     return { error: 'header' };
 
-  if (!rows.length) return { error: 'empty' };
+  if (rows.length === 0) return { error: 'empty' };
   const keyColumn = headers.indexOf('groupkey');
   const keyed = rows.some((row) => row.fields[keyColumn]?.trim());
   const groups = new Map<string, GroupRows>();
@@ -84,6 +89,7 @@ export function parseGroupImport([header, ...rows]: SpreadsheetRecord[]): Import
   for (const row of rows) {
     const get = (column: (typeof columns)[number]) =>
       row.fields[headers.indexOf(column.toLowerCase())]?.trim() ?? '';
+    // eslint-disable-next-line unicorn/consistent-function-scoping -- closes over the per-row `get` helper
     const optional = (column: (typeof columns)[number]) => get(column) || undefined;
     if (row.invalid || row.fields.length > headers.length) return { error: 'row', line: row.line };
     const key = get('groupKey');
@@ -118,7 +124,7 @@ export function parseGroupImport([header, ...rows]: SpreadsheetRecord[]): Import
         if (
           schedule !== undefined &&
           (!Array.isArray(schedule) ||
-            !schedule.length ||
+            schedule.length === 0 ||
             schedule.some(
               (slot) =>
                 !slot ||
@@ -188,8 +194,9 @@ export function parseGroupImport([header, ...rows]: SpreadsheetRecord[]): Import
         });
         break;
       }
-      default:
+      default: {
         return { error: 'row', line: row.line };
+      }
     }
   }
   if (groups.size > 100) return { error: 'limit' };
@@ -198,7 +205,8 @@ export function parseGroupImport([header, ...rows]: SpreadsheetRecord[]): Import
   let totalStudents = 0;
   for (const { group, sessions, students, firstLine } of groups.values()) {
     if (!group) return { error: 'groupMissing', line: firstLine };
-    if (!sessions.length && !group.schedule?.length) return { error: 'sessions', line: firstLine };
+    if (sessions.length === 0 && !group.schedule?.length)
+      return { error: 'sessions', line: firstLine };
     if (sessions.length > 500 || students.length > 100) return { error: 'limit' };
     totalSessions += sessions.length;
     totalStudents += students.length;

@@ -1,9 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  AUTH_COOKIE_NAME,
-  REFRESH_TOKEN_NAME,
-  SESSION_ID_COOKIE_NAME,
-} from '@/lib/data/constants';
+import { AUTH_COOKIE_NAME, REFRESH_TOKEN_NAME, SESSION_ID_COOKIE_NAME } from '@/lib/data/constants';
 import { getPublicApiUrl } from '@/lib/data/constants/api-url.constants';
 
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
@@ -39,7 +35,10 @@ export async function POST(request: NextRequest) {
     });
 
     if (!response.ok) {
-      return NextResponse.json({ message: 'OAuth code exchange failed' }, { status: response.status });
+      return NextResponse.json(
+        { message: 'OAuth code exchange failed' },
+        { status: response.status }
+      );
     }
 
     const data = (await response.json()) as OAuthTokenPayload;

@@ -4,7 +4,7 @@ import { LoadingState } from '@/components/atoms/loading-state';
 import { use } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { IconAlertTriangle, IconCertificate, IconCheck, IconShieldCheck } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCheck, IconShieldCheck } from '@tabler/icons-react';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
 import { useVerifyCertificate } from '@/lib/hooks/certificate/use-certificate.hook';
@@ -29,14 +29,16 @@ export default function VerifyCertificatePage({ params }: VerifyPageProps) {
   if (isError || !record) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-950">
-        <Card className="w-full max-w-md border-destructive/30 shadow-lg text-center">
+        <Card className="border-destructive/30 w-full max-w-md text-center shadow-lg">
           <CardHeader>
-            <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive mb-2">
+            <div className="bg-destructive/10 text-destructive mx-auto mb-2 flex size-14 items-center justify-center rounded-full">
               <IconAlertTriangle className="size-8" />
             </div>
-            <CardTitle className="text-xl text-destructive">{t('verification.invalidTitle')}</CardTitle>
+            <CardTitle className="text-destructive text-xl">
+              {t('verification.invalidTitle')}
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 text-sm text-muted-foreground">
+          <CardContent className="text-muted-foreground space-y-4 text-sm">
             <p>{t('verification.invalidDescription')}</p>
             <Button asChild variant="outline" className="mt-2">
               <Link href="/">{t('verification.backHome')}</Link>
@@ -72,45 +74,45 @@ export default function VerifyCertificatePage({ params }: VerifyPageProps) {
             <IconShieldCheck className="size-8 text-white" />
           </div>
           <h1 className="text-xl font-bold tracking-tight">{t('verification.validTitle')}</h1>
-          <p className="text-emerald-100 text-xs mt-1">{t('verification.validSubtitle')}</p>
+          <p className="mt-1 text-xs text-emerald-100">{t('verification.validSubtitle')}</p>
         </div>
 
         <CardContent className="space-y-6 p-6">
           {/* Student Info */}
           <div className="border-b pb-4 text-center">
-            <span className="text-xs uppercase tracking-wider text-muted-foreground block">
+            <span className="text-muted-foreground block text-xs tracking-wider uppercase">
               {t('verification.awardedTo')}
             </span>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">
+            <h2 className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
               {record.studentNameAr || record.studentNameEn}
             </h2>
-            {record.studentNameEn && record.studentNameAr && (
-              <p className="text-sm text-muted-foreground mt-0.5">{record.studentNameEn}</p>
-            )}
+            {record.studentNameEn && record.studentNameAr ? (
+              <p className="text-muted-foreground mt-0.5 text-sm">{record.studentNameEn}</p>
+            ) : null}
           </div>
 
           {/* Academic Details */}
           <div className="space-y-3 rounded-lg bg-slate-50 p-4 dark:bg-slate-800/50">
-            {record.organizationName && (
+            {record.organizationName ? (
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">{t('verification.organization')}:</span>
                 <span className="font-semibold">{record.organizationName}</span>
               </div>
-            )}
+            ) : null}
 
-            {record.courseName && (
+            {record.courseName ? (
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">{t('verification.course')}:</span>
                 <span className="font-semibold">{record.courseName}</span>
               </div>
-            )}
+            ) : null}
 
-            {record.levelName && (
+            {record.levelName ? (
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">{t('verification.level')}:</span>
                 <span className="font-semibold">{record.levelName}</span>
               </div>
-            )}
+            ) : null}
 
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">{t('verification.serial')}:</span>
@@ -122,14 +124,14 @@ export default function VerifyCertificatePage({ params }: VerifyPageProps) {
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">{t('verification.issueDate')}:</span>
               <span className="font-medium">
-                {issuedDate} <span className="text-xs text-muted-foreground">({issuedDateEn})</span>
+                {issuedDate} <span className="text-muted-foreground text-xs">({issuedDateEn})</span>
               </span>
             </div>
           </div>
 
           {/* Authenticity Guarantee Note */}
           <div className="flex items-start gap-2 rounded-md bg-emerald-50 p-3 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-            <IconCheck className="size-4 shrink-0 mt-0.5" />
+            <IconCheck className="mt-0.5 size-4 shrink-0" />
             <p>{t('verification.officialRecordNotice')}</p>
           </div>
         </CardContent>

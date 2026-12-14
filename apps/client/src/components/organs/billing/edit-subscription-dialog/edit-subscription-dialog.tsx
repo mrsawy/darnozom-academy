@@ -2,11 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import {
-  BillingSubscriptionStatus,
-  type Currency,
-  SubscriptionType,
-} from '@darnozom/shared-types';
+import { BillingSubscriptionStatus, type Currency, SubscriptionType } from '@darnozom/shared-types';
 import { Button } from '@/components/atoms/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/atoms/dialog';
 import { Input } from '@/components/atoms/input';

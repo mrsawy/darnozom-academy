@@ -1,11 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { BillingSubscriptionStatus, Currency, GroupPaymentStatus, SubscriptionType } from '@darnozom/shared-types';
+import {
+  BillingSubscriptionStatus,
+  Currency,
+  GroupPaymentStatus,
+  SubscriptionType,
+} from '@darnozom/shared-types';
 import { SubscriptionsCard } from './subscriptions-card';
 import type { IGroupDetail } from '@/lib/types/academics/academics';
 
 vi.mock('@/i18n/navigation', () => ({
-  Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
 }));
 vi.mock('next-intl', () => ({
   // eslint-disable-next-line unicorn/consistent-function-scoping -- vi.mock factories are hoisted
@@ -31,8 +38,20 @@ vi.mock('@/lib/hooks/billing/use-billing.hook', () => ({
   }),
   useReceiptQueue: () => ({
     data: [
-      { _id: 'p1', amountMinor: 10_000, currency: Currency.EGP, method: 'MANUAL_TRANSFER', createdAt: '2026-01-01T00:00:00.000Z' },
-      { _id: 'p2', amountMinor: 20_000, currency: Currency.EGP, method: 'MANUAL_TRANSFER', createdAt: '2026-01-02T00:00:00.000Z' },
+      {
+        _id: 'p1',
+        amountMinor: 10_000,
+        currency: Currency.EGP,
+        method: 'MANUAL_TRANSFER',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+      {
+        _id: 'p2',
+        amountMinor: 20_000,
+        currency: Currency.EGP,
+        method: 'MANUAL_TRANSFER',
+        createdAt: '2026-01-02T00:00:00.000Z',
+      },
     ],
     isLoading: false,
   }),

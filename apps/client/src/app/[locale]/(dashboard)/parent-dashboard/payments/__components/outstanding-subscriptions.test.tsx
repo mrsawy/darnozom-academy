@@ -1,12 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { Currency, SubscriptionType, BillingSubscriptionStatus } from '@darnozom/shared-types';
-import { OutstandingSubscriptions, type OutstandingSubscriptionRow } from './outstanding-subscriptions';
+import {
+  OutstandingSubscriptions,
+  type OutstandingSubscriptionRow,
+} from './outstanding-subscriptions';
 import type { IBillingSubscription } from '@/lib/types/billing/billing';
 
 vi.mock('next-intl', () => ({
   // eslint-disable-next-line unicorn/consistent-function-scoping -- vi.mock factories are hoisted
-  useTranslations: () => (key: string, vars?: Record<string, unknown>) => (vars ? `${key}:${JSON.stringify(vars)}` : key),
+  useTranslations: () => (key: string, vars?: Record<string, unknown>) =>
+    vars ? `${key}:${JSON.stringify(vars)}` : key,
   useLocale: () => 'en',
 }));
 
@@ -25,7 +29,13 @@ const SUBSCRIPTION: IBillingSubscription = {
 };
 
 const ROW: OutstandingSubscriptionRow = {
-  balance: { subscriptionId: 'sub-1', currency: Currency.EGP, outstandingMinor: 3000, chargeCount: 3, studentIds: ['child-1'] },
+  balance: {
+    subscriptionId: 'sub-1',
+    currency: Currency.EGP,
+    outstandingMinor: 3000,
+    chargeCount: 3,
+    studentIds: ['child-1'],
+  },
   subscription: SUBSCRIPTION,
   studentNames: ['Ahmed'],
 };
@@ -41,6 +51,7 @@ describe('OutstandingSubscriptions', () => {
   it('calls onPay with the row when its pay button is clicked', () => {
     const onPay = vi.fn();
     render(<OutstandingSubscriptions rows={[ROW]} onPay={onPay} />);
+    // eslint-disable-next-line testing-library/no-node-access -- HTMLElement#click(), not DOM traversal
     screen.getByRole('button', { name: 'pay' }).click();
     expect(onPay).toHaveBeenCalledWith(ROW);
   });

@@ -1,9 +1,4 @@
-import {
-  CustomComponentRenderMode,
-  renderParameterizedComponentHtml,
-  sanitizeCssString,
-  sanitizeInlineHtml,
-} from '@darnozom/shared-types';
+import { CustomComponentRenderMode, renderParameterizedComponentHtml, sanitizeCssString, sanitizeInlineHtml } from '@darnozom/shared-types';
 
 describe('HTML & CSS Sanitizer and Parameterized Puck Renderer', () => {
   it('strips script tags, event handlers, and javascript: URLs in inline mode', () => {
@@ -48,7 +43,8 @@ describe('HTML & CSS Sanitizer and Parameterized Puck Renderer', () => {
   });
 
   it('neutralizes CSS expressions, @import, and closing style breakouts', () => {
-    const css = `.card { background: url(javascript:alert(1)); width: expression(alert(1)); } @import "https://evil.test/x.css"; </style><script>alert(1)</script>`;
+    const css =
+      '.card { background: url(javascript:alert(1)); width: expression(alert(1)); } @import "https://evil.test/x.css"; </style><script>alert(1)</script>';
     const safeCss = sanitizeCssString(css);
     expect(safeCss).not.toContain('javascript:');
     expect(safeCss).not.toContain('expression(');

@@ -5,7 +5,10 @@ import type { Data } from '@puckeditor/core';
 import type { ICustomComponentItem } from '@darnozom/shared-types';
 import { expandLegacyHtmlPage } from './expand-legacy-html-page';
 
-const subscribe = () => () => {};
+const noop = () => {
+  /* nothing to unsubscribe from */
+};
+const subscribe = () => noop;
 const isBrowser = () => true;
 const isServer = () => false;
 

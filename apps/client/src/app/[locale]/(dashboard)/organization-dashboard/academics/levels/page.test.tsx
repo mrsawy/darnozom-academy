@@ -5,10 +5,16 @@ import { expect, it, vi } from 'vitest';
 import messages from '../../../../../../../messages/en.json';
 import LevelsPage from './page';
 
+// eslint-disable-next-line jsx-a11y/anchor-has-content -- children are forwarded through props
 vi.mock('@/i18n/navigation', () => ({ Link: (props: ComponentProps<'a'>) => <a {...props} /> }));
-vi.mock('@/lib/store/userStore', () => ({ default: () => undefined }));
+vi.mock('@/lib/store/userStore', () => ({
+  default: () => {
+    /* no signed-in user */
+  },
+}));
 vi.mock('@/lib/hooks/user/use-user.hook', async () => {
-  const { Actions, Subjects } = await import('@darnozom/shared-types');
+  const { Actions, Subjects } =
+    await vi.importActual<typeof import('@darnozom/shared-types')>('@darnozom/shared-types');
   return {
     useAuthUser: () => ({
       data: { role: { permissions: [{ action: Actions.MANAGE, subject: Subjects.ALL }] } },
@@ -44,6 +50,7 @@ it('renders levels from multiple courses and opens the shared level controls', a
   const root = createRoot(container);
 
   try {
+    // eslint-disable-next-line testing-library/no-unnecessary-act -- `root` is a react-dom/client root, not a Testing Library render
     await act(async () => {
       root.render(
         <NextIntlClientProvider locale="en" timeZone="Africa/Cairo" messages={messages}>
@@ -53,9 +60,9 @@ it('renders levels from multiple courses and opens the shared level controls', a
     });
     const rows = [...container.querySelectorAll('tbody tr')];
     expect(rows).toHaveLength(2);
-    expect(rows[0].textContent).toContain('BeginnerReading');
-    expect(rows[1].textContent).toContain('IntermediateWriting');
-    expect(rows[1].textContent).toContain('Age-range editor');
+    expect(rows[0]).toHaveTextContent(/BeginnerReading/);
+    expect(rows[1]).toHaveTextContent(/IntermediateWriting/);
+    expect(rows[1]).toHaveTextContent(/Age-range editor/);
 
     const editLevel = [...rows[1].querySelectorAll('button')].find(
       (button) => button.textContent?.trim() === messages.Academics.programs.editLevel

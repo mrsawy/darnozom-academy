@@ -12,8 +12,6 @@ import { BillingCycle } from '@/lib/types/course/enum/BillingCycle.enum';
 import { usePublicAgeRanges } from '@/lib/hooks/age-range/use-age-ranges.hook';
 import MultipleSelector, { Option } from '@/components/molecules/multi-select/multi-select';
 
-const ALL_VALUE = '__all__';
-
 interface CategoryFilterFieldProps {
   value?: string;
   onChange: (value?: string) => void;

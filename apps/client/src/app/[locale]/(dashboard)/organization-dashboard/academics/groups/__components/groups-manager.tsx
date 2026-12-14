@@ -50,7 +50,10 @@ export function GroupsManager() {
     <div className="space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t('groups.title')}</h1>
-        <div className="flex flex-wrap gap-2"><GroupImportDialog /><QuickGroupDialog /></div>
+        <div className="flex flex-wrap gap-2">
+          <GroupImportDialog />
+          <QuickGroupDialog />
+        </div>
       </div>
       <AcademicHierarchyNotice />
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -92,7 +95,7 @@ export function GroupsManager() {
               return (
                 <TableRow
                   key={group._id}
-                  className="cursor-pointer transition-colors hover:bg-muted/50"
+                  className="hover:bg-muted/50 cursor-pointer transition-colors"
                   tabIndex={0}
                   role="button"
                   onClick={() => router.push(groupUrl)}

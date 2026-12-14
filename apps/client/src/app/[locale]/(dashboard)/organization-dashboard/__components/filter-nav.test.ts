@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles */
 import { describe, expect, it } from 'vitest';
 import { Roles } from '@darnozom/shared-types';
 import { isNavItemVisible } from './filter-nav';
@@ -37,7 +38,12 @@ describe('isNavItemVisible', () => {
     });
 
     it('shows instructorOnly items for instructor-only user', () => {
-      const teacherItem = { key: 'my-groups', titleKey: 'navMain.myGroups', url: '/org/my-groups', instructorOnly: true };
+      const teacherItem = {
+        key: 'my-groups',
+        titleKey: 'navMain.myGroups',
+        url: '/org/my-groups',
+        instructorOnly: true,
+      };
       expect(isNavItemVisible(teacherItem, instructorUser)).toBe(true);
     });
 

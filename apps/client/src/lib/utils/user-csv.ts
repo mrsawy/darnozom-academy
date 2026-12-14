@@ -41,11 +41,22 @@ export const userCsvGroups = {
 export const userCsvColumns = Object.values(userCsvGroups).flat();
 type UserCsvColumn = (typeof userCsvColumns)[number];
 type CsvCells = Partial<Record<UserCsvColumn, string>>;
-type CsvRow = { line: number; cells: CsvCells; invalid: boolean };
-export type SpreadsheetRecord = { line: number; fields: string[]; invalid: boolean };
+interface CsvRow {
+  line: number;
+  cells: CsvCells;
+  invalid: boolean;
+}
+export interface SpreadsheetRecord {
+  line: number;
+  fields: string[];
+  invalid: boolean;
+}
 
-export type CsvAvailability = { timezone: string; slots: AvailabilitySlot[] };
-export type CsvDefaults = {
+export interface CsvAvailability {
+  timezone: string;
+  slots: AvailabilitySlot[];
+}
+export interface CsvDefaults {
   country: Country;
   status: UserStatus;
   language: string;
@@ -53,7 +64,7 @@ export type CsvDefaults = {
   darkMode: boolean;
   availabilityTimezone: string;
   availability?: CsvAvailability;
-};
+}
 
 export const userCsvDefaults: CsvDefaults = {
   country: Country.Egypt,
@@ -85,7 +96,7 @@ function decodeCell(value: string) {
 
 /** Reads CSV records, keeping their original starting line for import feedback. */
 export function readCsvRecords(source: string, delimiter = ','): SpreadsheetRecord[] {
-  const input = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const input = source.replace(/^\uFEFF/, '').replaceAll(/\r\n?/g, '\n');
   const records: SpreadsheetRecord[] = [];
   let fields: string[] = [];
   let value = '';
@@ -178,7 +189,7 @@ export function parseUserImportRecords(
 
 function readArray(value: string) {
   const parsed: unknown = JSON.parse(value);
-  if (!Array.isArray(parsed)) throw new Error();
+  if (!Array.isArray(parsed)) throw new Error('Expected a JSON array');
   return parsed as unknown[];
 }
 
@@ -214,7 +225,7 @@ export function getCsvUser(cells: CsvCells, defaults: CsvDefaults) {
       if (key.endsWith('Ids')) {
         target[key] = readArray(value);
       } else if (key === 'emailNotifications' || key === 'darkMode') {
-        if (!/^(true|false)$/i.test(value)) throw new Error();
+        if (!/^(true|false)$/i.test(value)) throw new Error('Expected true or false');
         target[key] = value.toLowerCase() === 'true';
       } else {
         target[key] = value;
@@ -245,7 +256,7 @@ function csvCell(value: unknown) {
   if (value == null) return '';
   const text = Array.isArray(value) ? JSON.stringify(value) : String(value);
   const safe = text.startsWith("'") || dangerousCell.test(text) ? "'" + text : text;
-  return /[",\r\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
+  return /[",\r\n]/.test(safe) ? '"' + safe.replaceAll('"', '""') + '"' : safe;
 }
 
 export const userCsvHeader = userCsvColumns.join(',') + '\r\n';
@@ -255,15 +266,13 @@ export function encodeUserCsvRow(user: Record<string, unknown>) {
     userCsvColumns
       .map((column) => {
         if (column === 'password' || column === 'confirmPassword') return '';
-        const value = column
-          .split('.')
-          .reduce<unknown>(
-            (current, key) =>
-              current && typeof current === 'object'
-                ? (current as Record<string, unknown>)[key]
-                : undefined,
-            user
-          );
+        let value: unknown = user;
+        for (const key of column.split('.')) {
+          value =
+            value && typeof value === 'object'
+              ? (value as Record<string, unknown>)[key]
+              : undefined;
+        }
         return csvCell(
           column === 'profile.dateOfBirth' && typeof value === 'string'
             ? value.split('T')[0]

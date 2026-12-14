@@ -57,7 +57,7 @@ function setup() {
     startDateChanged: jest.fn(async () => true),
   };
   const parentService = { validateParentChildLink: jest.fn() };
-  const groupTeacher = { assertScheduleChangeFits: jest.fn().mockResolvedValue(undefined) };
+  const groupTeacher = { assertScheduleChangeFits: jest.fn().mockResolvedValue(undefined as never) };
   const taskClosing = { closeDoneItems: jest.fn(async () => 0), closeAll: jest.fn(async () => 0) };
   const sessionSchedule = { regenerateUpcoming: jest.fn(async () => ({ removed: 0, created: 0 })) };
   const service = new GroupService(

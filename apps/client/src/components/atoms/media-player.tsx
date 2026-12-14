@@ -2193,7 +2193,8 @@ function MediaPlayerTime(props: MediaPlayerTimeProps) {
 }
 
 interface MediaPlayerPlaybackSpeedProps
-  extends React.ComponentPropsWithoutRef<typeof DropdownMenuTrigger>,
+  extends
+    React.ComponentPropsWithoutRef<typeof DropdownMenuTrigger>,
     ButtonProps,
     Omit<React.ComponentPropsWithoutRef<typeof DropdownMenu>, 'dir'>,
     Pick<React.ComponentPropsWithoutRef<typeof DropdownMenuContent>, 'sideOffset'> {
@@ -2782,7 +2783,8 @@ function MediaPlayerPortal(props: MediaPlayerPortalProps) {
 }
 
 interface MediaPlayerTooltipProps
-  extends React.ComponentProps<typeof Tooltip>,
+  extends
+    React.ComponentProps<typeof Tooltip>,
     Pick<React.ComponentProps<typeof TooltipContent>, 'sideOffset'> {
   tooltip?: string;
   shortcut?: string | string[];

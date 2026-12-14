@@ -61,6 +61,7 @@ export function TrainingCourseDetail({ courseId }: { courseId: string }) {
               onChange={(e) => setName(e.target.value)}
               maxLength={120}
               required
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- focus moves to the first field when the dialog opens
               autoFocus
               aria-label={t('programs.editName')}
             />
@@ -137,9 +138,9 @@ export function TrainingCourseDetail({ courseId }: { courseId: string }) {
             <Trash2 className="size-4" />
             {t('programs.deleteTrainingCourse')}
           </ConfirmButton>
-          {!canDelete ? (
+          {canDelete ? null : (
             <p className="text-muted-foreground text-xs">{t('programs.deleteBlocked')}</p>
-          ) : null}
+          )}
         </div>
       ) : null}
     </div>

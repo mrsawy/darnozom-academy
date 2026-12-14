@@ -88,8 +88,22 @@ describe('PayDialog', () => {
 
   it('lists each enabled manual transfer config as its own selectable option', () => {
     const configs: IPaymentMethodConfig[] = [
-      { _id: 'c1', key: 'INSTAPAY', kind: 'BUILT_IN', label: 'InstaPay', enabled: true, fields: [] },
-      { _id: 'c2', key: 'WALLET_TRANSFER', kind: 'BUILT_IN', label: 'Wallet Transfer', enabled: true, fields: [] },
+      {
+        _id: 'c1',
+        key: 'INSTAPAY',
+        kind: 'BUILT_IN',
+        label: 'InstaPay',
+        enabled: true,
+        fields: [],
+      },
+      {
+        _id: 'c2',
+        key: 'WALLET_TRANSFER',
+        kind: 'BUILT_IN',
+        label: 'Wallet Transfer',
+        enabled: true,
+        fields: [],
+      },
     ];
     render(
       <PayDialog
@@ -105,7 +119,14 @@ describe('PayDialog', () => {
 
   it('shows the manual transfer panel when a config is selected', () => {
     const configs: IPaymentMethodConfig[] = [
-      { _id: 'c1', key: 'INSTAPAY', kind: 'BUILT_IN', label: 'InstaPay', enabled: true, fields: [] },
+      {
+        _id: 'c1',
+        key: 'INSTAPAY',
+        kind: 'BUILT_IN',
+        label: 'InstaPay',
+        enabled: true,
+        fields: [],
+      },
     ];
     render(
       <PayDialog

@@ -12,13 +12,20 @@ const FOLLOW_UP = id(20);
 const STUDENT = id(2);
 const actor: AcademicsActor = { _id: String(id(90)), organizationId: String(ORG), roleName: Roles.COORDINATOR, additionalRoles: [] };
 
-const row = (over: Record<string, unknown> = {}) => ({ _id: FOLLOW_UP, organizationId: ORG, groupId: GROUP, sessionId: id(11), studentId: STUDENT, ...over });
+const row = (over: Record<string, unknown> = {}) => ({
+  _id: FOLLOW_UP,
+  organizationId: ORG,
+  groupId: GROUP,
+  sessionId: id(11),
+  studentId: STUDENT,
+  ...over,
+});
 
 function setup() {
   const followUpModel = { find: jest.fn(), findOne: jest.fn(), updateOne: jest.fn().mockReturnValue(mockQuery({ modifiedCount: 1 })) };
   const groupModel = { findOne: jest.fn() };
   const userModel = { find: jest.fn().mockReturnValue(mockQuery([{ _id: STUDENT, firstName: 'Amal', lastName: 'K' }])) };
-  const groupStudents = { markWithdrawn: jest.fn().mockResolvedValue(undefined) };
+  const groupStudents = { markWithdrawn: jest.fn().mockResolvedValue(undefined as never) };
   const service = new FollowUpService(followUpModel as never, groupModel as never, userModel as never, groupStudents as never);
   return { service, followUpModel, groupModel, userModel, groupStudents };
 }
@@ -49,7 +56,11 @@ describe('FollowUpService.update', () => {
     await service.update(actor, String(FOLLOW_UP), { parentFeedback: '  very happy ', decision: FollowUpDecision.CONTINUE });
     const [filter, update] = followUpModel.updateOne.mock.calls[0];
     expect(filter).toEqual({ _id: FOLLOW_UP });
-    expect(update.$set).toMatchObject({ parentFeedback: 'very happy', decision: FollowUpDecision.CONTINUE, recordedBy: new Types.ObjectId(actor._id) });
+    expect(update.$set).toMatchObject({
+      parentFeedback: 'very happy',
+      decision: FollowUpDecision.CONTINUE,
+      recordedBy: new Types.ObjectId(actor._id),
+    });
     expect(update.$set.recordedAt).toBeInstanceOf(Date);
     expect(groupStudents.markWithdrawn).not.toHaveBeenCalled();
   });
@@ -71,7 +82,9 @@ describe('FollowUpService.update', () => {
   it('404s for a follow-up outside the organization', async () => {
     const { service, followUpModel, groupStudents } = setup();
     followUpModel.findOne.mockReturnValue(mockQuery(null));
-    await expect(service.update(actor, String(FOLLOW_UP), { decision: FollowUpDecision.WITHDRAW })).rejects.toThrow(new NotFoundException(AcademicsErrors.FOLLOW_UP_NOT_FOUND));
+    await expect(service.update(actor, String(FOLLOW_UP), { decision: FollowUpDecision.WITHDRAW })).rejects.toThrow(
+      new NotFoundException(AcademicsErrors.FOLLOW_UP_NOT_FOUND)
+    );
     expect(followUpModel.findOne.mock.calls[0][0]).toEqual({ _id: FOLLOW_UP, organizationId: ORG });
     expect(groupStudents.markWithdrawn).not.toHaveBeenCalled();
   });

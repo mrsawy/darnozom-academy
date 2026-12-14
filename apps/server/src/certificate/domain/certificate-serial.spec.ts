@@ -4,7 +4,7 @@ describe('formatCertificateSerial', () => {
   it('formats serial with 6-digit zero-padded sequence', () => {
     expect(formatCertificateSerial('NOZOM', 2026, 1)).toBe('NOZOM-2026-000001');
     expect(formatCertificateSerial('NOZOM', 2026, 42)).toBe('NOZOM-2026-000042');
-    expect(formatCertificateSerial('NOZOM', 2026, 123456)).toBe('NOZOM-2026-123456');
+    expect(formatCertificateSerial('NOZOM', 2026, 123_456)).toBe('NOZOM-2026-123456');
   });
 
   it('falls back to ACAD if shortCode is empty or invalid', () => {

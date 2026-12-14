@@ -10,9 +10,7 @@ const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 
 @Injectable()
 export class MessageTemplateService {
-  constructor(
-    @InjectModel(MessageTemplate.name) private readonly model: Model<MessageTemplate>,
-  ) {}
+  constructor(@InjectModel(MessageTemplate.name) private readonly model: Model<MessageTemplate>) {}
 
   async create(organizationId: string, createdBy: string, dto: CreateMessageTemplateDtoServer): Promise<MessageTemplate> {
     const unknown = validateVariables(dto.context as TemplateContext, dto.body);
@@ -31,7 +29,13 @@ export class MessageTemplateService {
   }
 
   async findAll(organizationId: string): Promise<MessageTemplate[]> {
-    return this.model.find({ organizationId: oid(organizationId), deletedAt: null }).sort({ name: 1 }).exec();
+    return (
+      this.model
+        .find({ organizationId: oid(organizationId), deletedAt: null })
+        // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
+        .sort({ name: 1 })
+        .exec()
+    );
   }
 
   async findOne(organizationId: string, id: string): Promise<MessageTemplate> {

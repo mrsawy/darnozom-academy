@@ -149,10 +149,7 @@ export class UserControllerMessage {
 
   @MessagePattern('users.organizationImportCsvRow')
   @RequirePermissionsGuard({ action: Actions.CREATE, subject: Subjects.USER })
-  async organizationImportCsvRow(
-    @Ctx() context: IUserContext,
-    @Payload(new RpcValidationPipe()) { user, availability }: ImportUserCsvRowDto
-  ) {
+  async organizationImportCsvRow(@Ctx() context: IUserContext, @Payload(new RpcValidationPipe()) { user, availability }: ImportUserCsvRowDto) {
     const { country, ...payload } = user;
     const ability = context.userAbility;
     const assignsStaff = ![Roles.STUDENT, Roles.PARENT, Roles.INSTRUCTOR].includes(payload.roleName);
@@ -211,7 +208,9 @@ export class UserControllerMessage {
         await this.userService.validateCsvUserRelationships(payload, organizationId, session);
       }
       const createdUser = await this.organizationAccounts.create(
-        new mongoose.Types.ObjectId(organizationId), csv ? payload : convertObjectValuesToObjectId(payload), session
+        new mongoose.Types.ObjectId(organizationId),
+        csv ? payload : convertObjectValuesToObjectId(payload),
+        session
       );
       if (csv?.availability) {
         await this.userService.createCsvAvailability(organizationId, createdUser._id, csv.availability, session);

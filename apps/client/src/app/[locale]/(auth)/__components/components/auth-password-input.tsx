@@ -8,8 +8,10 @@ import { Label } from '@/components/atoms/label';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 
-export interface AuthPasswordInputProps
-  extends Omit<React.ComponentProps<typeof Input>, 'className' | 'type'> {
+export interface AuthPasswordInputProps extends Omit<
+  React.ComponentProps<typeof Input>,
+  'className' | 'type'
+> {
   label: string;
   htmlFor?: string;
   placeholder?: string;

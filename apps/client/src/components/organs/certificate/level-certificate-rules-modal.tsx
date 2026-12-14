@@ -36,10 +36,10 @@ export function LevelCertificateRulesModal({
   const updateLevel = useUpdateLevel();
 
   const [minAttendancePercent, setMinAttendancePercent] = useState<string>(
-    rules?.minAttendancePercent != null ? String(rules.minAttendancePercent) : ''
+    rules?.minAttendancePercent == null ? '' : String(rules.minAttendancePercent)
   );
   const [minHomeworkAverage, setMinHomeworkAverage] = useState<string>(
-    rules?.minHomeworkAverage != null ? String(rules.minHomeworkAverage) : ''
+    rules?.minHomeworkAverage == null ? '' : String(rules.minHomeworkAverage)
   );
   const [requireExamPass, setRequireExamPass] = useState<boolean>(Boolean(rules?.requireExamPass));
   const [requireFullyPaid, setRequireFullyPaid] = useState<boolean>(

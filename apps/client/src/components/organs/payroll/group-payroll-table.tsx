@@ -46,6 +46,9 @@ const STATUS_STYLE: Record<PayStatementStatus, string> = {
  * The month seen group by group: what each group's teacher costs against what the group collected.
  * Built only from the statements' frozen lines, so it always agrees with the by-teacher view.
  */
+const share = (amount: number, collected: number) =>
+  collected > 0 ? `${Math.round((amount / collected) * 100)}%` : '—';
+
 export function GroupPayrollTable({ statements, teacherNames, isLoading }: GroupPayrollTableProps) {
   const t = useTranslations('Payroll');
   const locale = useLocale();
@@ -91,9 +94,6 @@ export function GroupPayrollTable({ statements, teacherNames, isLoading }: Group
     current.amount += row.amount;
     totals.set(row.currency, current);
   }
-
-  const share = (amount: number, collected: number) =>
-    collected > 0 ? `${Math.round((amount / collected) * 100)}%` : '—';
 
   return (
     <div className="bg-card overflow-x-auto rounded-lg border shadow-sm">

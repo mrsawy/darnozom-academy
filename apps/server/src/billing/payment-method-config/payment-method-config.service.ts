@@ -5,8 +5,10 @@ import { BillingErrors, PaymentMethodFieldType } from '@darnozom/shared-types';
 import { BillingActor } from '../billing.types';
 import { PaymentMethodConfig } from '../entities/payment-method-config.entity';
 import { FamilyService } from '../family/family.service';
+import { trimChar } from 'src/utils/string-trim.utils';
 
-const oid = (id: string | Types.ObjectId) => (Types.ObjectId.isValid(String(id)) ? new Types.ObjectId(String(id)) : (id as unknown as Types.ObjectId));
+const oid = (id: string | Types.ObjectId) =>
+  Types.ObjectId.isValid(String(id)) ? new Types.ObjectId(String(id)) : (id as unknown as Types.ObjectId);
 const DUPLICATE_KEY = 11_000;
 
 export interface PaymentMethodConfigFieldInput {
@@ -69,11 +71,13 @@ const toFields = (inputs: PaymentMethodConfigFieldInput[]) =>
   }));
 
 const slugify = (label: string) =>
-  label
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
+  trimChar(
+    label
+      .trim()
+      .toUpperCase()
+      .replaceAll(/[^A-Z0-9]+/g, '_'),
+    '_'
+  );
 
 @Injectable()
 export class PaymentMethodConfigService {

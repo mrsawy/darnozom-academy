@@ -26,12 +26,16 @@ describe('UserService.setAdditionalRoles', () => {
 
   it('rejects users outside the organization', async () => {
     const { service } = serviceWith(null);
-    await expect(service.setAdditionalRoles(orgId, userId, [])).rejects.toThrow(new NotFoundException(AcademicsErrors.USER_NOT_FOUND_IN_ORGANIZATION));
+    await expect(service.setAdditionalRoles(orgId, userId, [])).rejects.toThrow(
+      new NotFoundException(AcademicsErrors.USER_NOT_FOUND_IN_ORGANIZATION)
+    );
   });
 
   it('rejects invalid combinations', async () => {
     const { service, userModel } = serviceWith({ _id: userId, roleName: Roles.STUDENT });
-    await expect(service.setAdditionalRoles(orgId, userId, [Roles.INSTRUCTOR])).rejects.toThrow(new BadRequestException(AcademicsErrors.ADDITIONAL_ROLES_INVALID));
+    await expect(service.setAdditionalRoles(orgId, userId, [Roles.INSTRUCTOR])).rejects.toThrow(
+      new BadRequestException(AcademicsErrors.ADDITIONAL_ROLES_INVALID)
+    );
     expect(userModel.updateOne).not.toHaveBeenCalled();
   });
 });

@@ -7,7 +7,7 @@ interface BuildCustomPageMetadataInput {
   locale: string;
   page: Pick<IPage, 'title' | 'slug' | 'seo'>;
   organization: Pick<Organization, 'name' | 'settings'> & {
-    customDomains?: Array<Pick<CustomDomainEntry, 'hostname' | 'homePageSlug'>>;
+    customDomains?: Pick<CustomDomainEntry, 'hostname' | 'homePageSlug'>[];
   };
   customDomain?: string | null;
 }

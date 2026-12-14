@@ -94,11 +94,12 @@ export class PayrollService {
         if (!group) continue;
 
         const groupSessions = countable.filter((s) => String(s.groupId) === groupId);
-        const minutes = groupSessions.reduce((acc, s) => {
+        let minutes = 0;
+        for (const s of groupSessions) {
           const startMs = s.startsAt.getTime();
           const endMs = s.endsAt ? s.endsAt.getTime() : startMs;
-          return acc + Math.max(0, Math.round((endMs - startMs) / 60_000));
-        }, 0);
+          minutes += Math.max(0, Math.round((endMs - startMs) / 60_000));
+        }
 
         const subscriptions = await this.countActiveSubscriptions(orgOid, rule.groupId, rule.currency, monthInterval);
         const collected = await this.collectedForGroup(orgOid, rule.groupId, rule.currency, monthInterval);

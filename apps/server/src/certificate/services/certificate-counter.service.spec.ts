@@ -18,7 +18,7 @@ describe('CertificateCounterService', () => {
     expect(counterModel.findOneAndUpdate).toHaveBeenCalledWith(
       { organizationId: orgId, key: 'certificate-2026' },
       { $inc: { sequence: 1 } },
-      { new: true, upsert: true },
+      { new: true, upsert: true }
     );
   });
 });

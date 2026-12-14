@@ -17,11 +17,13 @@ const { quickCreate, importWorkbook, reportProgress } = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock('@/i18n/navigation', () => ({
+  // eslint-disable-next-line jsx-a11y/anchor-has-content -- children are forwarded through props
   Link: (props: ComponentProps<'a'>) => <a {...props} />,
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock('@/lib/store/userStore', async () => {
-  const { Actions, Subjects } = await import('@darnozom/shared-types');
+  const { Actions, Subjects } =
+    await vi.importActual<typeof import('@darnozom/shared-types')>('@darnozom/shared-types');
   return {
     default: () => ({ role: { permissions: [{ action: Actions.MANAGE, subject: Subjects.ALL }] } }),
   };
@@ -77,6 +79,7 @@ it('reviews a weekly workbook, edits dates and group data, and imports only on a
   const button = (label: string) =>
     [...document.querySelectorAll('button')].find((el) => el.textContent?.trim() === label)!;
   try {
+    // eslint-disable-next-line testing-library/no-unnecessary-act -- `root` is a react-dom/client root, not a Testing Library render
     await act(async () =>
       root.render(
         <NextIntlClientProvider locale="en" timeZone="Africa/Cairo" messages={messages}>
@@ -205,6 +208,7 @@ describe.each([
         (element) => element.textContent?.trim() === text
       );
     try {
+      // eslint-disable-next-line testing-library/no-unnecessary-act -- `root` is a react-dom/client root, not a Testing Library render
       await act(async () => {
         root.render(
           <NextIntlClientProvider locale="en" timeZone="Africa/Cairo" messages={messages}>

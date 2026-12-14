@@ -51,12 +51,17 @@ describe('certificate.action', () => {
   it('confirmCertificateName calls certificates.confirmName', async () => {
     vi.mocked(createAuthorizedNatsRequest).mockResolvedValue({ _id: 'c1' });
     const result = await certAction.confirmCertificateName('c1');
-    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('certificates.confirmName', { id: 'c1' });
+    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('certificates.confirmName', {
+      id: 'c1',
+    });
     expect(result).toEqual({ _id: 'c1' });
   });
 
   it('issueCertificate calls certificates.issue', async () => {
-    vi.mocked(createAuthorizedNatsRequest).mockResolvedValue({ _id: 'c1', status: CertificateStatus.ISSUED });
+    vi.mocked(createAuthorizedNatsRequest).mockResolvedValue({
+      _id: 'c1',
+      status: CertificateStatus.ISSUED,
+    });
     const result = await certAction.issueCertificate('c1');
     expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('certificates.issue', { id: 'c1' });
     expect(result).toEqual({ _id: 'c1', status: CertificateStatus.ISSUED });
@@ -74,7 +79,9 @@ describe('certificate.action', () => {
     });
 
     const result = await certAction.verifyCertificatePublic('token-123');
-    expect(createNatsRequest).toHaveBeenCalledWith('certificates.verifyPublic', { token: 'token-123' });
+    expect(createNatsRequest).toHaveBeenCalledWith('certificates.verifyPublic', {
+      token: 'token-123',
+    });
     expect(result).toBeDefined();
   });
 

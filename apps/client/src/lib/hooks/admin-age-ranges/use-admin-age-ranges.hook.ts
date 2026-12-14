@@ -56,7 +56,8 @@ export function useCreateAgeRange() {
 
 export function useUpdateAgeRange() {
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateAgeRangePayload }) => updateAgeRange(id, data),
+    mutationFn: ({ id, data }: { id: string; data: UpdateAgeRangePayload }) =>
+      updateAgeRange(id, data),
     ...useAgeRangeMutationHandlers('updated'),
   });
 }

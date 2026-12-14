@@ -1,12 +1,17 @@
-import { BillingSubscriptionStatus, Currency, FamilyPaymentState, FamilyPaymentStatus, LedgerEntryType, SubscriptionType } from '@darnozom/shared-types';
+import {
+  BillingSubscriptionStatus,
+  Currency,
+  FamilyPaymentState,
+  FamilyPaymentStatus,
+  LedgerEntryType,
+  SubscriptionType,
+} from '@darnozom/shared-types';
 import { Types } from 'mongoose';
 import { FamilyPaymentStatusService } from './family-payment-status.service';
 
 const GROUP = new Types.ObjectId();
 const STUDENT_1 = new Types.ObjectId();
 const STUDENT_2 = new Types.ObjectId();
-const SIBLING_1 = new Types.ObjectId();
-const SIBLING_2 = new Types.ObjectId();
 const DUE_PAST = new Date('2026-03-01T00:00:00.000Z');
 const COHORT_START = new Date('2026-04-01T00:00:00.000Z');
 const NOW = new Date('2026-03-20T00:00:00.000Z');
@@ -118,7 +123,7 @@ describe('FamilyPaymentStatusService.forGroup', () => {
     expect(result.get(String(STUDENT_2))).toBe(FamilyPaymentStatus.UNPAID);
   });
 
-  it('queries charges scoped to the active subscription only, so an ended subscription\'s unpaid charge never reaches the ledger query', async () => {
+  it("queries charges scoped to the active subscription only, so an ended subscription's unpaid charge never reaches the ledger query", async () => {
     const activeSubId = new Types.ObjectId();
     const subs = [
       {
@@ -132,12 +137,10 @@ describe('FamilyPaymentStatusService.forGroup', () => {
     const { service, entryModel } = makeService(subs, []);
     await service.forGroup(GROUP, [String(STUDENT_1)], COHORT_START, NOW);
 
-    expect(entryModel.find).toHaveBeenCalledWith(
-      expect.objectContaining({ subscriptionId: { $in: [activeSubId] } })
-    );
+    expect(entryModel.find).toHaveBeenCalledWith(expect.objectContaining({ subscriptionId: { $in: [activeSubId] } }));
   });
 
-  it('is PAID even though an ended subscription left behind an unpaid charge, since that charge is no longer this group\'s problem', async () => {
+  it("is PAID even though an ended subscription left behind an unpaid charge, since that charge is no longer this group's problem", async () => {
     // The mock's entryModel.find ignores its filter and always returns what's given here, so this
     // asserts the production behaviour: an ended subscription's charge must be filtered out by the
     // real query (proven above), and the status computed from only what a real query would return

@@ -14,7 +14,9 @@ vi.mock('next-intl', () => ({
 }));
 vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('react-toastify', () => ({ toast: { error: (m: string) => toastError(m) } }));
-vi.mock('@/lib/actions/academics/sessions.action', () => ({ joinSession: (id: string) => joinSession(id) }));
+vi.mock('@/lib/actions/academics/sessions.action', () => ({
+  joinSession: (id: string) => joinSession(id),
+}));
 
 describe('SessionJoinButton', () => {
   let opened: { location: { href: string }; close: () => void; opener: unknown };
@@ -26,8 +28,17 @@ describe('SessionJoinButton', () => {
   });
 
   it('external link: records the join first, then sends the new tab to the returned link', async () => {
-    joinSession.mockResolvedValue({ provider: MeetingProvider.EXTERNAL_URL, meetingLink: 'https://meet.example/x' });
-    render(<SessionJoinButton sessionId="s1" provider={MeetingProvider.EXTERNAL_URL} callHref="/call/s1" />);
+    joinSession.mockResolvedValue({
+      provider: MeetingProvider.EXTERNAL_URL,
+      meetingLink: 'https://meet.example/x',
+    });
+    render(
+      <SessionJoinButton
+        sessionId="s1"
+        provider={MeetingProvider.EXTERNAL_URL}
+        callHref="/call/s1"
+      />
+    );
     fireEvent.click(screen.getByRole('button'));
     await waitFor(() => expect(opened.location.href).toBe('https://meet.example/x'));
     expect(joinSession).toHaveBeenCalledWith('s1');
@@ -35,7 +46,9 @@ describe('SessionJoinButton', () => {
   });
 
   it('Agora: goes to the in-platform call page without opening a window or joining here', () => {
-    render(<SessionJoinButton sessionId="s1" provider={MeetingProvider.AGORA} callHref="/call/s1" />);
+    render(
+      <SessionJoinButton sessionId="s1" provider={MeetingProvider.AGORA} callHref="/call/s1" />
+    );
     fireEvent.click(screen.getByRole('button'));
     expect(push).toHaveBeenCalledWith('/call/s1');
     expect(window.open).not.toHaveBeenCalled();
@@ -44,7 +57,13 @@ describe('SessionJoinButton', () => {
 
   it('shows the error and closes the blank tab when joining is refused', async () => {
     joinSession.mockResolvedValue({ err: { message: 'joinWindowClosed' } });
-    render(<SessionJoinButton sessionId="s1" provider={MeetingProvider.EXTERNAL_URL} callHref="/call/s1" />);
+    render(
+      <SessionJoinButton
+        sessionId="s1"
+        provider={MeetingProvider.EXTERNAL_URL}
+        callHref="/call/s1"
+      />
+    );
     fireEvent.click(screen.getByRole('button'));
     await waitFor(() => expect(toastError).toHaveBeenCalled());
     expect(opened.close).toHaveBeenCalled();
@@ -53,15 +72,30 @@ describe('SessionJoinButton', () => {
 
   it('closes the blank tab and shows a failure message when the request itself fails', async () => {
     joinSession.mockRejectedValue(new Error('network'));
-    render(<SessionJoinButton sessionId="s1" provider={MeetingProvider.EXTERNAL_URL} callHref="/call/s1" />);
+    render(
+      <SessionJoinButton
+        sessionId="s1"
+        provider={MeetingProvider.EXTERNAL_URL}
+        callHref="/call/s1"
+      />
+    );
     fireEvent.click(screen.getByRole('button'));
     await waitFor(() => expect(toastError).toHaveBeenCalledWith('sessions.join.failed'));
     expect(opened.close).toHaveBeenCalled();
   });
 
   it('never navigates to a non-http(s) link', async () => {
-    joinSession.mockResolvedValue({ provider: MeetingProvider.EXTERNAL_URL, meetingLink: 'javascript:alert(1)' });
-    render(<SessionJoinButton sessionId="s1" provider={MeetingProvider.EXTERNAL_URL} callHref="/call/s1" />);
+    joinSession.mockResolvedValue({
+      provider: MeetingProvider.EXTERNAL_URL,
+      meetingLink: 'javascript:alert(1)',
+    });
+    render(
+      <SessionJoinButton
+        sessionId="s1"
+        provider={MeetingProvider.EXTERNAL_URL}
+        callHref="/call/s1"
+      />
+    );
     fireEvent.click(screen.getByRole('button'));
     await waitFor(() => expect(opened.close).toHaveBeenCalled());
     expect(opened.location.href).toBe('');

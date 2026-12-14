@@ -17,7 +17,7 @@ describe('certificateKeys', () => {
       { groupId: 'g1' },
     ]);
     expect(certificateKeys.list({ status: CertificateStatus.ISSUED })).not.toEqual(
-      certificateKeys.list({ status: CertificateStatus.NAME_REVIEW }),
+      certificateKeys.list({ status: CertificateStatus.NAME_REVIEW })
     );
   });
 

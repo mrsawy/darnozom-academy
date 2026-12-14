@@ -25,7 +25,7 @@ function setup() {
     create: jest.fn().mockResolvedValue({ _id: 'program' }),
     createCourse: jest.fn().mockResolvedValue({ _id: 'course' }),
     findOne: jest.fn().mockResolvedValue({ _id: 'program' }),
-    assertCourseInProgram: jest.fn().mockResolvedValue(undefined),
+    assertCourseInProgram: jest.fn().mockResolvedValue(undefined as never),
   };
   const levels = {
     create: jest.fn().mockResolvedValue({ _id: 'level' }),

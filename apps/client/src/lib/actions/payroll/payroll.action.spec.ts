@@ -16,7 +16,9 @@ describe('payroll.action', () => {
   it('getTeacherPayProfile calls payroll.profiles.get', async () => {
     vi.mocked(createAuthorizedNatsRequest).mockResolvedValue({ _id: 'p1' });
     const result = await payrollAction.getTeacherPayProfile('t1');
-    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('payroll.profiles.get', { teacherId: 't1' });
+    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('payroll.profiles.get', {
+      teacherId: 't1',
+    });
     expect(result).toEqual({ _id: 'p1' });
   });
 
@@ -43,7 +45,9 @@ describe('payroll.action', () => {
   it('generatePayStatements calls payroll.statements.generate', async () => {
     vi.mocked(createAuthorizedNatsRequest).mockResolvedValue([{ _id: 's1' }]);
     const result = await payrollAction.generatePayStatements('2026-10');
-    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('payroll.statements.generate', { month: '2026-10' });
+    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('payroll.statements.generate', {
+      month: '2026-10',
+    });
     expect(result).toEqual([{ _id: 's1' }]);
   });
 
@@ -58,7 +62,9 @@ describe('payroll.action', () => {
   it('getPayStatementById calls payroll.statements.getById', async () => {
     vi.mocked(createAuthorizedNatsRequest).mockResolvedValue({ _id: 's1' });
     const result = await payrollAction.getPayStatementById('s1');
-    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('payroll.statements.getById', { id: 's1' });
+    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('payroll.statements.getById', {
+      id: 's1',
+    });
     expect(result).toEqual({ _id: 's1' });
   });
 
@@ -73,7 +79,9 @@ describe('payroll.action', () => {
   it('approvePayStatement calls payroll.statements.approve', async () => {
     vi.mocked(createAuthorizedNatsRequest).mockResolvedValue({ _id: 's1' });
     const result = await payrollAction.approvePayStatement('s1');
-    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('payroll.statements.approve', { id: 's1' });
+    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('payroll.statements.approve', {
+      id: 's1',
+    });
     expect(result).toEqual({ _id: 's1' });
   });
 
@@ -96,7 +104,9 @@ describe('payroll.action', () => {
   it('resolveDispute calls academics.sessions.resolveDispute', async () => {
     vi.mocked(createAuthorizedNatsRequest).mockResolvedValue({ _id: 'sess-1', disputed: false });
     const result = await payrollAction.resolveDispute('sess-1');
-    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('academics.sessions.resolveDispute', { sessionId: 'sess-1' });
+    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('academics.sessions.resolveDispute', {
+      sessionId: 'sess-1',
+    });
     expect(result).toEqual({ _id: 'sess-1', disputed: false });
   });
 });

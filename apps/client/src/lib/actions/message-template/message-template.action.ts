@@ -26,5 +26,8 @@ export async function deleteMessageTemplate(id: string) {
 }
 
 export async function renderMessageTemplate(id: string, data: RenderMessageTemplateDto) {
-  return createAuthorizedNatsRequest<RenderTemplateResult>('messageTemplates.render', { id, ...data });
+  return createAuthorizedNatsRequest<RenderTemplateResult>('messageTemplates.render', {
+    id,
+    ...data,
+  });
 }

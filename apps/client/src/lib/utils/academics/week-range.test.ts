@@ -4,8 +4,16 @@ import { addWeeks, weekRange } from './week-range';
 describe('weekRange', () => {
   it('runs from local Sunday 00:00 to the next Sunday 00:00', () => {
     const { from, to } = weekRange(new Date(2026, 9, 14, 15, 30)); // Wednesday
-    expect([from.getFullYear(), from.getMonth(), from.getDate(), from.getDay(), from.getHours()]).toEqual([2026, 9, 11, 0, 0]);
-    expect([to.getFullYear(), to.getMonth(), to.getDate(), to.getDay(), to.getHours()]).toEqual([2026, 9, 18, 0, 0]);
+    expect([
+      from.getFullYear(),
+      from.getMonth(),
+      from.getDate(),
+      from.getDay(),
+      from.getHours(),
+    ]).toEqual([2026, 9, 11, 0, 0]);
+    expect([to.getFullYear(), to.getMonth(), to.getDate(), to.getDay(), to.getHours()]).toEqual([
+      2026, 9, 18, 0, 0,
+    ]);
   });
 
   it('keeps a Sunday in its own week and a Saturday at the end of it', () => {

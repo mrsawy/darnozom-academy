@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import type { ComponentConfig, Config, Fields } from '@puckeditor/core';
 import {
   CustomComponentRenderMode,
@@ -43,10 +42,12 @@ import ImportedHtmlSection, { ImportedHtmlRoot } from '../__sections/imported-ht
 import FileBlockSection from '../__sections/file-block';
 
 export function getCustomComponentTypeKey(slug: string): string {
-  return `CustomComp_${slug.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+  return `CustomComp_${slug.replaceAll(/[^a-zA-Z0-9_-]/g, '_')}`;
 }
 
-function toPuckComponentFromSaved(item: ICustomComponentItem): ComponentConfig<Record<string, unknown>> {
+function toPuckComponentFromSaved(
+  item: ICustomComponentItem
+): ComponentConfig<Record<string, unknown>> {
   const fields: Fields<Record<string, unknown>> = {};
   const defaultProps: Record<string, unknown> = {};
 

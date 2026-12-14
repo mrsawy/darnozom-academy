@@ -47,5 +47,8 @@ export class Level extends Document<Types.ObjectId> {
 }
 
 export const LevelSchema = SchemaFactory.createForClass(Level);
-LevelSchema.index({ courseId: 1, order: 1 }, { unique: true, partialFilterExpression: { deletedAt: null }, name: 'course_order_unique_if_not_deleted' });
+LevelSchema.index(
+  { courseId: 1, order: 1 },
+  { unique: true, partialFilterExpression: { deletedAt: null }, name: 'course_order_unique_if_not_deleted' }
+);
 applySoftDeleteMiddleware(LevelSchema);

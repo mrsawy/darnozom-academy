@@ -47,7 +47,9 @@ export function EditFieldsDialog({
   const [draft, setDraft] = useState<EditFieldValues>(values);
 
   const missingRequired = fields.some((f) => f.required && !draft[f.name]?.trim());
-  const unchanged = fields.every((f) => (draft[f.name] ?? '').trim() === (values[f.name] ?? '').trim());
+  const unchanged = fields.every(
+    (f) => (draft[f.name] ?? '').trim() === (values[f.name] ?? '').trim()
+  );
 
   return (
     <Dialog
@@ -103,11 +105,14 @@ export function EditFieldsDialog({
                       min={field.min}
                       value={draft[field.name] ?? ''}
                       required={field.required}
+                      // eslint-disable-next-line jsx-a11y/no-autofocus -- focus moves to the first field when the dialog opens
                       autoFocus={index === 0}
                       onChange={(e) => setValue(e.target.value)}
                     />
                   )}
-                  {field.hint ? <p className="text-muted-foreground text-xs">{field.hint}</p> : null}
+                  {field.hint ? (
+                    <p className="text-muted-foreground text-xs">{field.hint}</p>
+                  ) : null}
                 </div>
               );
             })}

@@ -12,7 +12,6 @@ import {
   colorField,
   alignmentField,
   animationField,
-  linkField,
   videoField,
 } from '../utils';
 import type { HeroSectionProps, HeroWithVideoProps } from './types';
@@ -429,6 +428,7 @@ export const HeroWithVideo = () => {
                 <div
                   className={`relative overflow-hidden rounded-2xl shadow-2xl ring-1 ring-white/10 ${videoAspectRatio ?? 'aspect-video'}`}>
                   {isDirectVideoUrl(videoUrl) ? (
+                    // eslint-disable-next-line jsx-a11y/media-has-caption -- decorative hero video supplied by the academy
                     <video
                       className="absolute inset-0 h-full w-full bg-black object-cover"
                       controls
@@ -437,14 +437,14 @@ export const HeroWithVideo = () => {
                       <source src={videoUrl} type={videoMimeFromUrl(videoUrl ?? '')} />
                     </video>
                   ) : (
-                  <iframe
-                    className="absolute inset-0 h-full w-full"
-                    src={videoUrl}
-                    title={t('video')}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    sandbox="allow-scripts allow-presentation"
-                  />
+                    <iframe
+                      className="absolute inset-0 h-full w-full"
+                      src={videoUrl}
+                      title={t('video')}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      sandbox="allow-scripts allow-presentation"
+                    />
                   )}
                 </div>
                 {showPlayBadge === 'yes' && (

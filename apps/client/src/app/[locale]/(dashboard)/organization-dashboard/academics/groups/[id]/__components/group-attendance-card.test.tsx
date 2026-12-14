@@ -8,7 +8,8 @@ const state: { data?: IAttendanceMatrix; isLoading: boolean } = { isLoading: fal
 
 vi.mock('next-intl', () => ({
   // eslint-disable-next-line unicorn/consistent-function-scoping -- hoisted vi.mock factory
-  useTranslations: () => (key: string, values?: Record<string, unknown>) => (values ? `${key}:${JSON.stringify(values)}` : key),
+  useTranslations: () => (key: string, values?: Record<string, unknown>) =>
+    values ? `${key}:${JSON.stringify(values)}` : key,
   useLocale: () => 'en',
 }));
 vi.mock('@/lib/hooks/academics/use-academics.hook', () => ({
@@ -17,12 +18,45 @@ vi.mock('@/lib/hooks/academics/use-academics.hook', () => ({
 
 const matrix: IAttendanceMatrix = {
   sessions: [
-    { id: 's1', sequence: 1, startsAt: '2026-01-05T10:00:00Z', status: SessionStatus.COMPLETED, teacherAttendance: AttendanceStatus.PRESENT, endsAt: '2026-01-05T11:00:00Z', teacherDetail: { source: null, joinedAt: '2026-01-05T09:58:00Z', minutes: 62 } },
-    { id: 's2', sequence: 2, startsAt: '2026-01-12T10:00:00Z', status: SessionStatus.COMPLETED, teacherAttendance: AttendanceStatus.LATE, endsAt: '2026-01-12T11:00:00Z', teacherDetail: null },
+    {
+      id: 's1',
+      sequence: 1,
+      startsAt: '2026-01-05T10:00:00Z',
+      status: SessionStatus.COMPLETED,
+      teacherAttendance: AttendanceStatus.PRESENT,
+      endsAt: '2026-01-05T11:00:00Z',
+      teacherDetail: { source: null, joinedAt: '2026-01-05T09:58:00Z', minutes: 62 },
+    },
+    {
+      id: 's2',
+      sequence: 2,
+      startsAt: '2026-01-12T10:00:00Z',
+      status: SessionStatus.COMPLETED,
+      teacherAttendance: AttendanceStatus.LATE,
+      endsAt: '2026-01-12T11:00:00Z',
+      teacherDetail: null,
+    },
   ],
   students: [
-    { studentId: 'a', name: 'Amal K', cells: { s1: AttendanceStatus.PRESENT, s2: AttendanceStatus.ABSENT }, details: { s1: { source: AttendanceSource.AUTO, joinedAt: '2026-01-05T10:02:00Z', minutes: 55 }, s2: null }, totalMinutes: 55, attendedRate: 0.5 },
-    { studentId: 'b', name: 'Bilal R', cells: { s1: AttendanceStatus.LATE, s2: null }, details: {}, totalMinutes: 0, attendedRate: 0.5 },
+    {
+      studentId: 'a',
+      name: 'Amal K',
+      cells: { s1: AttendanceStatus.PRESENT, s2: AttendanceStatus.ABSENT },
+      details: {
+        s1: { source: AttendanceSource.AUTO, joinedAt: '2026-01-05T10:02:00Z', minutes: 55 },
+        s2: null,
+      },
+      totalMinutes: 55,
+      attendedRate: 0.5,
+    },
+    {
+      studentId: 'b',
+      name: 'Bilal R',
+      cells: { s1: AttendanceStatus.LATE, s2: null },
+      details: {},
+      totalMinutes: 0,
+      attendedRate: 0.5,
+    },
   ],
   teacherAttendedRate: 1,
   teacherTotalMinutes: 62,
@@ -62,7 +96,21 @@ describe('GroupAttendanceCard', () => {
   });
 
   it('shows a dash instead of a rate before any session was held', () => {
-    state.data = { ...matrix, students: [{ studentId: 'a', name: 'Amal K', cells: { s1: null, s2: null }, details: {}, totalMinutes: 0, attendedRate: null }], teacherAttendedRate: null, teacherTotalMinutes: 0 };
+    state.data = {
+      ...matrix,
+      students: [
+        {
+          studentId: 'a',
+          name: 'Amal K',
+          cells: { s1: null, s2: null },
+          details: {},
+          totalMinutes: 0,
+          attendedRate: null,
+        },
+      ],
+      teacherAttendedRate: null,
+      teacherTotalMinutes: 0,
+    };
     render(<GroupAttendanceCard groupId="g1" />);
     expect(within(screen.getByRole('row', { name: /Amal K/ })).getAllByText('—').length).toBe(3);
   });

@@ -38,7 +38,7 @@ export class WhatsappNotificationStrategy implements INotificationStrategy {
     }
 
     // Clean phone number (strip '+', spaces, dashes for WhatsApp Cloud API)
-    const to = rawPhone.replace(/\D/g, '');
+    const to = rawPhone.replaceAll(/\D/g, '');
     const text = payload.content || payload.subject || '';
 
     if (!this.isConfigured()) {
@@ -71,7 +71,7 @@ export class WhatsappNotificationStrategy implements INotificationStrategy {
         }),
       });
 
-      const data = (await response.json()) as { messages?: Array<{ id: string }>; error?: { message: string } };
+      const data = (await response.json()) as { messages?: { id: string }[]; error?: { message: string } };
 
       if (!response.ok || data.error) {
         const errorMsg = data.error?.message || `HTTP ${response.status}: ${response.statusText}`;

@@ -7,7 +7,14 @@ import { ApplyRpcErrorHandling } from 'src/utils/docerators/error-handeling/clas
 import { IUserContext } from 'src/utils/types/IUserContext.interface';
 import { actorFromContext } from '../common/actor';
 import { IdPayload } from '../common/payloads';
-import { CourseIdPayload, CreateProgramDto, CreateTrainingCourseDto, UpdateTrainingCoursePayload, LinkCoursePayload, UpdateProgramPayload } from './dto/program.dto';
+import {
+  CourseIdPayload,
+  CreateProgramDto,
+  CreateTrainingCourseDto,
+  UpdateTrainingCoursePayload,
+  LinkCoursePayload,
+  UpdateProgramPayload,
+} from './dto/program.dto';
 import { ProgramService } from './program.service';
 
 @Controller()

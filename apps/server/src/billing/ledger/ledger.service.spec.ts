@@ -52,7 +52,9 @@ const makeService = (
     }),
     find: jest.fn((filter: Record<string, unknown> = {}) => {
       const rows =
-        filter.type === LedgerEntryType.PAYMENT ? existingPayments.filter((payment) => !filter.currency || payment.currency === filter.currency) : existingCharges;
+        filter.type === LedgerEntryType.PAYMENT
+          ? existingPayments.filter((payment) => !filter.currency || payment.currency === filter.currency)
+          : existingCharges;
       return {
         sort: () => ({ lean: () => ({ exec: async () => rows }) }),
         select: () => ({ lean: () => ({ exec: async () => rows }) }),
@@ -153,6 +155,7 @@ describe('LedgerService.postCharges - prepaid credit', () => {
     currency: Currency.EGP,
     ...overrides,
   });
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- test helper kept next to its tests
   const input = (extra: Record<string, unknown> = {}) => ({
     organizationId: String(ORG),
     familyId: String(FAMILY),
@@ -307,7 +310,7 @@ describe('LedgerService.postPaymentAndAllocate', () => {
     expect(written[0].idempotencyKey).toBe(`payment:${String(PAYMENT)}`);
   });
 
-  it('when scoped to a subscription, settles only that subscription\'s own charge, never an older one from a different subscription', async () => {
+  it("when scoped to a subscription, settles only that subscription's own charge, never an older one from a different subscription", async () => {
     const oldSubChargeId = new Types.ObjectId();
     const targetSubChargeId = new Types.ObjectId();
     const targetSub = new Types.ObjectId();
@@ -441,7 +444,12 @@ describe('LedgerService — subscription amount change and reversal', () => {
     familyId: FAMILY,
   });
 
-  const makeSubService = (opts: { charges?: Record<string, unknown>[]; allocations?: Record<string, unknown>[]; inFlightPayment?: boolean; paymentFunded?: boolean }) => {
+  const makeSubService = (opts: {
+    charges?: Record<string, unknown>[];
+    allocations?: Record<string, unknown>[];
+    inFlightPayment?: boolean;
+    paymentFunded?: boolean;
+  }) => {
     const charges = opts.charges ?? [];
     const allocations = opts.allocations ?? [];
     const written: Record<string, unknown>[] = [];
@@ -481,19 +489,19 @@ describe('LedgerService — subscription amount change and reversal', () => {
 
     it('posts a new CHARGE for a rise', async () => {
       const { service, written } = makeSubService({});
-      await service.postSubscriptionAmountChange({ ...change, deltaMinor: 2_000 });
+      await service.postSubscriptionAmountChange({ ...change, deltaMinor: 2000 });
       expect(written).toHaveLength(1);
-      expect(written[0]).toMatchObject({ type: LedgerEntryType.CHARGE, amountMinor: 2_000, direction: 1, idempotencyKey: null });
+      expect(written[0]).toMatchObject({ type: LedgerEntryType.CHARGE, amountMinor: 2000, direction: 1, idempotencyKey: null });
       expect(String(written[0].subscriptionId)).toBe(String(SUBSCRIPTION));
     });
 
     it('posts a credit ADJUSTMENT for a cut and allocates it against the subscription charge', async () => {
       const chargeId = new Types.ObjectId();
       const { service, written, allocationModel } = makeSubService({ charges: [subCharge(chargeId, 10_000)] });
-      await service.postSubscriptionAmountChange({ ...change, deltaMinor: -3_000 });
-      expect(written[0]).toMatchObject({ type: LedgerEntryType.ADJUSTMENT, amountMinor: 3_000, direction: -1 });
+      await service.postSubscriptionAmountChange({ ...change, deltaMinor: -3000 });
+      expect(written[0]).toMatchObject({ type: LedgerEntryType.ADJUSTMENT, amountMinor: 3000, direction: -1 });
       expect(allocationModel.insertMany).toHaveBeenCalledWith([
-        expect.objectContaining({ paymentLedgerEntryId: written[0]._id, chargeLedgerEntryId: chargeId, amountMinor: 3_000 }),
+        expect.objectContaining({ paymentLedgerEntryId: written[0]._id, chargeLedgerEntryId: chargeId, amountMinor: 3000 }),
       ]);
     });
 
@@ -515,7 +523,7 @@ describe('LedgerService — subscription amount change and reversal', () => {
       const chargeId = new Types.ObjectId();
       const { service, written } = makeSubService({
         charges: [subCharge(chargeId, 10_000)],
-        allocations: [{ paymentLedgerEntryId: PAYMENT, chargeLedgerEntryId: chargeId, amountMinor: 4_000 }],
+        allocations: [{ paymentLedgerEntryId: PAYMENT, chargeLedgerEntryId: chargeId, amountMinor: 4000 }],
         paymentFunded: true,
       });
       await expect(service.reverseSubscription(base)).rejects.toThrow(new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS));
@@ -537,10 +545,10 @@ describe('LedgerService — subscription amount change and reversal', () => {
       const chargeId = new Types.ObjectId();
       const { service, written } = makeSubService({
         charges: [subCharge(chargeId, 10_000)],
-        allocations: [{ paymentLedgerEntryId: new Types.ObjectId(), chargeLedgerEntryId: chargeId, amountMinor: 3_000 }],
+        allocations: [{ paymentLedgerEntryId: new Types.ObjectId(), chargeLedgerEntryId: chargeId, amountMinor: 3000 }],
       });
       await service.reverseSubscription(base);
-      expect(written[0]).toMatchObject({ amountMinor: 7_000, direction: -1 });
+      expect(written[0]).toMatchObject({ amountMinor: 7000, direction: -1 });
     });
 
     it('writes nothing for a subscription with no charges, such as a scholarship', async () => {

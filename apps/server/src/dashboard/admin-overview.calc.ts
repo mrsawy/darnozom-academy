@@ -24,11 +24,9 @@ const newTally = (): Tally => ({ attended: 0, counted: 0, scoreSum: 0, scoreCoun
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-export const rate = (t: Tally): number | null =>
-  t.counted === 0 ? null : Math.round((t.attended / t.counted) * 100);
+export const rate = (t: Tally): number | null => (t.counted === 0 ? null : Math.round((t.attended / t.counted) * 100));
 
-export const avg = (t: Tally): number | null =>
-  t.scoreCount === 0 ? null : round1(t.scoreSum / t.scoreCount);
+export const avg = (t: Tally): number | null => (t.scoreCount === 0 ? null : round1(t.scoreSum / t.scoreCount));
 
 function addAttendance(t: Tally, status: AttendanceStatus) {
   // Excused absences are neither credit nor blame.
@@ -37,8 +35,7 @@ function addAttendance(t: Tally, status: AttendanceStatus) {
   if (status === AttendanceStatus.PRESENT || status === AttendanceStatus.LATE) t.attended += 1;
 }
 
-const evalScore = (e: OverviewSession['evaluations'][number]) =>
-  (e.participation + e.understanding + e.behavior + e.homework) / 4;
+const evalScore = (e: OverviewSession['evaluations'][number]) => (e.participation + e.understanding + e.behavior + e.homework) / 4;
 
 /** Aggregates attendance and report scores per teacher, student and group. */
 export function tallySessions(sessions: OverviewSession[]) {
@@ -78,12 +75,8 @@ export function topAndBottom<T extends { avgScore: number | null; attendanceRate
 ): { top: T[]; bottom: T[] } {
   const scored = items
     .filter((i) => i.avgScore !== null)
-    .sort(
-      (a, b) =>
-        (b.avgScore as number) - (a.avgScore as number) ||
-        (b.attendanceRate ?? 0) - (a.attendanceRate ?? 0)
-    );
+    .toSorted((a, b) => (b.avgScore as number) - (a.avgScore as number) || (b.attendanceRate ?? 0) - (a.attendanceRate ?? 0));
   const top = scored.slice(0, size);
-  const bottom = scored.slice(top.length).slice(-size).reverse();
+  const bottom = scored.slice(top.length).slice(-size).toReversed();
   return { top, bottom };
 }

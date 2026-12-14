@@ -8,7 +8,14 @@ import { IconLoader2 } from '@tabler/icons-react';
 import { Button } from '@/components/atoms/button';
 import { Label } from '@/components/atoms/label';
 import { Input } from '@/components/atoms/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/atoms/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/atoms/dialog';
 import type { AgeRangeResponse } from '@/lib/actions/age-range/age-range.action';
 import { buildAgeRangeFormSchema, type AgeRangeFormValues } from './age-range-form-dialog.schema';
 
@@ -20,7 +27,13 @@ interface AgeRangeFormDialogProps {
   isSubmitting: boolean;
 }
 
-export function AgeRangeFormDialog({ open, onOpenChange, ageRange, onSubmit, isSubmitting }: AgeRangeFormDialogProps) {
+export function AgeRangeFormDialog({
+  open,
+  onOpenChange,
+  ageRange,
+  onSubmit,
+  isSubmitting,
+}: AgeRangeFormDialogProps) {
   const t = useTranslations('AdminAgeRanges');
   const tVal = useTranslations('AdminAgeRanges.validation');
   const isEdit = !!ageRange;
@@ -63,8 +76,15 @@ export function AgeRangeFormDialog({ open, onOpenChange, ageRange, onSubmit, isS
             render={({ field }) => (
               <div className="space-y-1">
                 <Label htmlFor="age-range-name-en">{t('form.nameEn')}</Label>
-                <Input id="age-range-name-en" {...field} placeholder={t('form.nameEnPlaceholder')} dir="ltr" />
-                {errors.nameEn?.message ? <p className="text-destructive text-xs">{errors.nameEn.message}</p> : null}
+                <Input
+                  id="age-range-name-en"
+                  {...field}
+                  placeholder={t('form.nameEnPlaceholder')}
+                  dir="ltr"
+                />
+                {errors.nameEn?.message ? (
+                  <p className="text-destructive text-xs">{errors.nameEn.message}</p>
+                ) : null}
               </div>
             )}
           />
@@ -75,8 +95,15 @@ export function AgeRangeFormDialog({ open, onOpenChange, ageRange, onSubmit, isS
             render={({ field }) => (
               <div className="space-y-1">
                 <Label htmlFor="age-range-name-ar">{t('form.nameAr')}</Label>
-                <Input id="age-range-name-ar" {...field} placeholder={t('form.nameArPlaceholder')} dir="rtl" />
-                {errors.nameAr?.message ? <p className="text-destructive text-xs">{errors.nameAr.message}</p> : null}
+                <Input
+                  id="age-range-name-ar"
+                  {...field}
+                  placeholder={t('form.nameArPlaceholder')}
+                  dir="rtl"
+                />
+                {errors.nameAr?.message ? (
+                  <p className="text-destructive text-xs">{errors.nameAr.message}</p>
+                ) : null}
               </div>
             )}
           />
@@ -94,12 +121,16 @@ export function AgeRangeFormDialog({ open, onOpenChange, ageRange, onSubmit, isS
                     min={0}
                     max={120}
                     value={field.value ?? ''}
-                    onChange={(e) => field.onChange(e.target.value === '' ? '' : Number(e.target.value))}
+                    onChange={(e) =>
+                      field.onChange(e.target.value === '' ? '' : Number(e.target.value))
+                    }
                     onBlur={field.onBlur}
                     name={field.name}
                     ref={field.ref}
                   />
-                  {errors.minAge?.message ? <p className="text-destructive text-xs">{errors.minAge.message}</p> : null}
+                  {errors.minAge?.message ? (
+                    <p className="text-destructive text-xs">{errors.minAge.message}</p>
+                  ) : null}
                 </div>
               )}
             />
@@ -116,19 +147,27 @@ export function AgeRangeFormDialog({ open, onOpenChange, ageRange, onSubmit, isS
                     max={120}
                     placeholder={t('form.maxAgePlaceholder')}
                     value={field.value ?? ''}
-                    onChange={(e) => field.onChange(e.target.value === '' ? null : Number(e.target.value))}
+                    onChange={(e) =>
+                      field.onChange(e.target.value === '' ? null : Number(e.target.value))
+                    }
                     onBlur={field.onBlur}
                     name={field.name}
                     ref={field.ref}
                   />
-                  {errors.maxAge?.message ? <p className="text-destructive text-xs">{errors.maxAge.message}</p> : null}
+                  {errors.maxAge?.message ? (
+                    <p className="text-destructive text-xs">{errors.maxAge.message}</p>
+                  ) : null}
                 </div>
               )}
             />
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={isSubmitting}>
               {t('form.cancel')}
             </Button>
             <Button type="submit" disabled={isSubmitting}>

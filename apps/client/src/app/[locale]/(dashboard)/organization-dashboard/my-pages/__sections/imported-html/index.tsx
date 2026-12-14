@@ -18,7 +18,8 @@ export function ImportedHtmlRoot({
   ...styleProps
 }: HtmlImportRootProps & { children: ReactNode }) {
   const inEditor =
-    typeof window !== 'undefined' && window.location.pathname.includes('/organization-dashboard');
+    globalThis.window !== undefined &&
+    globalThis.location.pathname.includes('/organization-dashboard');
   return (
     <StylesContext.Provider value={styleProps}>
       {children}
@@ -32,6 +33,7 @@ export function ImportedHtmlRoot({
   );
 }
 
+/* eslint-disable react/no-unused-prop-types -- Puck field props, read by helpers rather than the component body */
 interface ImportedHtmlProps extends ImportedHtmlContent {
   label?: string;
   html?: string;
@@ -41,6 +43,7 @@ interface ImportedHtmlProps extends ImportedHtmlContent {
   anchors?: string[];
   stylesKey?: string;
 }
+/* eslint-enable react/no-unused-prop-types */
 
 // Only this fixed script may run inside a section. Update the CSP hash if it changes.
 const FRAME_SCRIPT = `(() => {

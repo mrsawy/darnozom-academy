@@ -11,7 +11,7 @@ const TOKEN_STORAGE_KEY = 'medusa_customer_token';
 const CART_STORAGE_KEY = 'medusa_cart_id';
 
 export function getMedusaCustomerToken(): string | null {
-  if (typeof window === 'undefined') return null;
+  if (globalThis.window === undefined) return null;
   try {
     return localStorage.getItem(TOKEN_STORAGE_KEY);
   } catch {
@@ -20,7 +20,7 @@ export function getMedusaCustomerToken(): string | null {
 }
 
 export function setMedusaCustomerToken(token: string | null): void {
-  if (typeof window === 'undefined') return;
+  if (globalThis.window === undefined) return;
   try {
     if (token) localStorage.setItem(TOKEN_STORAGE_KEY, token);
     else localStorage.removeItem(TOKEN_STORAGE_KEY);
@@ -30,7 +30,7 @@ export function setMedusaCustomerToken(token: string | null): void {
 }
 
 export function getMedusaCartId(): string | null {
-  if (typeof window === 'undefined') return null;
+  if (globalThis.window === undefined) return null;
   try {
     return localStorage.getItem(CART_STORAGE_KEY);
   } catch {
@@ -39,7 +39,7 @@ export function getMedusaCartId(): string | null {
 }
 
 export function setMedusaCartId(cartId: string | null): void {
-  if (typeof window === 'undefined') return;
+  if (globalThis.window === undefined) return;
   try {
     if (cartId) localStorage.setItem(CART_STORAGE_KEY, cartId);
     else localStorage.removeItem(CART_STORAGE_KEY);
@@ -53,10 +53,8 @@ let cachedClient: Medusa | null = null;
 export function getMedusaClient(): Medusa {
   if (cachedClient) return cachedClient;
 
-  const baseUrl =
-    process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || 'http://localhost:9010';
-  const publishableKey =
-    process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || '';
+  const baseUrl = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || 'http://localhost:9010';
+  const publishableKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || '';
 
   cachedClient = new Medusa({
     baseUrl,

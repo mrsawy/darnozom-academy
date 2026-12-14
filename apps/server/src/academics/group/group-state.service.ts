@@ -73,7 +73,7 @@ export class GroupStateService {
   /** True when `next` (null = inherit the batch) resolves to a different calendar instant than the group has now. */
   async startDateChanged(group: Pick<GroupLean, 'cohortId' | 'startDate'>, next: string | null): Promise<boolean> {
     const current = await this.effectiveStartDate(group);
-    const target = next ? new Date(next) : (await this.effectiveStartDate({ cohortId: group.cohortId, startDate: null }));
+    const target = next ? new Date(next) : await this.effectiveStartDate({ cohortId: group.cohortId, startDate: null });
     return (current?.getTime() ?? null) !== (target?.getTime() ?? null);
   }
 

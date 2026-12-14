@@ -29,11 +29,7 @@ export interface PayProfileDialogProps {
   profile?: ITeacherPayProfile | null;
 }
 
-export function PayProfileDialog({
-  open,
-  onOpenChange,
-  profile,
-}: PayProfileDialogProps) {
+export function PayProfileDialog({ open, onOpenChange, profile }: PayProfileDialogProps) {
   const t = useTranslations('Payroll');
   const upsert = useUpsertPayProfile();
 
@@ -41,9 +37,7 @@ export function PayProfileDialog({
   const [model, setModel] = useState<TeacherPayModel>(TeacherPayModel.PER_SESSION);
   const [rate, setRate] = useState<number>(0);
   const [currency, setCurrency] = useState<Currency>(Currency.SAR);
-  const [effectiveFrom, setEffectiveFrom] = useState(
-    new Date().toISOString().slice(0, 10)
-  );
+  const [effectiveFrom, setEffectiveFrom] = useState(new Date().toISOString().slice(0, 10));
 
   useEffect(() => {
     if (profile) {
@@ -51,9 +45,7 @@ export function PayProfileDialog({
       setModel(profile.model);
       setRate(profile.rate);
       setCurrency(profile.currency);
-      setEffectiveFrom(
-        new Date(profile.effectiveFrom).toISOString().slice(0, 10)
-      );
+      setEffectiveFrom(new Date(profile.effectiveFrom).toISOString().slice(0, 10));
     } else {
       setTeacherId('');
       setModel(TeacherPayModel.PER_SESSION);
@@ -84,9 +76,7 @@ export function PayProfileDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>
-            {profile ? t('editProfile') : t('addProfile')}
-          </DialogTitle>
+          <DialogTitle>{profile ? t('editProfile') : t('addProfile')}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -104,10 +94,7 @@ export function PayProfileDialog({
 
           <div className="space-y-2">
             <Label htmlFor="model">{t('payModel')}</Label>
-            <Select
-              value={model}
-              onValueChange={(val) => setModel(val as TeacherPayModel)}
-            >
+            <Select value={model} onValueChange={(val) => setModel(val as TeacherPayModel)}>
               <SelectTrigger id="model">
                 <SelectValue placeholder={t('payModel')} />
               </SelectTrigger>
@@ -133,7 +120,7 @@ export function PayProfileDialog({
                 min="0"
                 max={isRevenueShare ? '100' : undefined}
                 value={rate}
-                onChange={(e) => setRate(parseFloat(e.target.value) || 0)}
+                onChange={(e) => setRate(Number.parseFloat(e.target.value) || 0)}
                 required
               />
             </div>
@@ -143,8 +130,7 @@ export function PayProfileDialog({
               <Select
                 value={currency}
                 onValueChange={(val) => setCurrency(val as Currency)}
-                disabled={isRevenueShare}
-              >
+                disabled={isRevenueShare}>
                 <SelectTrigger id="currency">
                   <SelectValue placeholder={t('currency')} />
                 </SelectTrigger>
@@ -171,11 +157,7 @@ export function PayProfileDialog({
           </div>
 
           <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={upsert.isPending}>

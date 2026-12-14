@@ -41,25 +41,27 @@ export function GroupCertificatesCard({
 
   const getStatusBadge = (status: CertificateStatus) => {
     switch (status) {
-      case CertificateStatus.ISSUED:
+      case CertificateStatus.ISSUED: {
         return (
           <Badge className="bg-emerald-600 text-white hover:bg-emerald-700">
             {t('status.ISSUED')}
           </Badge>
         );
-      case CertificateStatus.NAME_REVIEW:
+      }
+      case CertificateStatus.NAME_REVIEW: {
         return (
           <Badge className="bg-amber-500 text-white hover:bg-amber-600">
             {t('status.NAME_REVIEW')}
           </Badge>
         );
-      case CertificateStatus.ELIGIBLE:
-      default:
+      }
+      default: {
         return (
-          <Badge variant="outline" className="text-blue-600 border-blue-300">
+          <Badge variant="outline" className="border-blue-300 text-blue-600">
             {t('status.ELIGIBLE')}
           </Badge>
         );
+      }
     }
   };
 
@@ -70,14 +72,14 @@ export function GroupCertificatesCard({
           <CardTitle>{t('groupTab.title')}</CardTitle>
           <p className="text-muted-foreground text-sm">{t('groupTab.subtitle')}</p>
         </div>
-        {canManage && (
+        {canManage ? (
           <Button
             size="sm"
             onClick={() => evaluate.mutate(group._id)}
             disabled={evaluate.isPending}>
             {evaluate.isPending ? t('groupTab.evaluating') : t('groupTab.evaluateButton')}
           </Button>
-        )}
+        ) : null}
       </CardHeader>
       <CardContent>
         {isLoading ? (
@@ -85,7 +87,7 @@ export function GroupCertificatesCard({
         ) : certificates.length === 0 ? (
           <div className="py-8 text-center">
             <p className="text-muted-foreground text-sm">{t('groupTab.empty')}</p>
-            {canManage && (
+            {canManage ? (
               <Button
                 variant="outline"
                 size="sm"
@@ -94,7 +96,7 @@ export function GroupCertificatesCard({
                 disabled={evaluate.isPending}>
                 {t('groupTab.evaluateButton')}
               </Button>
-            )}
+            ) : null}
           </div>
         ) : (
           <Table>
@@ -113,10 +115,7 @@ export function GroupCertificatesCard({
             <TableBody>
               {certificates.map((cert) => {
                 const studentName =
-                  group.people[cert.studentId] ||
-                  cert.nameAr ||
-                  cert.nameEn ||
-                  cert.studentId;
+                  group.people[cert.studentId] || cert.nameAr || cert.nameEn || cert.studentId;
                 const isConfirmed = Boolean(cert.nameConfirmedAt);
                 const isIssued = cert.status === CertificateStatus.ISSUED;
 
@@ -124,58 +123,55 @@ export function GroupCertificatesCard({
                   <TableRow key={cert._id}>
                     <TableCell>
                       <div className="font-medium">{studentName}</div>
-                      {(cert.nameAr || cert.nameEn) && (
+                      {cert.nameAr || cert.nameEn ? (
                         <div className="text-muted-foreground text-xs">
                           {cert.nameAr} {cert.nameEn ? `• ${cert.nameEn}` : ''}
                         </div>
-                      )}
+                      ) : null}
                     </TableCell>
                     <TableCell>
-                      {cert.eligibility?.attendancePercent != null
-                        ? `${cert.eligibility.attendancePercent}%`
-                        : '-'}
+                      {cert.eligibility?.attendancePercent == null
+                        ? '-'
+                        : `${cert.eligibility.attendancePercent}%`}
                     </TableCell>
                     <TableCell>
-                      {cert.eligibility?.homeworkAverage != null
-                        ? `${cert.eligibility.homeworkAverage}/5`
-                        : '-'}
+                      {cert.eligibility?.homeworkAverage == null
+                        ? '-'
+                        : `${cert.eligibility.homeworkAverage}/5`}
                     </TableCell>
                     <TableCell>
-                      {cert.eligibility?.examPassed != null
-                        ? cert.eligibility.examPassed
+                      {cert.eligibility?.examPassed == null
+                        ? '-'
+                        : cert.eligibility.examPassed
                           ? t('table.examPassed')
-                          : t('table.examFailed')
-                        : '-'}
+                          : t('table.examFailed')}
                     </TableCell>
                     <TableCell>
-                      {cert.eligibility?.fullyPaid != null
-                        ? cert.eligibility.fullyPaid
+                      {cert.eligibility?.fullyPaid == null
+                        ? '-'
+                        : cert.eligibility.fullyPaid
                           ? t('table.paid')
-                          : t('table.unpaid')
-                        : '-'}
+                          : t('table.unpaid')}
                     </TableCell>
                     <TableCell>{getStatusBadge(cert.status)}</TableCell>
                     <TableCell>
                       {isConfirmed ? (
-                        <span className="text-emerald-600 text-xs font-medium">
+                        <span className="text-xs font-medium text-emerald-600">
                           ✓ {t('table.confirmed')}
                         </span>
                       ) : (
-                        <span className="text-amber-600 text-xs font-medium">
+                        <span className="text-xs font-medium text-amber-600">
                           {t('table.pendingReview')}
                         </span>
                       )}
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        {canManage && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setReviewingCert(cert)}>
+                        {canManage ? (
+                          <Button variant="ghost" size="sm" onClick={() => setReviewingCert(cert)}>
                             {t('table.editName')}
                           </Button>
-                        )}
+                        ) : null}
 
                         {isIssued ? (
                           <Button asChild size="sm" variant="outline">
@@ -187,7 +183,7 @@ export function GroupCertificatesCard({
                           <Button
                             size="sm"
                             disabled={!isConfirmed || issue.isPending}
-                            title={!isConfirmed ? t('table.nameMustBeConfirmed') : undefined}
+                            title={isConfirmed ? undefined : t('table.nameMustBeConfirmed')}
                             onClick={() => issue.mutate(cert._id)}>
                             {t('table.issue')}
                           </Button>
@@ -201,7 +197,7 @@ export function GroupCertificatesCard({
           </Table>
         )}
 
-        {reviewingCert && (
+        {reviewingCert ? (
           <CertificateNameReviewModal
             certificate={reviewingCert}
             open={Boolean(reviewingCert)}
@@ -210,7 +206,7 @@ export function GroupCertificatesCard({
             }}
             canConfirm={canManage}
           />
-        )}
+        ) : null}
       </CardContent>
     </Card>
   );

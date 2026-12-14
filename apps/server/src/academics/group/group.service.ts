@@ -1,7 +1,15 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, FilterQuery, Model, Types } from 'mongoose';
-import { AcademicsErrors, AcademicsSuccessMessages, GroupPaymentStatus, GroupStatus, GroupStudentStatus, Roles, TaskClosedReason } from '@darnozom/shared-types';
+import {
+  AcademicsErrors,
+  AcademicsSuccessMessages,
+  GroupPaymentStatus,
+  GroupStatus,
+  GroupStudentStatus,
+  Roles,
+  TaskClosedReason,
+} from '@darnozom/shared-types';
 import { User } from 'src/user/entities/user.entity';
 import { ParentService } from 'src/user/services/parent.service';
 import { buildSoftDeleteSet, withNotDeletedFilter } from 'src/utils/soft-delete';
@@ -134,7 +142,12 @@ export class GroupService {
     actor: AcademicsActor,
     dto: Omit<CreateGroupDto, 'totalSessions'> & { totalSessions: number | null },
     session?: ClientSession,
-    imported?: { sessions?: NonNullable<GroupLean['plannedSessions']>; studentIds: Types.ObjectId[]; teacherId?: Types.ObjectId; contentSent?: boolean }
+    imported?: {
+      sessions?: NonNullable<GroupLean['plannedSessions']>;
+      studentIds: Types.ObjectId[];
+      teacherId?: Types.ObjectId;
+      contentSent?: boolean;
+    }
   ): Promise<GroupLean> {
     const organizationId = oid(actor.organizationId);
     let levelId = dto.levelId ? oid(dto.levelId) : undefined;
@@ -180,15 +193,21 @@ export class GroupService {
       ...(dto.meetingProvider ? { meetingProvider: dto.meetingProvider } : {}),
       meetingLink: dto.meetingLink ?? null,
       whatsappGroupLink: dto.whatsappGroupLink ?? null,
-      ...(imported ? {
-        ...(imported.teacherId ? { teacherId: imported.teacherId } : {}),
-        ...(imported.contentSent ? { contentSent: { done: true, by: oid(actor._id), at: new Date() } } : {}),
-        ...(timetableOnly ? { importedTimetable: true } : { plannedSessions: imported.sessions }),
-        students: imported.studentIds.map((studentId) => ({
-          studentId, paymentStatus: GroupPaymentStatus.UNPAID, status: GroupStudentStatus.ACTIVE,
-          whatsappAdded: false, addedAt: new Date(), addedBy: oid(actor._id),
-        })),
-      } : {}),
+      ...(imported
+        ? {
+            ...(imported.teacherId ? { teacherId: imported.teacherId } : {}),
+            ...(imported.contentSent ? { contentSent: { done: true, by: oid(actor._id), at: new Date() } } : {}),
+            ...(timetableOnly ? { importedTimetable: true } : { plannedSessions: imported.sessions }),
+            students: imported.studentIds.map((studentId) => ({
+              studentId,
+              paymentStatus: GroupPaymentStatus.UNPAID,
+              status: GroupStudentStatus.ACTIVE,
+              whatsappAdded: false,
+              addedAt: new Date(),
+              addedBy: oid(actor._id),
+            })),
+          }
+        : {}),
     };
     const created = session ? (await this.groupModel.create([data], { session }))[0] : await this.groupModel.create(data);
     return created.toObject() as unknown as GroupLean;
@@ -201,10 +220,14 @@ export class GroupService {
     const scheduleChanged = isScheduleChange(group, dto);
     const totalChanged = dto.totalSessions !== undefined && dto.totalSessions !== group.totalSessions;
     const startDateChanged = dto.startDate !== undefined && (await this.state.startDateChanged(group, dto.startDate));
-    const endDateChanged = dto.estimatedEndDate !== undefined &&
+    const endDateChanged =
+      dto.estimatedEndDate !== undefined &&
       (dto.estimatedEndDate ? new Date(dto.estimatedEndDate).getTime() : null) !== (group.estimatedEndDate?.getTime() ?? null);
-    if (group.plannedSessions?.length && group.status !== GroupStatus.RUNNING &&
-        (scheduleChanged || totalChanged || startDateChanged || endDateChanged)) {
+    if (
+      group.plannedSessions?.length &&
+      group.status !== GroupStatus.RUNNING &&
+      (scheduleChanged || totalChanged || startDateChanged || endDateChanged)
+    ) {
       throw new ConflictException(AcademicsErrors.IMPORTED_SESSION_PLAN_LOCKED);
     }
     // A running group's weekly slots and time zone may change (upcoming sessions are re-planned below);
@@ -240,9 +263,7 @@ export class GroupService {
       ...rest,
       ...(dto.name === undefined ? {} : { name: dto.name.trim() }),
       ...(startDateChanged ? { startDate: dto.startDate ? new Date(dto.startDate) : null } : {}),
-      ...(dto.estimatedEndDate !== undefined
-        ? { estimatedEndDate: dto.estimatedEndDate ? new Date(dto.estimatedEndDate) : null }
-        : {}),
+      ...(dto.estimatedEndDate === undefined ? {} : { estimatedEndDate: dto.estimatedEndDate ? new Date(dto.estimatedEndDate) : null }),
     };
     await this.groupModel.updateOne({ _id: group._id }, { $set: changes }).exec();
     if (group.status === GroupStatus.RUNNING && scheduleChanged) {

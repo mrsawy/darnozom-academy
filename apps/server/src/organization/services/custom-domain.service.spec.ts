@@ -1,12 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Types } from 'mongoose';
-import {
-  CustomDomainEntry,
-  CustomDomainStatus,
-  EntityStatus,
-  OrganizationErrors,
-} from '@darnozom/shared-types';
+import { CustomDomainEntry, CustomDomainStatus, EntityStatus, OrganizationErrors } from '@darnozom/shared-types';
 import { CustomDomainService } from './custom-domain.service';
 
 type Doc = Record<string, unknown> & { customDomains?: CustomDomainEntry[] };
@@ -16,16 +11,21 @@ describe('CustomDomainService', () => {
   const otherOrgId = new Types.ObjectId().toString();
 
   function createHarness(envOverrides: Record<string, string> = {}) {
-    const store = new Map<string, Doc>();
-    store.set(orgId, {
-      _id: new Types.ObjectId(orgId),
-      slug: 'al-noor',
-      name: 'Al Noor Academy',
-      status: EntityStatus.ACTIVE,
-      settings: { branding: { primaryColor: '#123456', secondaryColor: '#654321' } },
-      customDomains: [],
-    });
+    const store = new Map<string, Doc>([
+      [
+        orgId,
+        {
+          _id: new Types.ObjectId(orgId),
+          slug: 'al-noor',
+          name: 'Al Noor Academy',
+          status: EntityStatus.ACTIVE,
+          settings: { branding: { primaryColor: '#123456', secondaryColor: '#654321' } },
+          customDomains: [],
+        },
+      ],
+    ]);
 
+    // eslint-disable-next-line unicorn/consistent-function-scoping -- test helper kept next to its tests
     const chain = (fn: () => unknown) => ({
       select: () => ({ lean: () => ({ exec: async () => fn() }) }),
     });
@@ -36,22 +36,18 @@ describe('CustomDomainService', () => {
         chain(() => {
           for (const doc of store.values()) {
             const domains = doc.customDomains ?? [];
-            if (query._id && typeof query._id === 'object' && '$ne' in (query._id as object)) {
-              if ((doc._id as Types.ObjectId).toString() === (query._id as { $ne: Types.ObjectId }).$ne.toString()) {
-                continue;
-              }
+            if (
+              query._id &&
+              typeof query._id === 'object' &&
+              '$ne' in (query._id as object) &&
+              (doc._id as Types.ObjectId).toString() === (query._id as { $ne: Types.ObjectId }).$ne.toString()
+            ) {
+              continue;
             }
             const host = query['customDomains.hostname'];
             if (host && !domains.some((d) => d.hostname === host)) continue;
-            const elem = query.customDomains as
-              | { $elemMatch: { hostname: string; status: string } }
-              | undefined;
-            if (
-              elem &&
-              !domains.some(
-                (d) => d.hostname === elem.$elemMatch.hostname && d.status === elem.$elemMatch.status
-              )
-            ) {
+            const elem = query.customDomains as { $elemMatch: { hostname: string; status: string } } | undefined;
+            if (elem && !domains.some((d) => d.hostname === elem.$elemMatch.hostname && d.status === elem.$elemMatch.status)) {
               continue;
             }
             return doc;
@@ -60,21 +56,15 @@ describe('CustomDomainService', () => {
         })
       ),
       find: jest.fn(() =>
-        chain(() =>
-          [...store.values()].filter((d) =>
-            (d.customDomains ?? []).some((c) => c.status === CustomDomainStatus.VERIFIED)
-          )
-        )
+        chain(() => [...store.values()].filter((d) => (d.customDomains ?? []).some((c) => c.status === CustomDomainStatus.VERIFIED)))
       ),
-      updateOne: jest.fn(
-        (filter: { _id: Types.ObjectId }, update: { $set: { customDomains: CustomDomainEntry[] } }) => ({
-          exec: async () => {
-            const existing = store.get(filter._id.toString());
-            if (existing) existing.customDomains = update.$set.customDomains;
-            return { modifiedCount: 1 };
-          },
-        })
-      ),
+      updateOne: jest.fn((filter: { _id: Types.ObjectId }, update: { $set: { customDomains: CustomDomainEntry[] } }) => ({
+        exec: async () => {
+          const existing = store.get(filter._id.toString());
+          if (existing) existing.customDomains = update.$set.customDomains;
+          return { modifiedCount: 1 };
+        },
+      })),
     };
 
     const pageModel = {
@@ -92,11 +82,7 @@ describe('CustomDomainService', () => {
       get: jest.fn((key: string) => envOverrides[key]),
     } as unknown as ConfigService;
 
-    const service = new CustomDomainService(
-      organizationModel as never,
-      pageModel as never,
-      configService
-    );
+    const service = new CustomDomainService(organizationModel as never, pageModel as never, configService);
     service.setDnsAdapter({
       resolveTxt: async () => [],
       resolveCname: async () => [],
@@ -108,15 +94,20 @@ describe('CustomDomainService', () => {
 
   it('normalizes valid hostnames and rejects reserved or invalid domains', () => {
     const { service } = createHarness();
-    expect(service.normalizeAndValidateHostname('  HTTPS://Learn.AlNoor.org/ar/x  ')).toBe(
-      'learn.alnoor.org'
-    );
+    expect(service.normalizeAndValidateHostname('  HTTPS://Learn.AlNoor.org/ar/x  ')).toBe('learn.alnoor.org');
     expect(() => service.normalizeAndValidateHostname('nozom.darnozom.com')).toThrow(
       new BadRequestException(OrganizationErrors.CUSTOM_DOMAIN_RESERVED)
     );
-    expect(() => service.normalizeAndValidateHostname('192.168.1.1')).toThrow(
-      new BadRequestException(OrganizationErrors.INVALID_CUSTOM_DOMAIN)
+    expect(() => service.normalizeAndValidateHostname('app.islamleadersacademy.com')).toThrow(
+      new BadRequestException(OrganizationErrors.CUSTOM_DOMAIN_RESERVED)
     );
+    expect(() => service.normalizeAndValidateHostname('192.168.1.1')).toThrow(new BadRequestException(OrganizationErrors.INVALID_CUSTOM_DOMAIN));
+  });
+
+  it('uses the new platform host as CNAME target and still accepts the legacy one', () => {
+    const { service } = createHarness();
+    expect(service.getCnameTarget()).toBe('app.islamleadersacademy.com');
+    expect(service.getAcceptedCnameTargets()).toEqual(['app.islamleadersacademy.com', 'nozom.darnozom.com']);
   });
 
   it('prevents two organizations from claiming the same domain', async () => {
@@ -126,9 +117,7 @@ describe('CustomDomainService', () => {
       slug: 'other-org',
       name: 'Other Org',
       status: EntityStatus.ACTIVE,
-      customDomains: [
-        { hostname: 'taken.example.com', status: CustomDomainStatus.VERIFIED } as CustomDomainEntry,
-      ],
+      customDomains: [{ hostname: 'taken.example.com', status: CustomDomainStatus.VERIFIED } as CustomDomainEntry],
     });
 
     await expect(service.addCustomDomain(orgId, 'taken.example.com')).rejects.toThrow(
@@ -140,10 +129,7 @@ describe('CustomDomainService', () => {
     const { service } = createHarness();
     await service.addCustomDomain(orgId, 'islamleadersacademy.com');
     const res = await service.addCustomDomain(orgId, 'www.islamleadersacademy.com');
-    expect(res.domains.map((d) => d.hostname)).toEqual([
-      'islamleadersacademy.com',
-      'www.islamleadersacademy.com',
-    ]);
+    expect(res.domains.map((d) => d.hostname)).toEqual(['islamleadersacademy.com', 'www.islamleadersacademy.com']);
     // apex gets an A record, subdomain a CNAME
     expect(res.domains[0].dnsRecords.map((r) => r.type)).toEqual(['TXT', 'A']);
     expect(res.domains[1].dnsRecords.map((r) => r.type)).toEqual(['TXT', 'CNAME']);
@@ -170,8 +156,7 @@ describe('CustomDomainService', () => {
     expect(await service.isDomainAllowedForTls('academy.alnoor.org')).toBe(false);
 
     service.setDnsAdapter({
-      resolveTxt: async (host) =>
-        host === '_darnozom-verify.academy.alnoor.org' ? [[token]] : [],
+      resolveTxt: async (host) => (host === '_darnozom-verify.academy.alnoor.org' ? [[token]] : []),
       resolveCname: async () => ['nozom.darnozom.com.'],
       resolve4: async () => [],
     });

@@ -99,14 +99,16 @@ export function GroupSessionsCard({
                           />
                           <CancelSessionDialog
                             pending={cancelSession.isPending}
-                            onConfirm={(reason) => cancelSession.mutate({ id: session._id, reason })}
+                            onConfirm={(reason) =>
+                              cancelSession.mutate({ id: session._id, reason })
+                            }
                           />
                           <Button
                             variant="destructive"
                             size="sm"
                             disabled={deleteSession.isPending}
                             onClick={() => {
-                              if (window.confirm(t('sessions.deleteConfirm'))) {
+                              if (globalThis.confirm(t('sessions.deleteConfirm'))) {
                                 deleteSession.mutate(session._id);
                               }
                             }}>

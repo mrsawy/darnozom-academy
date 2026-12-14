@@ -60,6 +60,7 @@ export function CreateTrainingCourseDialog({ open, onOpenChange, onCreated }: Pr
               placeholder={t('programs.trainingCourseNamePlaceholder')}
               maxLength={120}
               required
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- focus moves to the first field when the dialog opens
               autoFocus
             />
           </div>

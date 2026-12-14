@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles */
 import { ForbiddenException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { Roles } from '@darnozom/shared-types';
@@ -27,19 +28,14 @@ const makeGroup = (overrides = {}) => ({
 });
 
 const makeStudent = (phone?: string) => ({
-  _id: STUDENT_ID, firstName: 'Ahmed', lastName: 'Ali', phone,
+  _id: STUDENT_ID,
+  firstName: 'Ahmed',
+  lastName: 'Ali',
+  phone,
   childUsersIds: [],
 });
 
-const makeService = (
-  template: any,
-  group: any,
-  student: any,
-  level: any,
-  course: any,
-  teacher: any,
-  parent: any = null,
-) => {
+const makeService = (template: any, group: any, student: any, level: any, course: any, teacher: any, parent: any = null) => {
   const templateService = { findOne: jest.fn(async () => template) };
   const groupModel = {
     findOne: jest.fn(async () => group),
@@ -53,13 +49,7 @@ const makeService = (
   };
   const levelModel = { findById: jest.fn(() => ({ lean: () => ({ exec: async () => level }) })) };
   const courseModel = { findById: jest.fn(() => ({ lean: () => ({ exec: async () => course }) })) };
-  return new TemplateRenderService(
-    templateService as any,
-    groupModel as any,
-    userModel as any,
-    levelModel as any,
-    courseModel as any,
-  );
+  return new TemplateRenderService(templateService as any, groupModel as any, userModel as any, levelModel as any, courseModel as any);
 };
 
 describe('TemplateRenderService.render', () => {
@@ -70,7 +60,7 @@ describe('TemplateRenderService.render', () => {
     const result = await service.render(
       { _id: String(ORG), organizationId: String(ORG), roleName: Roles.MANAGER, additionalRoles: [] },
       String(new Types.ObjectId()),
-      { groupId: String(GROUP_ID) },
+      { groupId: String(GROUP_ID) }
     );
     expect(result.text).toContain('Math Group');
     expect(result.missingVariables).toBeInstanceOf(Array);
@@ -79,24 +69,37 @@ describe('TemplateRenderService.render', () => {
   it('rejects when student is not in the group', async () => {
     const template = { context: 'STUDENT', body: '{{studentName}}' };
     const group = makeGroup({ students: [] });
-    const service = makeService(template, group, makeStudent('+201234567890'), { name: 'Arabic' }, { name: 'Quran' }, { firstName: 'Sara', lastName: 'T' });
+    const service = makeService(
+      template,
+      group,
+      makeStudent('+201234567890'),
+      { name: 'Arabic' },
+      { name: 'Quran' },
+      { firstName: 'Sara', lastName: 'T' }
+    );
     await expect(
-      service.render(
-        { _id: String(ORG), organizationId: String(ORG), roleName: Roles.MANAGER, additionalRoles: [] },
-        String(new Types.ObjectId()),
-        { groupId: String(GROUP_ID), studentId: String(STUDENT_ID) },
-      ),
+      service.render({ _id: String(ORG), organizationId: String(ORG), roleName: Roles.MANAGER, additionalRoles: [] }, String(new Types.ObjectId()), {
+        groupId: String(GROUP_ID),
+        studentId: String(STUDENT_ID),
+      })
     ).rejects.toThrow(ForbiddenException);
   });
 
   it('includes phone and waLink when student has a phone', async () => {
     const template = { context: 'STUDENT', body: '{{studentName}}' };
     const group = makeGroup();
-    const service = makeService(template, group, makeStudent('+20 123 456 7890'), { name: 'Arabic' }, { name: 'Quran' }, { firstName: 'Sara', lastName: 'T' });
+    const service = makeService(
+      template,
+      group,
+      makeStudent('+20 123 456 7890'),
+      { name: 'Arabic' },
+      { name: 'Quran' },
+      { firstName: 'Sara', lastName: 'T' }
+    );
     const result = await service.render(
       { _id: String(ORG), organizationId: String(ORG), roleName: Roles.MANAGER, additionalRoles: [] },
       String(new Types.ObjectId()),
-      { groupId: String(GROUP_ID), studentId: String(STUDENT_ID) },
+      { groupId: String(GROUP_ID), studentId: String(STUDENT_ID) }
     );
     expect(result.phone).toBeDefined();
     expect(result.waLink).toContain('wa.me');
@@ -105,11 +108,11 @@ describe('TemplateRenderService.render', () => {
   it('omits waLink when student has no phone', async () => {
     const template = { context: 'STUDENT', body: '{{studentName}}' };
     const group = makeGroup();
-    const service = makeService(template, group, makeStudent(undefined), { name: 'Arabic' }, { name: 'Quran' }, { firstName: 'Sara', lastName: 'T' });
+    const service = makeService(template, group, makeStudent(), { name: 'Arabic' }, { name: 'Quran' }, { firstName: 'Sara', lastName: 'T' });
     const result = await service.render(
       { _id: String(ORG), organizationId: String(ORG), roleName: Roles.MANAGER, additionalRoles: [] },
       String(new Types.ObjectId()),
-      { groupId: String(GROUP_ID), studentId: String(STUDENT_ID) },
+      { groupId: String(GROUP_ID), studentId: String(STUDENT_ID) }
     );
     expect(result.phone).toBeUndefined();
     expect(result.waLink).toBeUndefined();
@@ -119,6 +122,7 @@ describe('TemplateRenderService.render', () => {
   const lvl = { name: 'Arabic' };
   const crs = { name: 'Quran' };
   const tch = { firstName: 'Sara', lastName: 'T' };
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- test helper kept next to its tests
   const parent = (phone?: string) => ({ firstName: 'Omar', lastName: 'Ali', phone });
   const studentDto = { groupId: String(GROUP_ID), studentId: String(STUDENT_ID) };
 
@@ -155,7 +159,7 @@ describe('TemplateRenderService.render', () => {
 
   it("falls back to the parent's phone when the student has none", async () => {
     const template = { context: 'STUDENT', body: 'Hi {{studentName}}' };
-    const service = makeService(template, makeGroup(), makeStudent(undefined), lvl, crs, tch, parent('+202222222222'));
+    const service = makeService(template, makeGroup(), makeStudent(), lvl, crs, tch, parent('+202222222222'));
     const result = await service.render(actor, 't1', studentDto);
     expect(result.recipient).toBe('PARENT');
     expect(result.phone).toBe('+202222222222');

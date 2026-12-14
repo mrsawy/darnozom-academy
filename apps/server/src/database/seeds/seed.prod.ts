@@ -137,7 +137,6 @@ async function bootstrap() {
   log(`Seeding Age Ranges (${AGE_RANGE_SEED_DEFINITIONS.length})...`);
   await new AgeRangeSeeder(ageRangeModel).seed();
 
-
   // ─── Plans (guarded: prices are converted from EGP at seed time) ─
   log('Verifying exchange rates before writing plan prices...');
   await assertExchangeRatesLoaded(currencyService);

@@ -30,10 +30,14 @@ export function TeacherStatsCards({ stats }: { stats: ITeacherOverview['stats'] 
         <Stat label={t('teacherPage.stats.cancelled')}>{stats.cancelled}</Stat>
         <Stat label={t('teacherPage.stats.reportsMissing')}>{stats.reportsMissing}</Stat>
         <Stat label={t('teacherPage.stats.avgJoinDelay')}>
-          {stats.avgJoinDelayMinutes === null ? '—' : t('teacherPage.minutes', { count: Math.round(stats.avgJoinDelayMinutes) })}
+          {stats.avgJoinDelayMinutes === null
+            ? '—'
+            : t('teacherPage.minutes', { count: Math.round(stats.avgJoinDelayMinutes) })}
         </Stat>
         <Stat label={t('teacherPage.stats.avgReportDelay')}>
-          {stats.avgReportDelayHours === null ? '—' : t('teacherPage.hours', { count: oneDecimal(stats.avgReportDelayHours) })}
+          {stats.avgReportDelayHours === null
+            ? '—'
+            : t('teacherPage.hours', { count: oneDecimal(stats.avgReportDelayHours) })}
         </Stat>
       </div>
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">

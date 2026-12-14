@@ -5,6 +5,7 @@ import { PayStatementsTable } from './pay-statements-table';
 import type { IPayStatement } from '@/lib/types/payroll/payroll';
 
 vi.mock('next-intl', () => ({
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- mock factory is hoisted by vi.mock, so it cannot reference module-level helpers
   useTranslations: () => (key: string, values?: Record<string, unknown>) => {
     if (values && 'count' in values) {
       return `${key}:${values.count}`;
@@ -32,7 +33,9 @@ const DRAFT_STATEMENT: IPayStatement = {
     revenue: 0,
   },
   baseAmount: 100,
-  bonuses: [{ amount: 20, reason: 'Substitute', addedBy: 'user-1', addedAt: '2026-10-15T00:00:00.000Z' }],
+  bonuses: [
+    { amount: 20, reason: 'Substitute', addedBy: 'user-1', addedAt: '2026-10-15T00:00:00.000Z' },
+  ],
   total: 120,
   status: PayStatementStatus.DRAFT,
   createdAt: '2026-10-15T00:00:00.000Z',
@@ -101,11 +104,7 @@ describe('PayStatementsTable', () => {
 
   it('hides action column in instructor view', () => {
     render(
-      <PayStatementsTable
-        statements={[APPROVED_STATEMENT]}
-        isLoading={false}
-        isInstructorView
-      />
+      <PayStatementsTable statements={[APPROVED_STATEMENT]} isLoading={false} isInstructorView />
     );
 
     expect(screen.queryByText('actions')).not.toBeInTheDocument();

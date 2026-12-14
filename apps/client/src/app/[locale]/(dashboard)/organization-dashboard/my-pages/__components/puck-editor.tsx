@@ -52,10 +52,7 @@ export default function PuckEditor({
   );
   const { data: customComponents = EMPTY_CUSTOM_COMPONENTS, isPending } = useCustomComponents();
 
-  const dynamicConfig = useMemo(
-    () => buildPuckConfig(customComponents),
-    [customComponents]
-  );
+  const dynamicConfig = useMemo(() => buildPuckConfig(customComponents), [customComponents]);
 
   const defaultInitialData = useMemo(
     () => ({
@@ -109,7 +106,8 @@ export default function PuckEditor({
                     pageSlug: slug,
                     customHost: primaryDomain?.hostname,
                     homePageSlug: primaryDomain?.homePageSlug,
-                    localPort: typeof window === 'undefined' ? undefined : window.location.port,
+                    localPort:
+                      globalThis.window === undefined ? undefined : globalThis.location.port,
                   })}
                 />
               </>
