@@ -16,7 +16,10 @@ interface CourseAgeRangeSectionProps {
 }
 
 /** Optional multi-select of the age ranges a course is intended for. */
-export function CourseAgeRangeSection({ ageRangeIds = EMPTY_AGE_RANGE_IDS, onAgeRangeIdsChange }: CourseAgeRangeSectionProps) {
+export function CourseAgeRangeSection({
+  ageRangeIds = EMPTY_AGE_RANGE_IDS,
+  onAgeRangeIdsChange,
+}: CourseAgeRangeSectionProps) {
   const t = useTranslations('CourseForm');
   const locale = useLocale();
   const localizedName = useCallback(
@@ -31,17 +34,25 @@ export function CourseAgeRangeSection({ ageRangeIds = EMPTY_AGE_RANGE_IDS, onAge
     [ageRanges, localizedName]
   );
 
-  const selected = useMemo(() => options.filter((option) => ageRangeIds.includes(option.value)), [options, ageRangeIds]);
+  const selected = useMemo(
+    () => options.filter((option) => ageRangeIds.includes(option.value)),
+    [options, ageRangeIds]
+  );
 
   return (
-    <CourseFormSection title={t('ageRangeSection')} description={t('ageRangeSectionHelp')} icon={Users}>
+    <CourseFormSection
+      title={t('ageRangeSection')}
+      description={t('ageRangeSectionHelp')}
+      icon={Users}>
       <div className="space-y-1.5">
         <Label>{t('ageRange')}</Label>
         <MultipleSelector
           options={options}
           value={selected}
           placeholder={t('searchPlaceholder')}
-          loadingIndicator={isLoading ? <span className="text-muted-foreground text-sm">…</span> : undefined}
+          loadingIndicator={
+            isLoading ? <span className="text-muted-foreground text-sm">…</span> : undefined
+          }
           onChange={(opts) => onAgeRangeIdsChange(opts.map((o) => o.value))}
         />
       </div>

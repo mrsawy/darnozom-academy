@@ -35,8 +35,8 @@ export default commonConfig([
     },
     settings: {
       n: {
-        // Set Node.js version to 20.0.0 to support array-prototype-tosorted
-        version: '20.0.0',
+        // Node.js version the server runs on (Docker images and CI use Node 22): global fetch is stable there
+        version: '22.0.0',
       },
     },
     rules: {

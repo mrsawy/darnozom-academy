@@ -79,5 +79,4 @@ describe('idempotency keys', () => {
     expect(monthlyIdempotencyKey(SUB, APRIL)).toBe(monthlyIdempotencyKey(SUB, APRIL));
     expect(monthlyIdempotencyKey(SUB, APRIL)).not.toBe(monthlyIdempotencyKey(SUB, MARCH));
   });
-
 });

@@ -157,26 +157,36 @@ export default function AccountantSalariesPage() {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <SummaryCard label={t('summary.totalPayable')}>
-              {statementsBusy
-                ? <Loader2 className="text-muted-foreground size-5 animate-spin" aria-label={t('generating')} />
-                : summary.byCurrency.size === 0
-                ? '—'
-                : [...summary.byCurrency.entries()].map(([currency, v]) => (
-                    <div key={currency} className="font-mono text-xl font-semibold">
-                      {formatPayrollAmount(v.total, currency, locale)}
-                    </div>
-                  ))}
+              {statementsBusy ? (
+                <Loader2
+                  className="text-muted-foreground size-5 animate-spin"
+                  aria-label={t('generating')}
+                />
+              ) : summary.byCurrency.size === 0 ? (
+                '—'
+              ) : (
+                [...summary.byCurrency.entries()].map(([currency, v]) => (
+                  <div key={currency} className="font-mono text-xl font-semibold">
+                    {formatPayrollAmount(v.total, currency, locale)}
+                  </div>
+                ))
+              )}
             </SummaryCard>
             <SummaryCard label={t('summary.collected')}>
-              {statementsBusy
-                ? <Loader2 className="text-muted-foreground size-5 animate-spin" aria-label={t('generating')} />
-                : summary.byCurrency.size === 0
-                ? '—'
-                : [...summary.byCurrency.entries()].map(([currency, v]) => (
-                    <div key={currency} className="font-mono text-xl font-semibold">
-                      {formatPayrollAmount(v.collected, currency, locale)}
-                    </div>
-                  ))}
+              {statementsBusy ? (
+                <Loader2
+                  className="text-muted-foreground size-5 animate-spin"
+                  aria-label={t('generating')}
+                />
+              ) : summary.byCurrency.size === 0 ? (
+                '—'
+              ) : (
+                [...summary.byCurrency.entries()].map(([currency, v]) => (
+                  <div key={currency} className="font-mono text-xl font-semibold">
+                    {formatPayrollAmount(v.collected, currency, locale)}
+                  </div>
+                ))
+              )}
             </SummaryCard>
             <SummaryCard label={`${t('summary.teachers')} / ${t('summary.groups')}`}>
               <div className="font-mono text-xl font-semibold">

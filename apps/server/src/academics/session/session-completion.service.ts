@@ -105,7 +105,7 @@ export class SessionCompletionService {
     }
     const startsAt = new Date(startsAtStr);
     const endsAt = new Date(endsAtStr);
-    if (isNaN(startsAt.getTime()) || isNaN(endsAt.getTime()) || endsAt <= startsAt) {
+    if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt) {
       throw new BadRequestException('Invalid session start or end time');
     }
     await this.sessionModel.updateOne({ _id: session._id }, { $set: { startsAt, endsAt } }).exec();
@@ -114,7 +114,10 @@ export class SessionCompletionService {
 
   /** Manually add a new session to a group. */
   async create(actor: AcademicsActor, data: { groupId: string; startsAt: string; endsAt: string; teacherId?: string }): Promise<SessionView> {
-    const group = await this.groupModel.findOne({ _id: oid(data.groupId), organizationId: oid(actor.organizationId) }).lean<Group>().exec();
+    const group = await this.groupModel
+      .findOne({ _id: oid(data.groupId), organizationId: oid(actor.organizationId) })
+      .lean<Group>()
+      .exec();
     if (!group) throw new NotFoundException(AcademicsErrors.GROUP_NOT_FOUND);
     if (group.status !== GroupStatus.RUNNING && group.status !== GroupStatus.READY_TO_START) {
       throw new ConflictException('Group must be ready or running to add sessions');
@@ -127,13 +130,14 @@ export class SessionCompletionService {
 
     const startsAt = new Date(data.startsAt);
     const endsAt = new Date(data.endsAt);
-    if (isNaN(startsAt.getTime()) || isNaN(endsAt.getTime()) || endsAt <= startsAt) {
+    if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt) {
       throw new BadRequestException('Invalid session start or end time');
     }
 
     // Determine sequence: next max sequence for this group
     const maxSeqDoc = await this.sessionModel
       .findOne({ groupId: group._id })
+      // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
       .sort({ sequence: -1 })
       .select('sequence')
       .lean<{ sequence?: number }>()

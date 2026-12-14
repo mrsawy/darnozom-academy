@@ -1,5 +1,12 @@
 import { GroupPayModel, SessionStatus, TeacherPayModel, PayrollErrors } from '@darnozom/shared-types';
-import { calculateBaseAmount, calculateGroupAmount, calculateTotal, getMonthInterval, isSessionCountable, monthlyPayments } from './payroll-calculator';
+import {
+  calculateBaseAmount,
+  calculateGroupAmount,
+  calculateTotal,
+  getMonthInterval,
+  isSessionCountable,
+  monthlyPayments,
+} from './payroll-calculator';
 
 describe('payroll-calculator', () => {
   describe('getMonthInterval', () => {

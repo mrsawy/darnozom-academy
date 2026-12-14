@@ -54,7 +54,10 @@ export function SubscriptionsCard({ group, disabled }: { group: IGroupDetail; di
   const [deletingSubId, setDeletingSubId] = useState<string | null>(null);
   const currentUser = useUserStore((state) => state.user);
   const canManage = canUser(currentUser, Actions.MANAGE, Subjects.BILLING);
-  const { data: pendingPayments = [] } = useReceiptQueue({ groupId: group._id, status: 'PENDING_REVIEW' });
+  const { data: pendingPayments = [] } = useReceiptQueue({
+    groupId: group._id,
+    status: 'PENDING_REVIEW',
+  });
 
   const studentCandidates = group.students.map((s) => ({
     _id: s.studentId,
@@ -135,7 +138,8 @@ export function SubscriptionsCard({ group, disabled }: { group: IGroupDetail; di
                     </TableCell>
                     <TableCell>
                       {sub.items.map((item) => {
-                        const status = paymentStatusMap.get(item.studentId) ?? GroupPaymentStatus.UNPAID;
+                        const status =
+                          paymentStatusMap.get(item.studentId) ?? GroupPaymentStatus.UNPAID;
                         return <PaymentStatusBadge key={item.studentId} status={status} />;
                       })}
                     </TableCell>

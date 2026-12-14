@@ -20,5 +20,5 @@ async function run() {
 
 run().catch((error: unknown) => {
   console.error('Role seeding failed', error);
-  process.exit(1);
+  process.exitCode = 1;
 });

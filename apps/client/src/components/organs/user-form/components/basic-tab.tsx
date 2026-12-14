@@ -135,9 +135,7 @@ export default function BasicTab({ errors, register, setValue, watch, mode }: Ba
       setSelectedCategoryIds([]);
       setValue('categoriesIds', []);
     }
-    if (!showInstructorFields) {
-      if ((ageRangeIds ?? []).length > 0) setValue('ageRangesIds', []);
-    }
+    if (!showInstructorFields && (ageRangeIds ?? []).length > 0) setValue('ageRangesIds', []);
   }, [showInstructorFields, setValue, hasSelectedCategories, ageRangeIds]);
 
   // Clear child users when role changes away from Parent

@@ -52,9 +52,7 @@ export class FamilyReassignService {
     // Tenant check: at least one child must have a subscription in the caller's org. A parent user
     // carries no organizationId of their own, so we scope through their children's billing data.
     const orgId = oid(actorOrganizationId);
-    const tenantHit = await this.subscriptionModel
-      .countDocuments({ organizationId: orgId, 'items.studentId': { $in: childIds.map(oid) } })
-      .exec();
+    const tenantHit = await this.subscriptionModel.countDocuments({ organizationId: orgId, 'items.studentId': { $in: childIds.map(oid) } }).exec();
     if (tenantHit === 0) throw new ForbiddenException(BillingErrors.NOT_YOUR_FAMILY);
 
     return this.doReassign(parentId, childIds);
@@ -99,9 +97,18 @@ export class FamilyReassignService {
       childIds.map(async (childId) => {
         const from = oid(childId);
         const [subs, entries, payments] = await Promise.all([
-          this.subscriptionModel.countDocuments({ familyId: from }).session(session ?? null).exec(),
-          this.entryModel.countDocuments({ familyId: from }).session(session ?? null).exec(),
-          this.paymentModel.countDocuments({ familyId: from }).session(session ?? null).exec(),
+          this.subscriptionModel
+            .countDocuments({ familyId: from })
+            .session(session ?? null)
+            .exec(),
+          this.entryModel
+            .countDocuments({ familyId: from })
+            .session(session ?? null)
+            .exec(),
+          this.paymentModel
+            .countDocuments({ familyId: from })
+            .session(session ?? null)
+            .exec(),
         ]);
 
         if (subs === 0 && entries === 0 && payments === 0) {

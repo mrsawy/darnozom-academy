@@ -1,7 +1,11 @@
 'use client';
 
 import { useQuery } from '@/lib/utils';
-import { getAgeRanges, getPublicAgeRanges, type AgeRangeResponse } from '@/lib/actions/age-range/age-range.action';
+import {
+  getAgeRanges,
+  getPublicAgeRanges,
+  type AgeRangeResponse,
+} from '@/lib/actions/age-range/age-range.action';
 
 export const ageRangeKeys = {
   all: ['age-ranges'] as const,

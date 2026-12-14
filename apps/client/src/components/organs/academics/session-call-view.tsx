@@ -7,7 +7,11 @@ import { useRouter } from '@/i18n/navigation';
 import { MeetingProvider } from '@darnozom/shared-types';
 import { AgoraCall } from '@/components/organs/agora-call/agora-call';
 import type { AgoraCallConfig } from '@/components/organs/agora-call/agora-call.schema';
-import { heartbeatSession, joinSession, leaveSession } from '@/lib/actions/academics/sessions.action';
+import {
+  heartbeatSession,
+  joinSession,
+  leaveSession,
+} from '@/lib/actions/academics/sessions.action';
 import { isNatsErrResult } from '@/lib/utils/natsErrorHandler';
 import { translateApiMessage } from '@/lib/utils/errors/translateApiMessage';
 
@@ -52,6 +56,7 @@ export function SessionCallView({ sessionId, backHref }: SessionCallViewProps) {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-compiler/react-compiler -- see the deps note on the next line
     // eslint-disable-next-line react-hooks/exhaustive-deps -- translators are stable enough; re-joining on locale change would be wrong
   }, [sessionId]);
 

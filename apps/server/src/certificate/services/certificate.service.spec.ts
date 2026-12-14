@@ -1,9 +1,5 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles */
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import {
   AttendanceStatus,
@@ -175,16 +171,7 @@ describe('CertificateService', () => {
       getNextSequence: jest.fn().mockResolvedValue(1),
     };
 
-    service = new CertificateService(
-      certModel,
-      groupModel,
-      levelModel,
-      courseModel,
-      userModel,
-      sessionModel,
-      orgModel,
-      counterService,
-    );
+    service = new CertificateService(certModel, groupModel, levelModel, courseModel, userModel, sessionModel, orgModel, counterService);
   });
 
   describe('evaluateGroup', () => {
@@ -199,9 +186,9 @@ describe('CertificateService', () => {
         }),
       });
 
-      await expect(
-        service.evaluateGroup(staffActor, String(groupId)),
-      ).rejects.toThrow(new BadRequestException(CertificateErrors.GROUP_NOT_COMPLETED));
+      await expect(service.evaluateGroup(staffActor, String(groupId))).rejects.toThrow(
+        new BadRequestException(CertificateErrors.GROUP_NOT_COMPLETED)
+      );
     });
 
     it('creates certificate in NAME_REVIEW for eligible student', async () => {
@@ -220,7 +207,7 @@ describe('CertificateService', () => {
             isEligible: true,
             attendancePercent: 100,
           }),
-        }),
+        })
       );
     });
 
@@ -273,7 +260,7 @@ describe('CertificateService', () => {
         service.updateName(studentActor, String(certId), {
           nameAr: 'New Name',
           nameEn: 'New Name',
-        }),
+        })
       ).rejects.toThrow(new ConflictException(CertificateErrors.CERTIFICATE_IMMUTABLE));
     });
 
@@ -289,14 +276,14 @@ describe('CertificateService', () => {
         service.updateName(studentActor, String(certId), {
           nameAr: '',
           nameEn: 'Valid Name',
-        }),
+        })
       ).rejects.toThrow(new BadRequestException(CertificateErrors.CERTIFICATE_NAME_REQUIRED));
 
       await expect(
         service.updateName(studentActor, String(certId), {
           nameAr: 'A'.repeat(101),
           nameEn: 'Valid Name',
-        }),
+        })
       ).rejects.toThrow(new BadRequestException(CertificateErrors.CERTIFICATE_NAME_TOO_LONG));
     });
   });
@@ -331,9 +318,9 @@ describe('CertificateService', () => {
       };
       certModel.findOne.mockResolvedValue(certDoc);
 
-      await expect(
-        service.issueCertificate(staffActor, String(certId)),
-      ).rejects.toThrow(new BadRequestException(CertificateErrors.CERTIFICATE_NAME_NOT_CONFIRMED));
+      await expect(service.issueCertificate(staffActor, String(certId))).rejects.toThrow(
+        new BadRequestException(CertificateErrors.CERTIFICATE_NAME_NOT_CONFIRMED)
+      );
     });
 
     it('issues certificate with atomic serial, verification token, and QR code', async () => {
@@ -369,9 +356,7 @@ describe('CertificateService', () => {
         }),
       });
 
-      await expect(service.verifyPublic('unknown-token')).rejects.toThrow(
-        new NotFoundException(CertificateErrors.INVALID_VERIFICATION_TOKEN),
-      );
+      await expect(service.verifyPublic('unknown-token')).rejects.toThrow(new NotFoundException(CertificateErrors.INVALID_VERIFICATION_TOKEN));
     });
 
     it('returns public sanitized payload without IDs or personal contacts', async () => {

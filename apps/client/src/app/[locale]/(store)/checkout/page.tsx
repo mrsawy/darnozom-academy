@@ -110,6 +110,7 @@ export default function CheckoutPage() {
       clearCart();
       router.push(`${ROUTE_CHECKOUT_SUCCESS}?order_id=${encodeURIComponent(orderId)}`);
     } catch (err) {
+      // eslint-disable-next-line no-console -- client-side failure log; there is no other error reporter on this page
       console.error('Checkout failed:', err);
       // Even if payment gateway webhook is simulated or mock in dev, handle gracefully:
       const msg = err instanceof Error ? err.message : t('errors.generic');
@@ -122,7 +123,7 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <h2 className="text-xl font-bold mb-2">{t('emptyCart')}</h2>
+        <h2 className="mb-2 text-xl font-bold">{t('emptyCart')}</h2>
         <Button asChild>
           <Link href={ROUTE_BOOKS}>{t('backToStore')}</Link>
         </Button>
@@ -136,35 +137,34 @@ export default function CheckoutPage() {
       <div className="mb-8">
         <Link
           href={ROUTE_CART}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors mb-3"
-        >
+          className="text-muted-foreground hover:text-foreground mb-3 inline-flex items-center gap-1.5 text-sm font-medium transition-colors">
           <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
           <span>{t('backToCart')}</span>
         </Link>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
+        <h1 className="text-foreground text-2xl font-extrabold tracking-tight sm:text-3xl">
           {t('title')}
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">{t('subtitle')}</p>
+        <p className="text-muted-foreground mt-1 text-sm">{t('subtitle')}</p>
       </div>
 
-      {errorMessage && (
-        <div className="mb-6 flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+      {errorMessage ? (
+        <div className="border-destructive/30 bg-destructive/5 text-destructive mb-6 flex items-center gap-2 rounded-xl border p-4 text-sm">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
-      )}
+      ) : null}
 
       <form onSubmit={handleSubmitOrder}>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           {/* Main Form Fields */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="space-y-6 lg:col-span-2">
             {/* 1. Contact Information */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">{t('contactInfo')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="firstName">{t('firstName')}</Label>
                     <Input
@@ -187,7 +187,7 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="email">{t('email')}</Label>
                     <Input
@@ -215,11 +215,11 @@ export default function CheckoutPage() {
             </Card>
 
             {/* 2. Shipping Address (Shown if cart has physical books) */}
-            {hasPaperItems && (
+            {hasPaperItems ? (
               <Card>
                 <CardHeader>
                   <div className="flex items-center gap-2">
-                    <Truck className="h-5 w-5 text-primary" />
+                    <Truck className="text-primary h-5 w-5" />
                     <CardTitle className="text-lg">{t('shippingAddress')}</CardTitle>
                   </div>
                 </CardHeader>
@@ -247,7 +247,7 @@ export default function CheckoutPage() {
                   </div>
                 </CardContent>
               </Card>
-            )}
+            ) : null}
 
             {/* 3. Payment Method */}
             <Card>
@@ -256,82 +256,84 @@ export default function CheckoutPage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 {/* Cash on Delivery (only if paper items exist) */}
-                {hasPaperItems && (
+                {hasPaperItems ? (
+                  // eslint-disable-next-line jsx-a11y/label-has-associated-control -- text is nested deeper than the rule's depth limit; the label is tied to its input via htmlFor/id
                   <label
-                    className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
+                    htmlFor="payment-method-cod"
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all ${
                       paymentMethod === 'cod'
-                        ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
+                        ? 'border-primary bg-primary/5 ring-primary/30 ring-1'
                         : 'border-border hover:bg-muted/30'
-                    }`}
-                  >
+                    }`}>
                     <input
                       type="radio"
                       name="paymentMethod"
+                      id="payment-method-cod"
                       value="cod"
                       checked={paymentMethod === 'cod'}
                       onChange={() => setPaymentMethod('cod')}
-                      className="mt-1 accent-primary"
+                      className="accent-primary mt-1"
                     />
                     <div className="flex-1">
-                      <div className="flex items-center gap-2 font-semibold text-sm">
-                        <Banknote className="h-4 w-4 text-primary" />
+                      <div className="flex items-center gap-2 text-sm font-semibold">
+                        <Banknote className="text-primary h-4 w-4" />
                         <span>{t('methods.cod')}</span>
                       </div>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {t('methods.codDesc')}
-                      </p>
+                      <p className="text-muted-foreground mt-0.5 text-xs">{t('methods.codDesc')}</p>
                     </div>
                   </label>
-                )}
+                ) : null}
 
                 {/* Credit Card / Mada */}
+                {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- text is nested deeper than the rule's depth limit; the label is tied to its input via htmlFor/id */}
                 <label
-                  className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
+                  htmlFor="payment-method-card"
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all ${
                     paymentMethod === 'card'
-                      ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
+                      ? 'border-primary bg-primary/5 ring-primary/30 ring-1'
                       : 'border-border hover:bg-muted/30'
-                  }`}
-                >
+                  }`}>
                   <input
                     type="radio"
                     name="paymentMethod"
+                    id="payment-method-card"
                     value="card"
                     checked={paymentMethod === 'card'}
                     onChange={() => setPaymentMethod('card')}
-                    className="mt-1 accent-primary"
+                    className="accent-primary mt-1"
                   />
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 font-semibold text-sm">
-                      <CreditCard className="h-4 w-4 text-primary" />
+                    <div className="flex items-center gap-2 text-sm font-semibold">
+                      <CreditCard className="text-primary h-4 w-4" />
                       <span>{t('methods.card')}</span>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {t('methods.cardDesc')}
-                    </p>
+                    <p className="text-muted-foreground mt-0.5 text-xs">{t('methods.cardDesc')}</p>
                   </div>
                 </label>
 
                 {/* PayPal */}
+                {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- text is nested deeper than the rule's depth limit; the label is tied to its input via htmlFor/id */}
                 <label
-                  className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
+                  htmlFor="payment-method-paypal"
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all ${
                     paymentMethod === 'paypal'
-                      ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
+                      ? 'border-primary bg-primary/5 ring-primary/30 ring-1'
                       : 'border-border hover:bg-muted/30'
-                  }`}
-                >
+                  }`}>
                   <input
                     type="radio"
                     name="paymentMethod"
+                    id="payment-method-paypal"
                     value="paypal"
                     checked={paymentMethod === 'paypal'}
                     onChange={() => setPaymentMethod('paypal')}
-                    className="mt-1 accent-primary"
+                    className="accent-primary mt-1"
                   />
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 font-semibold text-sm">
+                    <div className="flex items-center gap-2 text-sm font-semibold">
                       <span>PayPal</span>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-0.5">
+                    <p className="text-muted-foreground mt-0.5 text-xs">
                       {t('methods.paypalDesc')}
                     </p>
                   </div>
@@ -343,50 +345,50 @@ export default function CheckoutPage() {
           {/* Sidebar Order Summary */}
           <div>
             <Card className="sticky top-24">
-              <CardHeader className="pb-3 border-b">
+              <CardHeader className="border-b pb-3">
                 <CardTitle className="text-base">{t('summary')}</CardTitle>
               </CardHeader>
-              <CardContent className="p-5 space-y-4">
+              <CardContent className="space-y-4 p-5">
                 {/* Mini items list */}
-                <div className="space-y-3 max-h-60 overflow-y-auto pe-1">
+                <div className="max-h-60 space-y-3 overflow-y-auto pe-1">
                   {items.map((item) => (
                     <div key={item.lineItemId} className="flex items-center gap-3 text-xs">
-                      <div className="h-10 w-8 bg-muted rounded overflow-hidden shrink-0 flex items-center justify-center">
+                      <div className="bg-muted flex h-10 w-8 shrink-0 items-center justify-center overflow-hidden rounded">
                         {item.thumbnail ? (
                           <img src={item.thumbnail} alt="" className="h-full w-full object-cover" />
                         ) : (
-                          <BookOpen className="h-3.5 w-3.5 text-muted-foreground" />
+                          <BookOpen className="text-muted-foreground h-3.5 w-3.5" />
                         )}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-foreground truncate">{item.title}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-foreground truncate font-medium">{item.title}</p>
                         <p className="text-muted-foreground">
                           {item.quantity} × {item.unitPrice} {currency}
                         </p>
                       </div>
-                      <div className="font-semibold text-foreground">
+                      <div className="text-foreground font-semibold">
                         {item.total} {currency}
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <div className="space-y-2 pt-3 border-t text-xs">
-                  <div className="flex justify-between text-muted-foreground">
+                <div className="space-y-2 border-t pt-3 text-xs">
+                  <div className="text-muted-foreground flex justify-between">
                     <span>{t('subtotal')}</span>
                     <span>
                       {subtotal} {currency}
                     </span>
                   </div>
-                  <div className="flex justify-between text-muted-foreground">
+                  <div className="text-muted-foreground flex justify-between">
                     <span>{t('shipping')}</span>
                     <span>{hasPaperItems ? t('standardShipping') : t('free')}</span>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t flex justify-between items-baseline">
-                  <span className="font-bold text-sm text-foreground">{t('grandTotal')}</span>
-                  <span className="font-extrabold text-xl text-primary">
+                <div className="flex items-baseline justify-between border-t pt-3">
+                  <span className="text-foreground text-sm font-bold">{t('grandTotal')}</span>
+                  <span className="text-primary text-xl font-extrabold">
                     {total} {currency}
                   </span>
                 </div>
@@ -395,8 +397,7 @@ export default function CheckoutPage() {
                   type="submit"
                   size="lg"
                   disabled={isSubmitting}
-                  className="w-full font-bold gap-2"
-                >
+                  className="w-full gap-2 font-bold">
                   {isSubmitting ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -410,8 +411,8 @@ export default function CheckoutPage() {
                   )}
                 </Button>
 
-                <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground pt-1">
-                  <ShieldCheck className="h-3.5 w-3.5 text-primary shrink-0" />
+                <div className="text-muted-foreground flex items-center justify-center gap-1.5 pt-1 text-xs">
+                  <ShieldCheck className="text-primary h-3.5 w-3.5 shrink-0" />
                   <span>{t('encryptedSecurity')}</span>
                 </div>
               </CardContent>

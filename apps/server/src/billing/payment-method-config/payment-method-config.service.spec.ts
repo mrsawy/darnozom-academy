@@ -44,7 +44,12 @@ describe('PaymentMethodConfigService.listForOrg', () => {
   });
 
   it('seeds only the missing built-ins for an org that predates PayPal/IBAN', async () => {
-    const { service, model } = makeService({ existing: [{ key: 'INSTAPAY', kind: 'BUILT_IN' }, { key: 'WALLET_TRANSFER', kind: 'BUILT_IN' }] });
+    const { service, model } = makeService({
+      existing: [
+        { key: 'INSTAPAY', kind: 'BUILT_IN' },
+        { key: 'WALLET_TRANSFER', kind: 'BUILT_IN' },
+      ],
+    });
     await service.listForOrg(actor());
     expect(model.create).toHaveBeenCalledTimes(2);
   });

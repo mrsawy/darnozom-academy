@@ -4,7 +4,12 @@ import { mockQuery } from '__test__/academics/mock-query';
 import { AcademicsActor } from '../common/actor';
 import { LevelService } from './level.service';
 
-const actor: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: '64b0000000000000000000bb', roleName: Roles.MANAGER, additionalRoles: [] };
+const actor: AcademicsActor = {
+  _id: '64b0000000000000000000aa',
+  organizationId: '64b0000000000000000000bb',
+  roleName: Roles.MANAGER,
+  additionalRoles: [],
+};
 const courseId = '64b0000000000000000000dd';
 const levelId = '64b0000000000000000000ee';
 
@@ -33,7 +38,9 @@ describe('LevelService', () => {
   it('rejects a course from another organization', async () => {
     const { service, courseModel, levelModel } = setup();
     courseModel.findOne.mockReturnValue(mockQuery(null));
-    await expect(service.create(actor, { courseId, name: 'Level 1', order: 1 })).rejects.toThrow(new NotFoundException(AcademicsErrors.COURSE_NOT_FOUND_IN_ORGANIZATION));
+    await expect(service.create(actor, { courseId, name: 'Level 1', order: 1 })).rejects.toThrow(
+      new NotFoundException(AcademicsErrors.COURSE_NOT_FOUND_IN_ORGANIZATION)
+    );
     expect(levelModel.create).not.toHaveBeenCalled();
   });
 
@@ -41,7 +48,9 @@ describe('LevelService', () => {
     const { service, courseModel, levelModel } = setup();
     courseModel.findOne.mockReturnValue(mockQuery({ _id: courseId }));
     levelModel.findOne.mockReturnValue(mockQuery({ _id: 'existing' }));
-    await expect(service.create(actor, { courseId, name: 'Level 1', order: 1 })).rejects.toThrow(new ConflictException(AcademicsErrors.LEVEL_ORDER_ALREADY_EXISTS));
+    await expect(service.create(actor, { courseId, name: 'Level 1', order: 1 })).rejects.toThrow(
+      new ConflictException(AcademicsErrors.LEVEL_ORDER_ALREADY_EXISTS)
+    );
   });
 
   it('creates a level for a course in the organization', async () => {

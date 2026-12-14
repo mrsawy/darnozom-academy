@@ -41,18 +41,21 @@ export class RemindersService {
       .exec();
     // A charge left behind by an ended subscription no longer counts toward a student's payment status
     // (see FamilyPaymentStatusService), so it must not keep nagging the parent either.
-    const subscriptionIds = [...new Set(overdue.map((charge) => (charge.subscriptionId ? String(charge.subscriptionId) : null)).filter((id): id is string => id !== null))];
-    const activeSubscriptions = subscriptionIds.length
-      ? new Set(
-          (
-            await this.subscriptionModel
-              .find({ _id: { $in: subscriptionIds.map((id) => new Types.ObjectId(id)) }, status: BillingSubscriptionStatus.ACTIVE })
-              .select('_id')
-              .lean<{ _id: Types.ObjectId }[]>()
-              .exec()
-          ).map((row) => String(row._id))
-        )
-      : new Set<string>();
+    const subscriptionIds = [
+      ...new Set(overdue.map((charge) => (charge.subscriptionId ? String(charge.subscriptionId) : null)).filter((id): id is string => id !== null)),
+    ];
+    const activeSubscriptions =
+      subscriptionIds.length > 0
+        ? new Set(
+            (
+              await this.subscriptionModel
+                .find({ _id: { $in: subscriptionIds.map((id) => new Types.ObjectId(id)) }, status: BillingSubscriptionStatus.ACTIVE })
+                .select('_id')
+                .lean<{ _id: Types.ObjectId }[]>()
+                .exec()
+            ).map((row) => String(row._id))
+          )
+        : new Set<string>();
     const overdueFiltered = overdue.filter(
       (charge) =>
         charge.type === LedgerEntryType.CHARGE &&

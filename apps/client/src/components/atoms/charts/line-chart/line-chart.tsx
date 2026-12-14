@@ -68,12 +68,10 @@ export function LineChart({
     }
 
     const uniqueXValues = [...new Set(data.map((item) => rowValue(item, xField)))] as (
-      | string
-      | number
+      string | number
     )[];
     const uniqueSeries = [...new Set(data.map((item) => rowValue(item, seriesField)))] as (
-      | string
-      | number
+      string | number
     )[];
 
     return uniqueXValues.map((xValue) => {

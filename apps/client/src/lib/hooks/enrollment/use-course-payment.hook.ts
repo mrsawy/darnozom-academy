@@ -25,7 +25,8 @@ export const coursePaymentKeys = {
 export const useCoursePaymentOptions = (courseId: string, enabled = true) =>
   useQuery({
     queryKey: coursePaymentKeys.options(courseId),
-    queryFn: async (): Promise<ICoursePaymentOptions> => unwrap(await api.getCoursePaymentOptions(courseId)),
+    queryFn: async (): Promise<ICoursePaymentOptions> =>
+      unwrap(await api.getCoursePaymentOptions(courseId)),
     enabled: enabled && Boolean(courseId),
   });
 
@@ -48,7 +49,8 @@ export function useSubmitCoursePayment(courseId: string) {
   const t = useTranslations('CoursePayments');
   const tErrors = useTranslations('errors');
   return useMutation({
-    mutationFn: async (input: SubmitCoursePaymentInput) => unwrap(await api.submitCoursePayment(input)),
+    mutationFn: async (input: SubmitCoursePaymentInput) =>
+      unwrap(await api.submitCoursePayment(input)),
     onSuccess: () => {
       toast.success(t('submitted'));
       void queryClient.invalidateQueries({ queryKey: [ROOT] });

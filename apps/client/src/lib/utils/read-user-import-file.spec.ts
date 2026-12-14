@@ -31,7 +31,7 @@ describe('XLSX user import', () => {
         [],
         [
           ...teacher,
-          { t: 'n', v: 1234567890, z: '00000000000' },
+          { t: 'n', v: 1_234_567_890, z: '00000000000' },
           'INSTRUCTOR',
           'Teacher123',
           'Teacher123',

@@ -3,8 +3,12 @@ import { dayKey, formatClock, formatSessionTime } from './session-time';
 
 describe('session-time', () => {
   it('formats a UTC instant in the requested time zone', () => {
-    expect(formatSessionTime('2026-10-12T14:00:00.000Z', 'en', 'UTC')).toMatch(/Oct 12, 2026.*2:00/);
-    expect(formatSessionTime('2026-10-12T14:00:00.000Z', 'en', 'Asia/Riyadh')).toMatch(/Oct 12, 2026.*5:00/);
+    expect(formatSessionTime('2026-10-12T14:00:00.000Z', 'en', 'UTC')).toMatch(
+      /Oct 12, 2026.*2:00/
+    );
+    expect(formatSessionTime('2026-10-12T14:00:00.000Z', 'en', 'Asia/Riyadh')).toMatch(
+      /Oct 12, 2026.*5:00/
+    );
   });
 
   it('formats only the clock time', () => {

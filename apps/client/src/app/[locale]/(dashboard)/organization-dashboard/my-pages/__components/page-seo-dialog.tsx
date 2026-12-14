@@ -65,10 +65,7 @@ export function PageSeoDialog({
 
   if (!page) return null;
 
-  const handleImageUpload = async (
-    files: FileList | null,
-    field: 'ogImage' | 'favicon'
-  ) => {
+  const handleImageUpload = async (files: FileList | null, field: 'ogImage' | 'favicon') => {
     const file = files?.[0];
     if (!file) return;
     setUploadingField(field);
@@ -100,8 +97,7 @@ export function PageSeoDialog({
 
   const previewTitle = form.title?.trim() || page.title;
   const previewDescription = form.description?.trim() || organization.name;
-  const previewImage =
-    form.ogImage?.trim() || organization.settings?.branding?.logo?.trim() || '';
+  const previewImage = form.ogImage?.trim() || organization.settings?.branding?.logo?.trim() || '';
   const previewHost = verifiedCustomHost
     ? isHomePage
       ? verifiedCustomHost
@@ -122,7 +118,7 @@ export function PageSeoDialog({
         <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
           {/* Live Link Preview */}
           <div className="space-y-1.5">
-            <Label className="text-muted-foreground text-xs uppercase tracking-wide">
+            <Label className="text-muted-foreground text-xs tracking-wide uppercase">
               {t('previewLabel')}
             </Label>
             <div className="bg-muted/30 overflow-hidden rounded-lg border">
@@ -146,9 +142,7 @@ export function PageSeoDialog({
                   {previewHost}
                 </p>
                 <p className="line-clamp-1 text-sm font-semibold">{previewTitle}</p>
-                <p className="text-muted-foreground line-clamp-2 text-xs">
-                  {previewDescription}
-                </p>
+                <p className="text-muted-foreground line-clamp-2 text-xs">{previewDescription}</p>
               </div>
             </div>
           </div>

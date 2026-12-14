@@ -5,12 +5,7 @@ import { ShariaStatus } from '@darnozom/shared-types';
  * BYPASS_APPROVAL_FIELDS of `src/utils/approval.utils.ts`: publishing or un-publishing an item,
  * or flipping a download switch, is not a change a Sharia reviewer has anything to say about.
  */
-export const SHARIA_BYPASS_FIELDS: ReadonlySet<string> = new Set([
-  'publishStatus',
-  'publishedAt',
-  'settings',
-  'attendanceSettings',
-]);
+export const SHARIA_BYPASS_FIELDS: ReadonlySet<string> = new Set(['publishStatus', 'publishedAt', 'settings', 'attendanceSettings']);
 
 /** True when the change-set touches at least one field a reviewer would need to read. */
 export function isEditorialChange(changes: Record<string, unknown>): boolean {

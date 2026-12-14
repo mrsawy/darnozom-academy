@@ -3,10 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { NotificationTextKey } from '@darnozom/shared-types';
 import { NotificationDispatcherService } from './notification-dispatcher.service';
 import { NotificationChannel } from '../strategies/interfaces/notification-strategy.interface';
-import {
-  buildOrgApprovalEmailHtml,
-  buildOrgRejectionEmailHtml,
-} from '../templates/org-review-email.template';
+import { buildOrgApprovalEmailHtml, buildOrgRejectionEmailHtml } from '../templates/org-review-email.template';
+import { trimTrailingChar } from 'src/utils/string-trim.utils';
 
 export interface OrgReviewRecipient {
   userId?: string;
@@ -25,10 +23,7 @@ export class OrgReviewNotificationService {
     private readonly dispatcher: NotificationDispatcherService,
     private readonly configService: ConfigService
   ) {
-    this.clientBaseUrl =
-      this.configService.get<string>('CLIENT_BASE_URL') ||
-      this.configService.get<string>('BASE_URL') ||
-      'https://darnozomlms.com';
+    this.clientBaseUrl = this.configService.get<string>('CLIENT_BASE_URL') || this.configService.get<string>('BASE_URL') || 'https://darnozomlms.com';
   }
 
   /**
@@ -37,7 +32,7 @@ export class OrgReviewNotificationService {
   async notifyOrgApproved(recipient: OrgReviewRecipient) {
     this.logger.log(`Sending approval notification to organization: ${recipient.organizationName} (${recipient.email})`);
 
-    const loginUrl = `${this.clientBaseUrl.replace(/\/+$/, '')}/login`;
+    const loginUrl = `${trimTrailingChar(this.clientBaseUrl, '/')}/login`;
     const subject = `Congratulations! ${recipient.organizationName} has been approved`;
     const emailHtml = buildOrgApprovalEmailHtml({
       organizationName: recipient.organizationName,
@@ -63,21 +58,25 @@ export class OrgReviewNotificationService {
 
     // If super admin has in-app userId, also deliver in-app notification
     if (recipient.userId) {
-      await this.dispatcher.send(NotificationChannel.IN_APP, {
-        recipient: { userId: recipient.userId },
-        titleKey: NotificationTextKey.ORG_APPROVED_TITLE,
-        bodyKey: NotificationTextKey.ORG_APPROVED_BODY,
-        params: { organizationName: recipient.organizationName },
-        content: plainText,
-      }).catch((err) => this.logger.warn(`In-app approval notification failed: ${err}`));
+      await this.dispatcher
+        .send(NotificationChannel.IN_APP, {
+          recipient: { userId: recipient.userId },
+          titleKey: NotificationTextKey.ORG_APPROVED_TITLE,
+          bodyKey: NotificationTextKey.ORG_APPROVED_BODY,
+          params: { organizationName: recipient.organizationName },
+          content: plainText,
+        })
+        .catch((err) => this.logger.warn(`In-app approval notification failed: ${err}`));
     }
 
     // If phone number is available, also notify via SMS / WhatsApp if configured
     if (recipient.phone) {
-      await this.dispatcher.send(NotificationChannel.SMS, {
-        recipient: { phone: recipient.phone },
-        content: plainText,
-      }).catch((err) => this.logger.warn(`SMS approval notification failed: ${err}`));
+      await this.dispatcher
+        .send(NotificationChannel.SMS, {
+          recipient: { phone: recipient.phone },
+          content: plainText,
+        })
+        .catch((err) => this.logger.warn(`SMS approval notification failed: ${err}`));
     }
 
     return emailResult;
@@ -89,7 +88,7 @@ export class OrgReviewNotificationService {
   async notifyOrgRejected(recipient: OrgReviewRecipient, comment?: string) {
     this.logger.log(`Sending rejection notification to organization: ${recipient.organizationName} (${recipient.email})`);
 
-    const resubmitUrl = `${this.clientBaseUrl.replace(/\/+$/, '')}/verification`;
+    const resubmitUrl = `${trimTrailingChar(this.clientBaseUrl, '/')}/verification`;
     const subject = `Update on your organization application: ${recipient.organizationName}`;
     const emailHtml = buildOrgRejectionEmailHtml({
       organizationName: recipient.organizationName,
@@ -118,21 +117,25 @@ export class OrgReviewNotificationService {
 
     // In-app notification if userId exists
     if (recipient.userId) {
-      await this.dispatcher.send(NotificationChannel.IN_APP, {
-        recipient: { userId: recipient.userId },
-        titleKey: NotificationTextKey.ORG_REJECTED_TITLE,
-        bodyKey: NotificationTextKey.ORG_REJECTED_BODY,
-        params: { organizationName: recipient.organizationName },
-        content: plainText,
-      }).catch((err) => this.logger.warn(`In-app rejection notification failed: ${err}`));
+      await this.dispatcher
+        .send(NotificationChannel.IN_APP, {
+          recipient: { userId: recipient.userId },
+          titleKey: NotificationTextKey.ORG_REJECTED_TITLE,
+          bodyKey: NotificationTextKey.ORG_REJECTED_BODY,
+          params: { organizationName: recipient.organizationName },
+          content: plainText,
+        })
+        .catch((err) => this.logger.warn(`In-app rejection notification failed: ${err}`));
     }
 
     // SMS if phone number exists
     if (recipient.phone) {
-      await this.dispatcher.send(NotificationChannel.SMS, {
-        recipient: { phone: recipient.phone },
-        content: plainText,
-      }).catch((err) => this.logger.warn(`SMS rejection notification failed: ${err}`));
+      await this.dispatcher
+        .send(NotificationChannel.SMS, {
+          recipient: { phone: recipient.phone },
+          content: plainText,
+        })
+        .catch((err) => this.logger.warn(`SMS rejection notification failed: ${err}`));
     }
 
     return emailResult;

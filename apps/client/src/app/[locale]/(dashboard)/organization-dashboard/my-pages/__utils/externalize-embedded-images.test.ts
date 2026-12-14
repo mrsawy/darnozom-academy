@@ -15,7 +15,12 @@ describe('externalizeEmbeddedImages', () => {
   it('uploads each distinct embedded image once and rewrites html and css', async () => {
     const upload = vi.fn(async (file: File) => `https://cdn.test/${file.name}`);
     const html = `<link rel="icon" href="${WEBP}"><img src="${PNG}"><img src="${PNG}"><div style="x:url('${WEBP}')"></div>`;
-    const result = await externalizeEmbeddedImages(html, `.a{background:url(${PNG})}`, upload, 'My Page');
+    const result = await externalizeEmbeddedImages(
+      html,
+      `.a{background:url(${PNG})}`,
+      upload,
+      'My Page'
+    );
     expect(upload).toHaveBeenCalledTimes(2);
     expect(result.html).not.toContain('base64');
     expect(result.css).toBe('.a{background:url(https://cdn.test/My-Page-1.png)}');

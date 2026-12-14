@@ -9,6 +9,7 @@ export async function importOrganizationUserCsvRow(
   user: CreateUserFormData,
   availability?: CsvAvailability
 ) {
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- kept for type inference; buildCreateUserSchema needs a translator that is not available in this server action
   const validated = await createUserSchema.validate(user, { stripUnknown: true }).catch(() => null);
   if (!validated) return { err: { message: 'csvInvalidUser' } };
   return createAuthorizedNatsRequest<

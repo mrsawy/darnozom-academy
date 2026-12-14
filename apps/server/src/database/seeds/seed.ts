@@ -252,7 +252,7 @@ async function bootstrap() {
   log('Seeding Age Ranges...');
   await ageRangeSeeder.seed();
 
-log('Seeding Plans...');
+  log('Seeding Plans...');
   await planSeeder.seed();
 
   log('Seeding AI Plans...');

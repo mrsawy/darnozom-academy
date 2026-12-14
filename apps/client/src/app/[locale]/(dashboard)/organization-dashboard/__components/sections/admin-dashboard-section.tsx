@@ -37,7 +37,13 @@ function Kpi({ title, value, href }: { title: string; value: number; href: strin
 
 const pct = (v: number | null) => (v === null ? '—' : `${v}%`);
 
-type Ranked = { id: string; name: string; score: number | null; attendance: number | null; meta: string };
+interface Ranked {
+  id: string;
+  name: string;
+  score: number | null;
+  attendance: number | null;
+  meta: string;
+}
 
 function RankList({ title, rows, tone }: { title: string; rows: Ranked[]; tone: 'good' | 'bad' }) {
   const t = useTranslations('AdminDashboard.overview');
@@ -75,23 +81,31 @@ function RankList({ title, rows, tone }: { title: string; rows: Ranked[]; tone: 
   );
 }
 
+const studentRow = (x: IOverviewStudentStat): Ranked => ({
+  id: x.studentId,
+  name: x.name,
+  score: x.avgScore,
+  attendance: x.attendanceRate,
+  meta: '',
+});
+
 export function AdminDashboardSection() {
   const t = useTranslations('AdminDashboard');
   const { data: overview, isLoading } = useAdminOverview();
   const { data: counts } = useAdminDashboard();
   const { data: user } = useAuthUser();
 
-  const allUserRoles = [
+  const allUserRoles = new Set([
     ...(user?.roleName ? [user.roleName] : []),
     ...((user?.additionalRoles as string[] | undefined) ?? []),
-  ];
+  ]);
   const canSeeBilling = [
     Roles.SUPER_ADMIN,
     Roles.ADMIN,
     Roles.OWNER,
     Roles.MANAGER,
     Roles.ACCOUNTANT,
-  ].some((r) => allUserRoles.includes(r as Roles));
+  ].some((r) => allUserRoles.has(r as Roles));
 
   if (isLoading) {
     return <LoadingState fullPage />;
@@ -107,19 +121,16 @@ export function AdminDashboardSection() {
     attendance: x.attendanceRate,
     meta: t('overview.teacherMeta', { groups: x.groups, students: x.students }),
   });
-  const studentRow = (x: IOverviewStudentStat): Ranked => ({
-    id: x.studentId,
-    name: x.name,
-    score: x.avgScore,
-    attendance: x.attendanceRate,
-    meta: '',
-  });
 
   // Only things that actually need action; zero items stay out of the way.
   const attention =
     counts && !('err' in counts)
       ? [
-          { key: 'overdueTasks', value: counts.overdueTasks, href: `${ROUTE_ORG_MY_TASKS}?overdue=true` },
+          {
+            key: 'overdueTasks',
+            value: counts.overdueTasks,
+            href: `${ROUTE_ORG_MY_TASKS}?overdue=true`,
+          },
           {
             key: 'contentAwaitingShariaReview',
             value: counts.contentAwaitingShariaReview,
@@ -152,9 +163,21 @@ export function AdminDashboardSection() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Kpi title={t('overview.programs')} value={totals.programs} href={ROUTE_ORG_ACADEMICS_PROGRAMS} />
-        <Kpi title={t('overview.runningGroups')} value={totals.runningGroups} href={ROUTE_ORG_ACADEMICS_GROUPS} />
-        <Kpi title={t('overview.activeStudents')} value={totals.activeStudents} href={ROUTE_ORG_USERS} />
+        <Kpi
+          title={t('overview.programs')}
+          value={totals.programs}
+          href={ROUTE_ORG_ACADEMICS_PROGRAMS}
+        />
+        <Kpi
+          title={t('overview.runningGroups')}
+          value={totals.runningGroups}
+          href={ROUTE_ORG_ACADEMICS_GROUPS}
+        />
+        <Kpi
+          title={t('overview.activeStudents')}
+          value={totals.activeStudents}
+          href={ROUTE_ORG_USERS}
+        />
         <Kpi title={t('overview.teachers')} value={totals.teachers} href={ROUTE_ORG_USERS} />
         <Kpi
           title={t('atRiskGroups')}
@@ -165,7 +188,9 @@ export function AdminDashboardSection() {
 
       {attention.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground text-sm font-medium">{t('overview.needsAttention')}</span>
+          <span className="text-muted-foreground text-sm font-medium">
+            {t('overview.needsAttention')}
+          </span>
           {attention.map((a) => (
             <Link
               key={a.key}
@@ -200,7 +225,9 @@ export function AdminDashboardSection() {
                   {overview.programs.map((p) => (
                     <tr key={p.programId}>
                       <td className="py-2 font-medium">
-                        <Link href={ROUTE_ORG_ACADEMICS_PROGRAM(p.programId)} className="hover:underline">
+                        <Link
+                          href={ROUTE_ORG_ACADEMICS_PROGRAM(p.programId)}
+                          className="hover:underline">
                           {p.name}
                         </Link>
                       </td>
@@ -224,8 +251,16 @@ export function AdminDashboardSection() {
             <CardDescription>{t('overview.teachersHint')}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <RankList title={t('overview.best')} rows={overview.topTeachers.map(teacherRow)} tone="good" />
-            <RankList title={t('overview.needsSupport')} rows={overview.bottomTeachers.map(teacherRow)} tone="bad" />
+            <RankList
+              title={t('overview.best')}
+              rows={overview.topTeachers.map(teacherRow)}
+              tone="good"
+            />
+            <RankList
+              title={t('overview.needsSupport')}
+              rows={overview.bottomTeachers.map(teacherRow)}
+              tone="bad"
+            />
           </CardContent>
         </Card>
         <Card>
@@ -234,8 +269,16 @@ export function AdminDashboardSection() {
             <CardDescription>{t('overview.studentsHint')}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <RankList title={t('overview.best')} rows={overview.topStudents.map(studentRow)} tone="good" />
-            <RankList title={t('overview.needsSupport')} rows={overview.bottomStudents.map(studentRow)} tone="bad" />
+            <RankList
+              title={t('overview.best')}
+              rows={overview.topStudents.map(studentRow)}
+              tone="good"
+            />
+            <RankList
+              title={t('overview.needsSupport')}
+              rows={overview.bottomStudents.map(studentRow)}
+              tone="bad"
+            />
           </CardContent>
         </Card>
       </div>

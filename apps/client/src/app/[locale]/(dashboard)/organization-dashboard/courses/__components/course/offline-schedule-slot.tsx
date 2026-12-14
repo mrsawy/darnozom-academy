@@ -252,9 +252,7 @@ export function OfflineScheduleSlotCard({
             isLoadingMore={instructorsFetchingNext}
             isSearchLoading={instructorsLoading}
             placeholder={t('selectInstructorsForSlot')}
-            loadingIndicator={
-              <LoadingState className="py-4" spinnerClassName="size-8" />
-            }
+            loadingIndicator={<LoadingState className="py-4" spinnerClassName="size-8" />}
             emptyIndicator={
               <p className="text-center text-sm text-gray-600 dark:text-gray-400">
                 {t('noInstructorsFound')}
@@ -280,9 +278,7 @@ export function OfflineScheduleSlotCard({
             isLoadingMore={coInstructorsFetchingNext}
             isSearchLoading={coInstructorsLoading}
             placeholder={t('selectCoInstructorsForSlot')}
-            loadingIndicator={
-              <LoadingState className="py-4" spinnerClassName="size-8" />
-            }
+            loadingIndicator={<LoadingState className="py-4" spinnerClassName="size-8" />}
             emptyIndicator={
               <p className="text-center text-sm text-gray-600 dark:text-gray-400">
                 {t('noCoInstructorsFound')}
@@ -310,9 +306,7 @@ export function OfflineScheduleSlotCard({
                 isLoadingMore={studentsFetchingNext}
                 isSearchLoading={studentsLoading}
                 placeholder={t('selectStudentsForSlot')}
-                loadingIndicator={
-                  <LoadingState className="py-4" spinnerClassName="size-8" />
-                }
+                loadingIndicator={<LoadingState className="py-4" spinnerClassName="size-8" />}
                 emptyIndicator={
                   <p className="text-center text-sm text-gray-600 dark:text-gray-400">
                     {t('noStudentsFound')}

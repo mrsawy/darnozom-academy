@@ -28,7 +28,11 @@ const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const average = (values: number[]) => (values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length);
 
-export function computeTeacherStats(sessions: TeacherStatsSession[], presence: { sessionId: unknown; firstJoinedAt: Date }[], now: Date): TeacherStats {
+export function computeTeacherStats(
+  sessions: TeacherStatsSession[],
+  presence: { sessionId: unknown; firstJoinedAt: Date }[],
+  now: Date
+): TeacherStats {
   const effective = sessions.map((session) => ({ session, status: effectiveSessionStatus(session, now) }));
   const held = effective.filter(({ session, status }) => status !== SessionStatus.CANCELLED && session.endsAt.getTime() <= now.getTime());
 
@@ -40,7 +44,9 @@ export function computeTeacherStats(sessions: TeacherStatsSession[], presence: {
     .filter((row) => startOf.has(String(row.sessionId)))
     .map((row) => Math.max(0, (row.firstJoinedAt.getTime() - (startOf.get(String(row.sessionId)) as number)) / MINUTE_MS));
 
-  const reportDelays = sessions.filter((s) => s.report).map((s) => Math.max(0, ((s.report as { submittedAt: Date }).submittedAt.getTime() - s.endsAt.getTime()) / HOUR_MS));
+  const reportDelays = sessions
+    .filter((s) => s.report)
+    .map((s) => Math.max(0, ((s.report as { submittedAt: Date }).submittedAt.getTime() - s.endsAt.getTime()) / HOUR_MS));
 
   return {
     total: sessions.length,

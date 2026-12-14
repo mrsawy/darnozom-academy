@@ -41,10 +41,18 @@ export function AgeRangesTable({ ageRanges, onEdit, onDelete }: AgeRangesTablePr
               </td>
               <td className="px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <Button size="sm" variant="outline" onClick={() => onEdit(ageRange)} aria-label={t('table.editAria')}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onEdit(ageRange)}
+                    aria-label={t('table.editAria')}>
                     <IconPencil className="h-4 w-4" />
                   </Button>
-                  <Button size="sm" variant="destructive" onClick={() => onDelete(ageRange)} aria-label={t('table.deleteAria')}>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => onDelete(ageRange)}
+                    aria-label={t('table.deleteAria')}>
                     <IconTrash className="h-4 w-4" />
                   </Button>
                 </div>

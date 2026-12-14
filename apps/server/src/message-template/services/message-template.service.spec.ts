@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles */
 import { ConflictException, BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { MessageTemplateService } from './message-template.service';
@@ -5,14 +6,16 @@ import { MessageTemplateService } from './message-template.service';
 const ORG = new Types.ObjectId();
 const USER = new Types.ObjectId();
 
-const makeService = (overrides: Partial<{
-  findOne: jest.Mock; find: jest.Mock; create: jest.Mock;
-}> = {}) => {
+const makeService = (
+  overrides: Partial<{
+    findOne: jest.Mock;
+    find: jest.Mock;
+    create: jest.Mock;
+  }> = {}
+) => {
   const saved: Record<string, unknown>[] = [];
   const model = {
-    findOne: jest.fn(async (q: Record<string, unknown>) =>
-      saved.find((t: any) => t.name === (q as any).name && t.deletedAt == null) ?? null
-    ),
+    findOne: jest.fn(async (q: Record<string, unknown>) => saved.find((t: any) => t.name === (q as any).name && t.deletedAt == null) ?? null),
     find: jest.fn(async () => saved.filter((t: any) => t.deletedAt == null)),
     create: jest.fn(async (doc: Record<string, unknown>) => {
       const t = { ...doc, _id: new Types.ObjectId() };
@@ -28,7 +31,9 @@ describe('MessageTemplateService.create', () => {
   it('creates a template with valid GROUP variables', async () => {
     const { service } = makeService();
     const result = await service.create(String(ORG), String(USER), {
-      name: 'Welcome', context: 'GROUP', body: 'Hello {{groupName}}',
+      name: 'Welcome',
+      context: 'GROUP',
+      body: 'Hello {{groupName}}',
     });
     expect(result).toMatchObject({ name: 'Welcome', context: 'GROUP' });
   });
@@ -37,7 +42,9 @@ describe('MessageTemplateService.create', () => {
     const { service } = makeService();
     await expect(
       service.create(String(ORG), String(USER), {
-        name: 'Bad', context: 'GROUP', body: '{{unknownVar}}',
+        name: 'Bad',
+        context: 'GROUP',
+        body: '{{unknownVar}}',
       })
     ).rejects.toThrow(BadRequestException);
   });
@@ -46,7 +53,9 @@ describe('MessageTemplateService.create', () => {
     const { service } = makeService();
     await expect(
       service.create(String(ORG), String(USER), {
-        name: 'Bad2', context: 'GROUP', body: '{{studentName}}',
+        name: 'Bad2',
+        context: 'GROUP',
+        body: '{{studentName}}',
       })
     ).rejects.toThrow(BadRequestException);
   });
@@ -56,7 +65,9 @@ describe('MessageTemplateService.create', () => {
     const { service } = makeService({ findOne: jest.fn(async () => existing) });
     await expect(
       service.create(String(ORG), String(USER), {
-        name: 'Dupe', context: 'STUDENT', body: '{{studentName}}',
+        name: 'Dupe',
+        context: 'STUDENT',
+        body: '{{studentName}}',
       })
     ).rejects.toThrow(ConflictException);
   });
@@ -65,8 +76,12 @@ describe('MessageTemplateService.create', () => {
 describe('MessageTemplateService.remove', () => {
   it('soft-deletes an existing template', async () => {
     const template = {
-      _id: new Types.ObjectId(), organizationId: ORG, deletedAt: null,
-      save: jest.fn(async function(this: any) { return this; }),
+      _id: new Types.ObjectId(),
+      organizationId: ORG,
+      deletedAt: null,
+      save: jest.fn(async function (this: any) {
+        return this;
+      }),
     };
     const findOneMock = jest.fn(async () => template);
     const { service } = makeService({ findOne: findOneMock });

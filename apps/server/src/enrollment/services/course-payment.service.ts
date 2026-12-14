@@ -70,7 +70,7 @@ export class CoursePaymentService {
     }
 
     return {
-      methods: configs.map((c) => ({ _id: String(c._id), key: c.key, label: c.label, fields: [...c.fields].sort((a, b) => a.order - b.order) })),
+      methods: configs.map((c) => ({ _id: String(c._id), key: c.key, label: c.label, fields: c.fields.toSorted((a, b) => a.order - b.order) })),
       prices,
     };
   }
@@ -164,12 +164,15 @@ export class CoursePaymentService {
 
   /** The student's own course payments (to show "Under review" / rejection reason). */
   async listMine(userId: string) {
-    return this.paymentModel
-      .find({ userId: oid(userId) })
-      .sort({ createdAt: -1 })
-      .populate('course', 'name thumbnailKey')
-      .lean()
-      .exec();
+    return (
+      this.paymentModel
+        .find({ userId: oid(userId) })
+        // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
+        .sort({ createdAt: -1 })
+        .populate('course', 'name thumbnailKey')
+        .lean()
+        .exec()
+    );
   }
 
   async listForOrg(organizationId: string, filter?: { status?: CoursePaymentStatus; courseId?: string }) {
@@ -179,6 +182,7 @@ export class CoursePaymentService {
 
     const rows = await this.paymentModel
       .find(query)
+      // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
       .sort({ createdAt: 1 })
       .populate('user', 'firstName lastName email phone')
       .populate('course', 'name')
@@ -187,7 +191,8 @@ export class CoursePaymentService {
 
     await Promise.all(
       rows.map(async (row) => {
-        row.receiptUrl = await this.fileService.getFileUrl(row.receiptFileKey).catch(() => undefined);
+        const receiptUrl = await this.fileService.getFileUrl(row.receiptFileKey).catch(() => null);
+        row.receiptUrl = receiptUrl ?? undefined;
       })
     );
     return rows;
@@ -236,7 +241,10 @@ export class CoursePaymentService {
     } catch (error) {
       await session.abortTransaction();
       // Release the claim so another reviewer can retry.
-      await this.paymentModel.updateOne({ _id: payment._id }, { $set: { status: CoursePaymentStatus.PENDING_REVIEW, reviewedBy: null, reviewedAt: null } });
+      await this.paymentModel.updateOne(
+        { _id: payment._id },
+        { $set: { status: CoursePaymentStatus.PENDING_REVIEW, reviewedBy: null, reviewedAt: null } }
+      );
       throw error;
     } finally {
       await session.endSession();

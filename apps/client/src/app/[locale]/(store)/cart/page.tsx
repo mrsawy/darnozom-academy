@@ -38,14 +38,12 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 text-center">
-        <div className="mx-auto w-16 h-16 rounded-full bg-muted/60 flex items-center justify-center mb-4">
-          <ShoppingBag className="h-8 w-8 text-muted-foreground/60" />
+      <div className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6">
+        <div className="bg-muted/60 mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full">
+          <ShoppingBag className="text-muted-foreground/60 h-8 w-8" />
         </div>
-        <h2 className="text-2xl font-bold mb-2">{t('emptyTitle')}</h2>
-        <p className="text-sm text-muted-foreground max-w-md mx-auto mb-6">
-          {t('emptyMessage')}
-        </p>
+        <h2 className="mb-2 text-2xl font-bold">{t('emptyTitle')}</h2>
+        <p className="text-muted-foreground mx-auto mb-6 max-w-md text-sm">{t('emptyMessage')}</p>
         <Button asChild size="lg">
           <Link href={ROUTE_BOOKS}>{t('exploreBooks')}</Link>
         </Button>
@@ -55,12 +53,12 @@ export default function CartPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="flex items-center justify-between mb-8">
+      <div className="mb-8 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
+          <h1 className="text-foreground text-2xl font-extrabold tracking-tight sm:text-3xl">
             {t('title')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-muted-foreground mt-1 text-sm">
             {itemCount} {t('itemsCount')}
           </p>
         </div>
@@ -70,20 +68,19 @@ export default function CartPage() {
           size="sm"
           onClick={() => clearCart()}
           disabled={isMutating}
-          className="text-xs text-muted-foreground hover:text-destructive"
-        >
+          className="text-muted-foreground hover:text-destructive text-xs">
           {t('clearCart')}
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         {/* Cart Items List */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="space-y-4 lg:col-span-2">
           {items.map((item) => (
             <Card key={item.lineItemId} className="overflow-hidden">
-              <CardContent className="p-4 sm:p-5 flex gap-4 items-center">
+              <CardContent className="flex items-center gap-4 p-4 sm:p-5">
                 {/* Thumbnail */}
-                <div className="relative aspect-[3/4] w-20 shrink-0 rounded-lg bg-muted overflow-hidden border flex items-center justify-center">
+                <div className="bg-muted relative flex aspect-[3/4] w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border">
                   {item.thumbnail ? (
                     <img
                       src={item.thumbnail}
@@ -91,65 +88,59 @@ export default function CartPage() {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <BookOpen className="h-6 w-6 text-muted-foreground/40" />
+                    <BookOpen className="text-muted-foreground/40 h-6 w-6" />
                   )}
                 </div>
 
                 {/* Info & Title */}
-                <div className="flex-1 min-w-0 space-y-1">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    {item.format && (
+                    {item.format ? (
                       <Badge
                         variant={item.format === 'digital' ? 'info' : 'secondary'}
-                        className="text-[10px] py-0 px-1.5"
-                      >
+                        className="px-1.5 py-0 text-[10px]">
                         {item.format === 'digital' ? t('digitalPdf') : t('paper')}
                       </Badge>
-                    )}
+                    ) : null}
                   </div>
 
                   <Link
                     href={item.productId ? `/books/${item.productId}` : ROUTE_BOOKS}
-                    className="block font-semibold text-sm sm:text-base hover:text-primary transition-colors truncate"
-                    title={item.title}
-                  >
+                    className="hover:text-primary block truncate text-sm font-semibold transition-colors sm:text-base"
+                    title={item.title}>
                     {item.title}
                   </Link>
 
-                  <div className="text-xs text-muted-foreground">
+                  <div className="text-muted-foreground text-xs">
                     {item.unitPrice} {currency} {t('perUnit')}
                   </div>
                 </div>
 
                 {/* Quantity Controls & Total */}
-                <div className="flex flex-col sm:flex-row items-end sm:items-center gap-3">
+                <div className="flex flex-col items-end gap-3 sm:flex-row sm:items-center">
                   {/* Quantity stepper */}
-                  <div className="flex items-center rounded-lg border bg-background">
+                  <div className="bg-background flex items-center rounded-lg border">
                     <button
                       type="button"
                       onClick={() => updateQuantity(item.lineItemId, item.quantity - 1)}
                       disabled={isMutating}
-                      className="p-1.5 text-muted-foreground hover:text-foreground disabled:opacity-40 transition-colors"
-                      aria-label="Decrease quantity"
-                    >
+                      className="text-muted-foreground hover:text-foreground p-1.5 transition-colors disabled:opacity-40"
+                      aria-label="Decrease quantity">
                       <Minus className="h-3 w-3" />
                     </button>
-                    <span className="w-8 text-center text-xs font-semibold">
-                      {item.quantity}
-                    </span>
+                    <span className="w-8 text-center text-xs font-semibold">{item.quantity}</span>
                     <button
                       type="button"
                       onClick={() => updateQuantity(item.lineItemId, item.quantity + 1)}
                       disabled={isMutating}
-                      className="p-1.5 text-muted-foreground hover:text-foreground disabled:opacity-40 transition-colors"
-                      aria-label="Increase quantity"
-                    >
+                      className="text-muted-foreground hover:text-foreground p-1.5 transition-colors disabled:opacity-40"
+                      aria-label="Increase quantity">
                       <Plus className="h-3 w-3" />
                     </button>
                   </div>
 
                   {/* Line Total */}
-                  <div className="min-w-[5rem] text-end font-bold text-sm sm:text-base text-foreground">
+                  <div className="text-foreground min-w-[5rem] text-end text-sm font-bold sm:text-base">
                     {item.total} {currency}
                   </div>
 
@@ -159,9 +150,8 @@ export default function CartPage() {
                     size="icon"
                     onClick={() => removeItem(item.lineItemId)}
                     disabled={isMutating}
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                    aria-label="Remove item"
-                  >
+                    className="text-muted-foreground hover:text-destructive h-8 w-8"
+                    aria-label="Remove item">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
@@ -183,36 +173,36 @@ export default function CartPage() {
         {/* Order Summary Sidebar */}
         <div>
           <Card className="sticky top-24">
-            <CardContent className="p-6 space-y-5">
-              <h2 className="font-bold text-lg text-foreground border-b pb-3">
+            <CardContent className="space-y-5 p-6">
+              <h2 className="text-foreground border-b pb-3 text-lg font-bold">
                 {t('orderSummary')}
               </h2>
 
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t('subtotal')}</span>
-                  <span className="font-semibold text-foreground">
+                  <span className="text-foreground font-semibold">
                     {subtotal} {currency}
                   </span>
                 </div>
 
-                <div className="flex justify-between text-xs text-muted-foreground">
+                <div className="text-muted-foreground flex justify-between text-xs">
                   <span>{t('shipping')}</span>
                   <span>
                     {hasPaperItems ? t('shippingCalculatedAtCheckout') : t('freeDigital')}
                   </span>
                 </div>
 
-                <div className="pt-3 border-t flex justify-between items-baseline">
-                  <span className="font-bold text-base text-foreground">{t('total')}</span>
-                  <span className="font-extrabold text-2xl text-primary">
+                <div className="flex items-baseline justify-between border-t pt-3">
+                  <span className="text-foreground text-base font-bold">{t('total')}</span>
+                  <span className="text-primary text-2xl font-extrabold">
                     {total} {currency}
                   </span>
                 </div>
               </div>
 
               {/* Checkout Button */}
-              <Button asChild size="lg" className="w-full font-bold gap-2">
+              <Button asChild size="lg" className="w-full gap-2 font-bold">
                 <Link href={ROUTE_CHECKOUT}>
                   <span>{t('proceedToCheckout')}</span>
                   <ArrowRight className="h-4 w-4 rtl:rotate-180" />
@@ -220,23 +210,23 @@ export default function CartPage() {
               </Button>
 
               {/* Guarantee badges */}
-              <div className="pt-3 border-t space-y-2 text-xs text-muted-foreground">
+              <div className="text-muted-foreground space-y-2 border-t pt-3 text-xs">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
+                  <ShieldCheck className="text-primary h-4 w-4 shrink-0" />
                   <span>{t('secureCheckout')}</span>
                 </div>
-                {hasDigitalItems && (
+                {hasDigitalItems ? (
                   <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-primary shrink-0" />
+                    <FileText className="text-primary h-4 w-4 shrink-0" />
                     <span>{t('instantDigitalAccess')}</span>
                   </div>
-                )}
-                {hasPaperItems && (
+                ) : null}
+                {hasPaperItems ? (
                   <div className="flex items-center gap-2">
-                    <Truck className="h-4 w-4 text-primary shrink-0" />
+                    <Truck className="text-primary h-4 w-4 shrink-0" />
                     <span>{t('fastShippingEgypt')}</span>
                   </div>
-                )}
+                ) : null}
               </div>
             </CardContent>
           </Card>

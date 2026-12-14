@@ -13,7 +13,10 @@ import {
 } from '@/components/atoms/dialog';
 import { Button } from '@/components/atoms/button';
 import { uploadFileToS3 } from '@/lib/actions/file/uploadFile';
-import { useCoursePaymentOptions, useSubmitCoursePayment } from '@/lib/hooks/enrollment/use-course-payment.hook';
+import {
+  useCoursePaymentOptions,
+  useSubmitCoursePayment,
+} from '@/lib/hooks/enrollment/use-course-payment.hook';
 import type { BillingCycle } from '@/lib/types/course/enum/BillingCycle.enum';
 import type { ICoursePaymentMethod } from '@/lib/types/enrollment/course-payment';
 
@@ -48,9 +51,17 @@ function MethodDetails({ method }: { method: ICoursePaymentMethod }) {
               <span className="text-muted-foreground">{field.label}: </span>
               {field.type === 'IMAGE' && href ? (
                 // eslint-disable-next-line @next/next/no-img-element -- arbitrary admin-provided image
-                <img src={href} alt={field.label} className="mt-1 max-w-[160px] rounded-md border" />
+                <img
+                  src={href}
+                  alt={field.label}
+                  className="mt-1 max-w-[160px] rounded-md border"
+                />
               ) : field.type === 'LINK' && href ? (
-                <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline">
                   {field.value}
                 </a>
               ) : (
@@ -121,7 +132,7 @@ export function CourseTransferPaymentDialog({
         ) : (
           <div className="space-y-4">
             {rejectReason ? (
-              <p className="text-destructive rounded-md border border-destructive/30 p-3 text-sm">
+              <p className="text-destructive border-destructive/30 rounded-md border p-3 text-sm">
                 {t('rejectedReason', { reason: rejectReason })}
               </p>
             ) : null}
@@ -129,7 +140,10 @@ export function CourseTransferPaymentDialog({
             <div className="flex items-center justify-between rounded-lg border p-3">
               <span className="text-muted-foreground text-sm">{t('amountToTransfer')}</span>
               <span className="font-bold">
-                {new Intl.NumberFormat(locale, { style: 'currency', currency: price.currency }).format(price.amount)}
+                {new Intl.NumberFormat(locale, {
+                  style: 'currency',
+                  currency: price.currency,
+                }).format(price.amount)}
               </span>
             </div>
 
@@ -166,7 +180,10 @@ export function CourseTransferPaymentDialog({
               <p className="text-muted-foreground text-xs">{t('reviewNote')}</p>
             </div>
 
-            <Button className="w-full" disabled={!file || isUploading || submit.isPending} onClick={handleSubmit}>
+            <Button
+              className="w-full"
+              disabled={!file || isUploading || submit.isPending}
+              onClick={handleSubmit}>
               {t('submit')}
             </Button>
           </div>

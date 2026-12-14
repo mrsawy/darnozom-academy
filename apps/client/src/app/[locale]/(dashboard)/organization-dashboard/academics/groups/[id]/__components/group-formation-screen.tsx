@@ -73,13 +73,14 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
   const started = group.status === GroupStatus.RUNNING || group.status === GroupStatus.COMPLETED;
   const missingTotal = !group.totalSessions;
   const planned = !started && group.plannedSessions?.length ? group.plannedSessions : [];
-  const sessionDateFormat = planned.length
-    ? new Intl.DateTimeFormat(locale, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: group.timezone,
-      })
-    : undefined;
+  const sessionDateFormat =
+    planned.length > 0
+      ? new Intl.DateTimeFormat(locale, {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+          timeZone: group.timezone,
+        })
+      : undefined;
 
   return (
     <div className="space-y-6 p-4">
@@ -210,7 +211,7 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
         </div>
       </div>
 
-      {sendTemplateOpen && (
+      {sendTemplateOpen ? (
         <SendTemplateDialog
           open={sendTemplateOpen}
           onOpenChange={setSendTemplateOpen}
@@ -220,7 +221,7 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
             name: group.people[s.studentId] ?? s.studentId,
           }))}
         />
-      )}
+      ) : null}
     </div>
   );
 }

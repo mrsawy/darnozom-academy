@@ -1,5 +1,4 @@
-import { AttendanceSource, AttendanceStatus, SessionStatus } from '@darnozom/shared-types';
-import { PRESENCE_GRACE_MINUTES } from '@darnozom/shared-types';
+import { AttendanceSource, AttendanceStatus, SessionStatus, PRESENCE_GRACE_MINUTES } from '@darnozom/shared-types';
 import { PresenceSegment, totalSeconds } from './presence';
 
 export interface MatrixSessionInput {
@@ -56,13 +55,19 @@ const attended = (status: AttendanceStatus | null | undefined) => status === Att
 const PRESENCE_GRACE_MS = PRESENCE_GRACE_MINUTES * 60_000;
 
 /** Students x sessions. A rate is attended / held sessions, where held = already ended and not cancelled; null before any session is held. */
+const sumMinutes = (details: (AttendanceCellDetail | null)[]) => {
+  let total = 0;
+  for (const d of details) total += d?.minutes ?? 0;
+  return total;
+};
+
 export function buildAttendanceMatrix(
   sessions: MatrixSessionInput[],
   students: { id: string; name: string }[],
   now: Date,
   presence: MatrixPresenceInput[] = []
 ): AttendanceMatrix {
-  const ordered = [...sessions].sort((a, b) => a.sequence - b.sequence);
+  const ordered = sessions.toSorted((a, b) => a.sequence - b.sequence);
   const held = ordered.filter((s) => s.status !== SessionStatus.CANCELLED && s.endsAt.getTime() <= now.getTime());
   const rate = (hits: number) => (held.length === 0 ? null : hits / held.length);
   const endsAtOf = new Map(ordered.map((s) => [String(s._id), s.endsAt]));
@@ -80,7 +85,6 @@ export function buildAttendanceMatrix(
       minutes: joined ? Math.round(totalSeconds(joined.segments, joined.lastSeenAt, cap) / 60) : null,
     };
   };
-  const sumMinutes = (details: (AttendanceCellDetail | null)[]) => details.reduce((sum, d) => sum + (d?.minutes ?? 0), 0);
 
   const teacherDetails = ordered.map((s) => (s.teacherId ? detailOf(String(s._id), String(s.teacherId), null) : null));
 

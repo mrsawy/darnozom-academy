@@ -91,9 +91,9 @@ export function AcademySettingsForm() {
     if (!files[0]) return;
     setLogoFile(files);
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.addEventListener('load', (e) => {
       if (typeof e.target?.result === 'string') setLogoPreview(e.target.result);
-    };
+    });
     reader.readAsDataURL(files[0]);
 
     setIsUploadingLogo(true);
@@ -114,9 +114,7 @@ export function AcademySettingsForm() {
       themeId: values.themeId,
       primaryColor: values.primaryColor,
       secondaryColor: values.secondaryColor,
-      ...(logoFileKey !== (settings?.logoFileKey ?? null) && logoFileKey
-        ? { logoFileKey }
-        : {}),
+      ...(logoFileKey !== (settings?.logoFileKey ?? null) && logoFileKey ? { logoFileKey } : {}),
     });
   };
 

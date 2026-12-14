@@ -114,7 +114,7 @@ function AddPageDialog({
 
   const handleAttachAiFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    for (const file of Array.from(files)) {
+    for (const file of files) {
       const uploaded = await uploadAssetMutation.mutateAsync(file);
       setAttachedAssets((prev) => [...prev, uploaded]);
     }
@@ -122,7 +122,7 @@ function AddPageDialog({
 
   const handleHtmlFileSelect = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    for (const file of Array.from(files)) await handleSingleImportFile(file);
+    for (const file of files) await handleSingleImportFile(file);
     if (htmlFileRef.current) htmlFileRef.current.value = '';
   };
 
@@ -168,136 +168,148 @@ function AddPageDialog({
     try {
       let pageData: Record<string, unknown> = {};
 
-      if (mode === 'template') {
-        const template = getTemplateById(selectedTemplateId);
-        pageData = template
-          ? {
-              ...template.data,
-              root: {
-                ...template.data.root,
-                props: {
-                  ...template.data.root?.props,
-                  title: formData.title,
+      switch (mode) {
+        case 'template': {
+          const template = getTemplateById(selectedTemplateId);
+          pageData = template
+            ? {
+                ...template.data,
+                root: {
+                  ...template.data.root,
+                  props: {
+                    ...template.data.root?.props,
+                    title: formData.title,
+                  },
                 },
-              },
-            }
-          : { root: { props: { title: formData.title } }, content: [] };
-      } else if (mode === 'ai') {
-        const resp = await fetch('/api/pages/ai', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            mode: 'generate_page',
-            prompt: aiPrompt,
-            pageTitle: formData.title,
-            attachedAssets: attachedAssets.map((a) => ({
-              fileName: a.fileName,
-              publicUrl: a.publicUrl,
-              kind: a.kind,
-              mimeType: a.mimeType,
-            })),
-            customComponents: customComponents.map((c) => ({
-              name: c.name,
-              slug: c.slug,
-              fields: c.fields,
-            })),
-          }),
-        });
-        const json = (await resp.json()) as { pageData?: Record<string, unknown> };
-        pageData = json.pageData ?? {
-          root: { props: { title: formData.title } },
-          content: [],
-        };
-      } else if (mode === 'import_html') {
-        const contentBlocks: { type: string; props: Record<string, unknown> }[] = [];
-        let root: { props: Record<string, unknown> } = { props: { title: formData.title } };
+              }
+            : { root: { props: { title: formData.title } }, content: [] };
 
-        if (importedHtml.trim()) {
-          // Move base64-embedded images into the gallery so they stay editable and the page stays small.
-          const externalized = await externalizeEmbeddedImages(
-            importedHtml,
-            importedCss,
-            undefined,
-            formData.slug
-          );
-          void queryClient.invalidateQueries({ queryKey: ['gallery-items'] });
-          const htmlSource = externalized.html;
-          const cssSource = externalized.css;
-          if (importStyle === 'sections') {
-            const imported = importHtmlSections(htmlSource, cssSource, formData.title);
-            contentBlocks.push(...imported.content);
-            root = imported.root;
-          } else if (importStyle === 'parameterized') {
-            root.props.keepHtmlTogether = true;
-            const resp = await fetch('/api/pages/ai', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                mode: 'parameterize_html',
-                html: htmlSource,
-                css: cssSource,
-                componentName: formData.title,
-              }),
-            });
-            const { component } = (await resp.json()) as {
-              component: {
-                name: string;
-                slug: string;
-                renderMode: CustomComponentRenderMode;
-                htmlTemplate: string;
-                cssTemplate: string;
-                fields: CustomComponentFieldDef[];
+          break;
+        }
+        case 'ai': {
+          const resp = await fetch('/api/pages/ai', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              mode: 'generate_page',
+              prompt: aiPrompt,
+              pageTitle: formData.title,
+              attachedAssets: attachedAssets.map((a) => ({
+                fileName: a.fileName,
+                publicUrl: a.publicUrl,
+                kind: a.kind,
+                mimeType: a.mimeType,
+              })),
+              customComponents: customComponents.map((c) => ({
+                name: c.name,
+                slug: c.slug,
+                fields: c.fields,
+              })),
+            }),
+          });
+          const json = (await resp.json()) as { pageData?: Record<string, unknown> };
+          pageData = json.pageData ?? {
+            root: { props: { title: formData.title } },
+            content: [],
+          };
+
+          break;
+        }
+        case 'import_html': {
+          const contentBlocks: { type: string; props: Record<string, unknown> }[] = [];
+          let root: { props: Record<string, unknown> } = { props: { title: formData.title } };
+
+          if (importedHtml.trim()) {
+            // Move base64-embedded images into the gallery so they stay editable and the page stays small.
+            const externalized = await externalizeEmbeddedImages(
+              importedHtml,
+              importedCss,
+              undefined,
+              formData.slug
+            );
+            void queryClient.invalidateQueries({ queryKey: ['gallery-items'] });
+            const htmlSource = externalized.html;
+            const cssSource = externalized.css;
+            if (importStyle === 'sections') {
+              const imported = importHtmlSections(htmlSource, cssSource, formData.title);
+              contentBlocks.push(...imported.content);
+              root = imported.root;
+            } else if (importStyle === 'parameterized') {
+              root.props.keepHtmlTogether = true;
+              const resp = await fetch('/api/pages/ai', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  mode: 'parameterize_html',
+                  html: htmlSource,
+                  css: cssSource,
+                  componentName: formData.title,
+                }),
+              });
+              const { component } = (await resp.json()) as {
+                component: {
+                  name: string;
+                  slug: string;
+                  renderMode: CustomComponentRenderMode;
+                  htmlTemplate: string;
+                  cssTemplate: string;
+                  fields: CustomComponentFieldDef[];
+                };
               };
-            };
-            const savedComp = await createCustomComponentMutation.mutateAsync(component);
-            const defaults: Record<string, unknown> = {
-              id: `custom-${Math.random().toString(36).slice(2, 9)}`,
-            };
-            for (const f of savedComp.fields ?? []) {
-              defaults[f.key] = f.defaultValue ?? '';
+              const savedComp = await createCustomComponentMutation.mutateAsync(component);
+              const defaults: Record<string, unknown> = {
+                id: `custom-${Math.random().toString(36).slice(2, 9)}`,
+              };
+              for (const f of savedComp.fields ?? []) {
+                defaults[f.key] = f.defaultValue ?? '';
+              }
+              contentBlocks.push({
+                type: getCustomComponentTypeKey(savedComp.slug),
+                props: defaults,
+              });
+            } else {
+              root.props.keepHtmlTogether = true;
+              contentBlocks.push({
+                type: 'CustomHtml',
+                props: {
+                  id: `CustomHtml-${Math.random().toString(36).slice(2, 9)}`,
+                  label: formData.title,
+                  renderMode: /<script\b/i.test(htmlSource)
+                    ? CustomComponentRenderMode.SANDBOXED_IFRAME
+                    : CustomComponentRenderMode.INLINE_SANITIZED,
+                  html: htmlSource,
+                  css: cssSource,
+                  iframeHeight: 520,
+                },
+              });
             }
+          }
+
+          for (const asset of attachedAssets) {
             contentBlocks.push({
-              type: getCustomComponentTypeKey(savedComp.slug),
-              props: defaults,
-            });
-          } else {
-            root.props.keepHtmlTogether = true;
-            contentBlocks.push({
-              type: 'CustomHtml',
+              type: 'FileBlock',
               props: {
-                id: `CustomHtml-${Math.random().toString(36).slice(2, 9)}`,
-                label: formData.title,
-                renderMode: /<script\b/i.test(htmlSource)
-                  ? CustomComponentRenderMode.SANDBOXED_IFRAME
-                  : CustomComponentRenderMode.INLINE_SANITIZED,
-                html: htmlSource,
-                css: cssSource,
-                iframeHeight: 520,
+                id: `FileBlock-${Math.random().toString(36).slice(2, 9)}`,
+                title: asset.fileName,
+                description: '',
+                fileUrl: asset.publicUrl,
+                fileName: asset.fileName,
+                displayMode:
+                  asset.mimeType === 'application/pdf' ? 'inline_pdf_preview' : 'download_card',
+                buttonLabel: 'Download',
+                embedHeight: 540,
               },
             });
           }
-        }
 
-        for (const asset of attachedAssets) {
-          contentBlocks.push({
-            type: 'FileBlock',
-            props: {
-              id: `FileBlock-${Math.random().toString(36).slice(2, 9)}`,
-              title: asset.fileName,
-              description: '',
-              fileUrl: asset.publicUrl,
-              fileName: asset.fileName,
-              displayMode: asset.mimeType === 'application/pdf' ? 'inline_pdf_preview' : 'download_card',
-              buttonLabel: 'Download',
-              embedHeight: 540,
-            },
-          });
-        }
+          pageData = {
+            root,
+            content: contentBlocks,
+          };
 
-        pageData = {
-          root,
-          content: contentBlocks,
-        };
+          break;
+        }
+        // No default
       }
 
       if (mode === 'import_html' && (seoFiles.robotsTxt || seoFiles.sitemapXml)) {
@@ -446,7 +458,7 @@ function AddPageDialog({
                     value={aiPrompt}
                     onChange={(e) => setAiPrompt(e.target.value)}
                     placeholder={tAi('aiPromptPlaceholder')}
-                    className="w-full rounded-lg border bg-background p-3 text-sm"
+                    className="bg-background w-full rounded-lg border p-3 text-sm"
                   />
                 </div>
                 <div className="space-y-2">
@@ -517,7 +529,7 @@ function AddPageDialog({
                     value={importedHtml}
                     onChange={(e) => setImportedHtml(e.target.value)}
                     placeholder="<section><h1>My Custom HTML Page</h1>...</section>"
-                    className="w-full rounded-lg border bg-background p-3 font-mono text-xs"
+                    className="bg-background w-full rounded-lg border p-3 font-mono text-xs"
                   />
                 </div>
                 <div className="space-y-2">
@@ -527,23 +539,21 @@ function AddPageDialog({
                     value={importedCss}
                     onChange={(e) => setImportedCss(e.target.value)}
                     placeholder="/* Optional custom CSS */"
-                    className="w-full rounded-lg border bg-background p-2 font-mono text-xs"
+                    className="bg-background w-full rounded-lg border p-2 font-mono text-xs"
                   />
                 </div>
                 <div className="space-y-2">
                   <Label>{tAi('importModeLabel')}</Label>
                   <select
                     value={importStyle}
-                    onChange={(e) =>
-                      setImportStyle(e.target.value as HtmlImportStyle)
-                    }
-                    className="h-9 w-full rounded-md border bg-background px-3 text-sm">
+                    onChange={(e) => setImportStyle(e.target.value as HtmlImportStyle)}
+                    className="bg-background h-9 w-full rounded-md border px-3 text-sm">
                     <option value="sections">{tAi('importModeSections')}</option>
                     <option value="parameterized">{tAi('importModeParameterized')}</option>
                     <option value="block">{tAi('importModeBlock')}</option>
                   </select>
                   {importStyle === 'sections' && (
-                    <p className="text-sm text-muted-foreground">{tAi('importModeSectionsHint')}</p>
+                    <p className="text-muted-foreground text-sm">{tAi('importModeSectionsHint')}</p>
                   )}
                 </div>
               </div>
@@ -560,8 +570,7 @@ function AddPageDialog({
               />
             )}
 
-            <div
-              className={`grid gap-4 sm:grid-cols-2 ${mode === 'import_site' ? 'hidden' : ''}`}>
+            <div className={`grid gap-4 sm:grid-cols-2 ${mode === 'import_site' ? 'hidden' : ''}`}>
               <div className="space-y-2">
                 <Label htmlFor="title">
                   {t('pageTitle')} <span className="text-destructive">*</span>

@@ -90,10 +90,13 @@ function deterministicParameterizeHtml(
   suggestedName = 'Imported Block'
 ) {
   let extractedCss = explicitCss;
-  let workingHtml = rawHtml.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (_m, cssBody: string) => {
-    extractedCss += `\n${cssBody}`;
-    return '';
-  });
+  let workingHtml = rawHtml.replaceAll(
+    /<style\b[^>]*>([\s\S]*?)<\/style>/gi,
+    (_m, cssBody: string) => {
+      extractedCss += `\n${cssBody}`;
+      return '';
+    }
+  );
 
   // Extract body innerHTML if a full document was uploaded
   const bodyMatch = workingHtml.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
@@ -106,7 +109,7 @@ function deterministicParameterizeHtml(
   let counter = 1;
 
   // Parameterize up to 8 text elements (h1-h3, p, button)
-  workingHtml = workingHtml.replace(
+  workingHtml = workingHtml.replaceAll(
     /<(h1|h2|h3|p|button)(\s[^>]*?)?>([^<>]{2,240})<\/\1>/gi,
     (full, tag: string, attrs: string | undefined, innerText: string) => {
       if (fields.length >= 10) return full;
@@ -126,7 +129,7 @@ function deterministicParameterizeHtml(
 
   // Parameterize up to 4 image src attributes
   let imgIdx = 1;
-  workingHtml = workingHtml.replace(
+  workingHtml = workingHtml.replaceAll(
     /(<img\b[^>]*?\bsrc=)(["'])([^"']+)\2/gi,
     (full, prefix: string, quote: string, srcVal: string) => {
       if (imgIdx > 4 || srcVal.includes('{{')) return full;
@@ -144,8 +147,8 @@ function deterministicParameterizeHtml(
   const slug =
     suggestedName
       .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, '-')
-      .replace(/^-+|-+$/g, '') || `imported-${Date.now().toString(36)}`;
+      .replaceAll(/[^a-z0-9-]+/g, '-')
+      .replaceAll(/^-+|-+$/g, '') || `imported-${Date.now().toString(36)}`;
 
   return {
     name: suggestedName,
@@ -283,7 +286,7 @@ export async function POST(request: Request) {
   const customComponents = body.customComponents ?? [];
 
   const allowedCustomTypes = new Set(
-    customComponents.map((c) => `CustomComp_${c.slug.replace(/[^a-zA-Z0-9_-]/g, '_')}`)
+    customComponents.map((c) => `CustomComp_${c.slug.replaceAll(/[^a-zA-Z0-9_-]/g, '_')}`)
   );
 
   // ── Sync links: map relative hrefs to the academy's other pages ─────────
@@ -341,15 +344,15 @@ Respond ONLY with JSON: {"mapping": {"<link id>": "<page slug or null>"}}`,
   "fields": [{ "key": string, "label": string, "type": "text" | "textarea" | "image" | "url" | "color", "defaultValue": string }]
 }
 Respond ONLY with valid JSON.`,
-        prompt: `Component Name: ${baseName}\nCSS:\n${rawCss}\n\nHTML:\n${rawHtml.slice(0, 18000)}`,
+        prompt: `Component Name: ${baseName}\nCSS:\n${rawCss}\n\nHTML:\n${rawHtml.slice(0, 18_000)}`,
       });
 
       const parsed = extractFirstJsonObject(text);
       if (parsed && typeof parsed.htmlTemplate === 'string') {
         const rawSlug = String(parsed.slug || baseName)
           .toLowerCase()
-          .replace(/[^a-z0-9-]+/g, '-')
-          .replace(/^-+|-+$/g, '');
+          .replaceAll(/[^a-z0-9-]+/g, '-')
+          .replaceAll(/^-+|-+$/g, '');
         return NextResponse.json({
           component: {
             name: String(parsed.name || baseName),
@@ -397,7 +400,7 @@ User Prompt: ${prompt}
 Uploaded Academy Files to include if relevant: ${JSON.stringify(attachedAssets)}
 Saved Academy Custom Components: ${JSON.stringify(
           customComponents.map((c) => ({
-            type: `CustomComp_${c.slug.replace(/[^a-zA-Z0-9_-]/g, '_')}`,
+            type: `CustomComp_${c.slug.replaceAll(/[^a-zA-Z0-9_-]/g, '_')}`,
             name: c.name,
             fields: c.fields,
           }))
@@ -495,13 +498,13 @@ If you create "newCustomComponent" with slug "my-widget", you may also include a
 Attached Files: ${JSON.stringify(attachedAssets)}
 Existing Custom Components: ${JSON.stringify(
         customComponents.map((c) => ({
-          type: `CustomComp_${c.slug.replace(/[^a-zA-Z0-9_-]/g, '_')}`,
+          type: `CustomComp_${c.slug.replaceAll(/[^a-zA-Z0-9_-]/g, '_')}`,
           name: c.name,
           fields: c.fields,
         }))
       )}
 Current Page Content JSON:
-${JSON.stringify(currentContent).slice(0, 24000)}`,
+${JSON.stringify(currentContent).slice(0, 24_000)}`,
     });
 
     const parsed = extractFirstJsonObject(text);
@@ -515,11 +518,11 @@ ${JSON.stringify(currentContent).slice(0, 24000)}`,
           const cleanSlug =
             String(nc.slug || nc.name)
               .toLowerCase()
-              .replace(/[^a-z0-9-]+/g, '-')
-              .replace(/^-+|-+$/g, '') || `ai-comp-${Date.now().toString(36)}`;
+              .replaceAll(/[^a-z0-9-]+/g, '-')
+              .replaceAll(/^-+|-+$/g, '') || `ai-comp-${Date.now().toString(36)}`;
           const uniqueSlug = `${cleanSlug}-${Math.random().toString(36).slice(2, 5)}`;
-          const oldTypeKey = `CustomComp_${String(nc.slug || cleanSlug).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
-          dynamicNewType = `CustomComp_${uniqueSlug.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+          const oldTypeKey = `CustomComp_${String(nc.slug || cleanSlug).replaceAll(/[^a-zA-Z0-9_-]/g, '_')}`;
+          dynamicNewType = `CustomComp_${uniqueSlug.replaceAll(/[^a-zA-Z0-9_-]/g, '_')}`;
 
           createdComp = {
             name: nc.name,
@@ -567,9 +570,7 @@ ${JSON.stringify(currentContent).slice(0, 24000)}`,
 
       return NextResponse.json({
         message:
-          typeof parsed.message === 'string'
-            ? parsed.message
-            : 'Updated page content with AI.',
+          typeof parsed.message === 'string' ? parsed.message : 'Updated page content with AI.',
         newCustomComponent: createdComp,
         updatedData: {
           root: currentRoot,

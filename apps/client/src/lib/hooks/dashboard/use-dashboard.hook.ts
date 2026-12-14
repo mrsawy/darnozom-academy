@@ -26,7 +26,15 @@ export const useAdminOverview = (enabled = true) =>
   useQuery({ queryKey: dashboardKeys.adminOverview(), queryFn: () => getAdminOverview(), enabled });
 
 export const useTeacherDashboard = (enabled = true) =>
-  useQuery({ queryKey: dashboardKeys.teacher(), queryFn: async () => unwrap(await getTeacherDashboard()), enabled });
+  useQuery({
+    queryKey: dashboardKeys.teacher(),
+    queryFn: async () => unwrap(await getTeacherDashboard()),
+    enabled,
+  });
 
 export const useParentDashboard = (enabled = true) =>
-  useQuery({ queryKey: dashboardKeys.parent(), queryFn: async () => unwrap(await getParentDashboard()), enabled });
+  useQuery({
+    queryKey: dashboardKeys.parent(),
+    queryFn: async () => unwrap(await getParentDashboard()),
+    enabled,
+  });

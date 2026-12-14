@@ -469,7 +469,10 @@ function CourseForm({ mode, setOpen, course, courseId }: CourseFormProps) {
             onCategoriesChange={updateCourseCategories}
           />
 
-          <CourseAgeRangeSection ageRangeIds={selectedAgeRangeIds} onAgeRangeIdsChange={updateCourseAgeRangeIds} />
+          <CourseAgeRangeSection
+            ageRangeIds={selectedAgeRangeIds}
+            onAgeRangeIdsChange={updateCourseAgeRangeIds}
+          />
         </div>
 
         <CoursePricingSection

@@ -1,9 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
-import {
-  CertificateStatus,
-  ICertificateEligibility,
-} from '@darnozom/shared-types';
+import { CertificateStatus, ICertificateEligibility } from '@darnozom/shared-types';
 
 @Schema({ timestamps: true })
 export class Certificate extends Document<Types.ObjectId> {

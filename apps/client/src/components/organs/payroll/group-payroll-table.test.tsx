@@ -5,6 +5,7 @@ import { GroupPayrollTable } from './group-payroll-table';
 import type { IPayStatement } from '@/lib/types/payroll/payroll';
 
 vi.mock('next-intl', () => ({
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- mock factory is hoisted by vi.mock, so it cannot reference module-level helpers
   useTranslations: () => (key: string) => key,
   useLocale: () => 'en',
 }));

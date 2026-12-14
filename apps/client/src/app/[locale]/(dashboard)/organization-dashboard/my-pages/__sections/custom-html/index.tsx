@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
 import {
   CustomComponentRenderMode,
@@ -29,8 +28,14 @@ export default function CustomHtmlSection(): ComponentConfig<CustomHtmlSectionPr
         type: 'select',
         label: 'Render Mode',
         options: [
-          { label: 'Inline Sanitized HTML + CSS', value: CustomComponentRenderMode.INLINE_SANITIZED },
-          { label: 'Sandboxed Interactive Widget (HTML/CSS/JS)', value: CustomComponentRenderMode.SANDBOXED_IFRAME },
+          {
+            label: 'Inline Sanitized HTML + CSS',
+            value: CustomComponentRenderMode.INLINE_SANITIZED,
+          },
+          {
+            label: 'Sandboxed Interactive Widget (HTML/CSS/JS)',
+            value: CustomComponentRenderMode.SANDBOXED_IFRAME,
+          },
         ],
       },
       html: {

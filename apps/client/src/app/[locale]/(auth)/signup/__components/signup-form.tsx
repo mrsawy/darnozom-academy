@@ -10,7 +10,10 @@ import { Label } from '@/components/ui/label';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api/axios';
 import { getDashboardUrl } from '@/lib/utils/routes/getDashboardUrl';
-import { ROUTE_LOGIN, ROUTE_ORGANIZATION_VERIFICATION } from '@/lib/data/constants/routes.constants';
+import {
+  ROUTE_LOGIN,
+  ROUTE_ORGANIZATION_VERIFICATION,
+} from '@/lib/data/constants/routes.constants';
 import { UserMainRoles } from '@/lib/data/userRole.enum';
 import { IUser } from '@/types/user/user.interface';
 import { RegisterRequestBody } from '@/types/auth/auth.type';
@@ -94,14 +97,14 @@ export function SignupForm() {
         <form onSubmit={onSubmit} className="flex flex-col gap-5">
           <div className="flex flex-col items-center gap-2 text-center">
             <h1 className="text-lg font-bold sm:text-2xl">{t('title')}</h1>
-            <p className="text-sm text-muted-foreground text-balance">{t('subtitle')}</p>
+            <p className="text-muted-foreground text-sm text-balance">{t('subtitle')}</p>
           </div>
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="roleName">{t('roleLabel')}</Label>
             <select
               id="roleName"
-              className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+              className="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
               value={form.roleName}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, roleName: e.target.value as UserMainRoles }))
@@ -132,7 +135,13 @@ export function SignupForm() {
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="email">{t('emailLabel')}</Label>
-            <Input id="email" type="email" dir="ltr" value={form.email} onChange={update('email')} />
+            <Input
+              id="email"
+              type="email"
+              dir="ltr"
+              value={form.email}
+              onChange={update('email')}
+            />
           </div>
 
           <div className="flex flex-col gap-2">
@@ -167,7 +176,7 @@ export function SignupForm() {
             </>
           ) : null}
 
-          {error ? <p className="text-center text-sm text-destructive">{error}</p> : null}
+          {error ? <p className="text-destructive text-center text-sm">{error}</p> : null}
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? t('submitting') : t('submit')}
@@ -175,7 +184,7 @@ export function SignupForm() {
 
           <div className="text-center text-sm">
             {t('haveAccount')}{' '}
-            <Link href={ROUTE_LOGIN} className="underline underline-offset-4 hover:text-primary">
+            <Link href={ROUTE_LOGIN} className="hover:text-primary underline underline-offset-4">
               {t('signIn')}
             </Link>
           </div>

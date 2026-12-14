@@ -23,6 +23,7 @@ describe('group link fields', () => {
 });
 
 describe('meetingProvider', () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- test helper kept next to its tests
   const errors = (Dto: typeof CreateGroupDto | typeof UpdateGroupDto, value: unknown) =>
     validateSync(plainToInstance(Dto as never, { meetingProvider: value })).filter((e) => e.property === 'meetingProvider');
 

@@ -48,7 +48,7 @@ export class DashboardService {
     @InjectModel(Certificate.name) private readonly certificateModel: Model<Certificate>,
     @InjectModel(User.name) private readonly userModel: Model<User>,
     @InjectModel(Program.name) private readonly programModel: Model<Program>,
-    @InjectModel(Course.name) private readonly courseModel: Model<Course>,
+    @InjectModel(Course.name) private readonly courseModel: Model<Course>
   ) {}
 
   /** Programme / group / teacher / student picture for the academy home page. */
@@ -89,17 +89,12 @@ export class DashboardService {
     const activeStudentIds = new Set<string>();
     const teacherGroups = new Map<string, number>();
     const teacherStudents = new Map<string, Set<string>>();
-    const perProgram = new Map<
-      string,
-      { groups: number; running: number; students: Set<string>; groupIds: string[] }
-    >();
+    const perProgram = new Map<string, { groups: number; running: number; students: Set<string>; groupIds: string[] }>();
     let runningGroups = 0;
     let atRiskGroups = 0;
 
     for (const g of groups) {
-      const active = (g.students ?? [])
-        .filter((st) => st.status === GroupStudentStatus.ACTIVE)
-        .map((st) => String(st.studentId));
+      const active = (g.students ?? []).filter((st) => st.status === GroupStudentStatus.ACTIVE).map((st) => String(st.studentId));
       const isRunning = g.status === GroupStatus.RUNNING;
       if (isRunning) runningGroups += 1;
       if (g.atRisk) atRiskGroups += 1;
@@ -125,17 +120,11 @@ export class DashboardService {
     const teacherIds = [...teacherGroups.keys()];
     const studentRows = [...byStudent.entries()].filter(([, t]) => t.scoreCount > 0);
     const nameIds = [...new Set([...teacherIds, ...studentRows.map(([id]) => id)])];
-    const users = nameIds.length
-      ? await this.userModel
-          .find(
-            { _id: { $in: nameIds.map((id) => new Types.ObjectId(id)) } },
-            { firstName: 1, lastName: 1, username: 1 },
-          )
-          .lean()
-      : [];
-    const nameOf = new Map(
-      users.map((u) => [String(u._id), `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.username]),
-    );
+    const users =
+      nameIds.length > 0
+        ? await this.userModel.find({ _id: { $in: nameIds.map((id) => new Types.ObjectId(id)) } }, { firstName: 1, lastName: 1, username: 1 }).lean()
+        : [];
+    const nameOf = new Map(users.map((u) => [String(u._id), `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.username]));
 
     const teacherStats = teacherIds.map((id) => {
       const t = byTeacher.get(id);
@@ -186,7 +175,7 @@ export class DashboardService {
             attendanceRate: counted === 0 ? null : Math.round((attended / counted) * 100),
           };
         })
-        .sort((a, b) => b.students - a.students),
+        .toSorted((a, b) => b.students - a.students),
       topTeachers: teachers.top,
       bottomTeachers: teachers.bottom,
       topStudents: students.top,
@@ -194,11 +183,7 @@ export class DashboardService {
     };
   }
 
-  async getAdminCounts(
-    _userId: string,
-    orgId: string,
-    _userSubjectPermissions: string[],
-  ): Promise<IAdminDashboardCounts> {
+  async getAdminCounts(_userId: string, orgId: string, _userSubjectPermissions: string[]): Promise<IAdminDashboardCounts> {
     const oid = new Types.ObjectId(orgId);
 
     const [
@@ -259,14 +244,13 @@ export class DashboardService {
         startsAt: { $gte: now, $lt: windowEnd },
         deletedAt: null,
       })
+      // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
       .sort({ startsAt: 1 })
       .lean();
 
     const groupIds = [...new Set(sessions.map((s) => String(s.groupId)))];
     const groups =
-      groupIds.length > 0
-        ? await this.groupModel.find({ _id: { $in: groupIds.map((id) => new Types.ObjectId(id)) } }, { name: 1 }).lean()
-        : [];
+      groupIds.length > 0 ? await this.groupModel.find({ _id: { $in: groupIds.map((id) => new Types.ObjectId(id)) } }, { name: 1 }).lean() : [];
     const groupNameMap = Object.fromEntries(groups.map((g) => [String(g._id), g.name]));
 
     const teacherSessions: ITeacherSession[] = sessions.map((s) => ({
@@ -291,10 +275,7 @@ export class DashboardService {
 
     const children = await this.userModel
       .find({
-        $or: [
-          ...(childIds.length > 0 ? [{ _id: { $in: childIds } }] : []),
-          { parentUserId: pid },
-        ],
+        $or: [...(childIds.length > 0 ? [{ _id: { $in: childIds } }] : []), { parentUserId: pid }],
         deletedAt: null,
       })
       .lean();
@@ -326,6 +307,7 @@ export class DashboardService {
                 startsAt: { $gte: now },
                 deletedAt: null,
               })
+              // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
               .sort({ startsAt: 1 })
               .lean();
 
@@ -353,14 +335,13 @@ export class DashboardService {
             'report.evaluations.studentId': studentOid,
             deletedAt: null,
           })
+          // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
           .sort({ startsAt: -1 })
           .lean();
 
         let latestEvaluation: ILatestEvaluation | null = null;
         if (latestSessionWithReport?.report?.evaluations) {
-          const ev = latestSessionWithReport.report.evaluations.find(
-            (e) => String(e.studentId) === String(child._id)
-          );
+          const ev = latestSessionWithReport.report.evaluations.find((e) => String(e.studentId) === String(child._id));
           if (ev) {
             latestEvaluation = {
               sessionId: String(latestSessionWithReport._id),
@@ -463,8 +444,6 @@ export class DashboardService {
       }
     }
 
-    return Array.from(balanceMap.entries())
-      .filter(([_, amount]) => amount > 0)
-      .map(([currency, amount]) => ({ currency, amount }));
+    return [...balanceMap.entries()].filter(([_, amount]) => amount > 0).map(([currency, amount]) => ({ currency, amount }));
   }
 }

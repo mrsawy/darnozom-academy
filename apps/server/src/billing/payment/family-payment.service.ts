@@ -107,10 +107,8 @@ export class FamilyPaymentService {
      * returns true for any finance-staff role regardless of organization. Never trust that alone to
      * keep a payment within its own tenant -- a staff caller must match the payment's organization.
      */
-    if (actor._id !== String(payment.familyId)) {
-      if (!actor.organizationId || String(payment.organizationId) !== actor.organizationId) {
-        throw new ForbiddenException(BillingErrors.NOT_YOUR_FAMILY);
-      }
+    if (actor._id !== String(payment.familyId) && (!actor.organizationId || String(payment.organizationId) !== actor.organizationId)) {
+      throw new ForbiddenException(BillingErrors.NOT_YOUR_FAMILY);
     }
 
     const reviewable = [FamilyPaymentState.AWAITING_RECEIPT, FamilyPaymentState.PENDING_REVIEW, FamilyPaymentState.REJECTED];

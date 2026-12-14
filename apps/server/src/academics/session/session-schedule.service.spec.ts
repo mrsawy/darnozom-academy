@@ -48,11 +48,11 @@ describe('SessionScheduleService.regenerateUpcoming', () => {
 
     expect(result).toEqual({ removed: 3, created: 3 });
     const [deleteFilter, deleteOptions] = sessionModel.deleteMany.mock.calls[0];
-    expect(deleteFilter._id.$in.map(String).sort()).toEqual(
+    expect(deleteFilter._id.$in.map(String).toSorted()).toEqual(
       existing
         .slice(3)
         .map((s) => String(s._id))
-        .sort()
+        .toSorted()
     );
     expect(deleteOptions).toEqual({ session: dbSession });
 
@@ -110,7 +110,10 @@ describe('SessionScheduleService.regenerateUpcoming', () => {
   it('does nothing for a group without a teacher or a total', async () => {
     const { service, sessionModel } = setup(upcoming());
     expect(await service.regenerateUpcoming(group({ teacherId: null }), { schedule: [], timezone: 'UTC' }, now)).toEqual({ removed: 0, created: 0 });
-    expect(await service.regenerateUpcoming(group({ totalSessions: null }), { schedule: [], timezone: 'UTC' }, now)).toEqual({ removed: 0, created: 0 });
+    expect(await service.regenerateUpcoming(group({ totalSessions: null }), { schedule: [], timezone: 'UTC' }, now)).toEqual({
+      removed: 0,
+      created: 0,
+    });
     expect(sessionModel.find).not.toHaveBeenCalled();
   });
 });

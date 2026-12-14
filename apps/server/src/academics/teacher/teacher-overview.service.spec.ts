@@ -13,19 +13,44 @@ const SESSION = id(11);
 const actorOf = (roleName: Roles, _id = String(id(90))): AcademicsActor => ({ _id, organizationId: ORG, roleName, additionalRoles: [] });
 const day = (h: number, m = 0) => new Date(Date.UTC(2026, 0, 5, h, m));
 
-function setup(user: unknown = { _id: TEACHER, firstName: 'Omar', lastName: 'S', email: 'o@x.com', roleName: Roles.INSTRUCTOR, additionalRoles: [] }) {
+const DEFAULT_USER = { _id: TEACHER, firstName: 'Omar', lastName: 'S', email: 'o@x.com', roleName: Roles.INSTRUCTOR, additionalRoles: [] };
+
+function setup(user: unknown = DEFAULT_USER) {
   const userModel = { findOne: jest.fn().mockReturnValue(mockQuery(user)) };
-  const groupModel = { find: jest.fn().mockReturnValue(mockQuery([{ _id: GROUP, name: 'Group A', status: 'RUNNING', students: [{ studentId: id(2) }, { studentId: id(3), status: 'WITHDRAWN' }] }])) };
+  const groupModel = {
+    find: jest
+      .fn()
+      .mockReturnValue(
+        mockQuery([{ _id: GROUP, name: 'Group A', status: 'RUNNING', students: [{ studentId: id(2) }, { studentId: id(3), status: 'WITHDRAWN' }] }])
+      ),
+  };
   const sessionModel = {
     find: jest.fn().mockReturnValue(
       mockQuery([
-        { _id: SESSION, groupId: GROUP, sequence: 1, startsAt: day(10), endsAt: day(11), status: SessionStatus.COMPLETED, teacherAttendance: AttendanceStatus.PRESENT, report: { submittedAt: day(12) } },
+        {
+          _id: SESSION,
+          groupId: GROUP,
+          sequence: 1,
+          startsAt: day(10),
+          endsAt: day(11),
+          status: SessionStatus.COMPLETED,
+          teacherAttendance: AttendanceStatus.PRESENT,
+          report: { submittedAt: day(12) },
+        },
       ])
     ),
   };
   const presenceModel = {
     find: jest.fn().mockReturnValue(
-      mockQuery([{ sessionId: SESSION, role: PresenceRole.TEACHER, firstJoinedAt: day(10, 6), lastSeenAt: day(11), segments: [{ joinedAt: day(10, 6), leftAt: day(11) }] }])
+      mockQuery([
+        {
+          sessionId: SESSION,
+          role: PresenceRole.TEACHER,
+          firstJoinedAt: day(10, 6),
+          lastSeenAt: day(11),
+          segments: [{ joinedAt: day(10, 6), leftAt: day(11) }],
+        },
+      ])
     ),
   };
   const evaluationModel = {
@@ -36,7 +61,13 @@ function setup(user: unknown = { _id: TEACHER, firstName: 'Omar', lastName: 'S',
       ])
     ),
   };
-  const service = new TeacherOverviewService(userModel as never, groupModel as never, sessionModel as never, presenceModel as never, evaluationModel as never);
+  const service = new TeacherOverviewService(
+    userModel as never,
+    groupModel as never,
+    sessionModel as never,
+    presenceModel as never,
+    evaluationModel as never
+  );
   return { service, userModel, groupModel, sessionModel, presenceModel, evaluationModel };
 }
 
@@ -75,7 +106,9 @@ describe('TeacherOverviewService.overview', () => {
     const own = setup();
     await expect(own.service.overview(actorOf(Roles.INSTRUCTOR, String(TEACHER)), { id: String(TEACHER) }, now)).resolves.toBeDefined();
     const other = setup();
-    await expect(other.service.overview(actorOf(Roles.INSTRUCTOR), { id: String(TEACHER) }, now)).rejects.toThrow(new ForbiddenException(AcademicsErrors.TEACHER_ACCESS_DENIED));
+    await expect(other.service.overview(actorOf(Roles.INSTRUCTOR), { id: String(TEACHER) }, now)).rejects.toThrow(
+      new ForbiddenException(AcademicsErrors.TEACHER_ACCESS_DENIED)
+    );
     expect(other.userModel.findOne).not.toHaveBeenCalled();
   });
 
@@ -89,7 +122,9 @@ describe('TeacherOverviewService.overview', () => {
 
   it('404s when the user is not found in the organization or is not an instructor', async () => {
     const missing = setup(null);
-    await expect(missing.service.overview(actorOf(Roles.ADMIN), { id: String(TEACHER) }, now)).rejects.toThrow(new NotFoundException(AcademicsErrors.TEACHER_NOT_FOUND_IN_ORGANIZATION));
+    await expect(missing.service.overview(actorOf(Roles.ADMIN), { id: String(TEACHER) }, now)).rejects.toThrow(
+      new NotFoundException(AcademicsErrors.TEACHER_NOT_FOUND_IN_ORGANIZATION)
+    );
     const student = setup({ _id: TEACHER, firstName: 'A', lastName: 'B', roleName: Roles.STUDENT, additionalRoles: [] });
     await expect(student.service.overview(actorOf(Roles.ADMIN), { id: String(TEACHER) }, now)).rejects.toThrow(NotFoundException);
   });

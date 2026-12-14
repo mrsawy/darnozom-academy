@@ -13,7 +13,7 @@ describe('isEditorialChange', () => {
         publishedAt: new Date(),
         settings: {},
         attendanceSettings: {},
-      }),
+      })
     ).toBe(false);
   });
 

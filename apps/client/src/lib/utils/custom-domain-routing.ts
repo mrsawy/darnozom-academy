@@ -71,6 +71,6 @@ export function resolveCustomDomainTargetSlug(
   if (cleanPath.startsWith(`/x/${organizationSlug}/`)) {
     return cleanPath.slice(`/x/${organizationSlug}/`.length).split('/')[0] || null;
   }
-  const segments = cleanPath.replace(/^\/+/, '').split('/').filter(Boolean);
-  return segments[0] ?? null;
+  const segment = cleanPath.replace(/^\/+/, '').split('/').find(Boolean);
+  return segment ?? null;
 }

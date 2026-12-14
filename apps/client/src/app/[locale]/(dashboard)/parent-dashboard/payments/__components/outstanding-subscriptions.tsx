@@ -41,7 +41,9 @@ export function OutstandingSubscriptions({ rows, onPay }: OutstandingSubscriptio
                 <div className="space-y-0.5">
                   <p className="text-sm font-medium">{who || typeLabel}</p>
                   <p className="text-muted-foreground text-xs">
-                    {[typeLabel, t('monthsPending', { count: row.balance.chargeCount })].filter(Boolean).join(' · ')}
+                    {[typeLabel, t('monthsPending', { count: row.balance.chargeCount })]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">

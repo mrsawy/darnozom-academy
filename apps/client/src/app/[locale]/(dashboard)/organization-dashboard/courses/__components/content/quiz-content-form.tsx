@@ -318,8 +318,7 @@ export default function QuizContentForm({
               </div>
               {(() => {
                 const contentErrors = errors.content as
-                  | FieldErrors<QuizContentFormData['content']>
-                  | undefined;
+                  FieldErrors<QuizContentFormData['content']> | undefined;
                 const startDateError =
                   contentErrors && 'quizStartDate' in contentErrors
                     ? contentErrors.quizStartDate
@@ -360,8 +359,7 @@ export default function QuizContentForm({
               </p>
               {(() => {
                 const contentErrors = errors.content as
-                  | FieldErrors<QuizContentFormData['content']>
-                  | undefined;
+                  FieldErrors<QuizContentFormData['content']> | undefined;
                 const durationError =
                   contentErrors && 'quizDurationInMinutes' in contentErrors
                     ? contentErrors.quizDurationInMinutes

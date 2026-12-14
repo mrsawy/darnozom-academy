@@ -1,11 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  Logger,
-  NotFoundException,
-  OnModuleInit,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { randomBytes } from 'node:crypto';
@@ -13,7 +6,6 @@ import * as dnsPromises from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { Model, Types } from 'mongoose';
 import {
-  CustomDomainConfig,
   CustomDomainDnsRecord,
   CustomDomainEntry,
   CustomDomainSettingsResponse,
@@ -25,6 +17,7 @@ import {
 } from '@darnozom/shared-types';
 import { Organization } from '../entities/organization.entity';
 import { Page } from 'src/page/entities/page.entity';
+import { stripPort, trimTrailingChar } from 'src/utils/string-trim.utils';
 
 export interface DnsResolverAdapter {
   resolveTxt(hostname: string): Promise<string[][]>;
@@ -39,16 +32,9 @@ interface CacheEntry {
 
 const POSITIVE_CACHE_TTL_MS = 5 * 60 * 1000;
 const NEGATIVE_CACHE_TTL_MS = 30 * 1000;
-function stripTrailingDots(value: string): string {
-  let end = value.length;
-  while (end > 0 && value[end - 1] === '.') end -= 1;
-  return value.slice(0, end);
-}
-
 const RESERVED_ROOT_DOMAINS = ['darnozom.com', 'darnozomlms.com', 'localhost', 'local'];
 const MAX_DOMAINS_PER_ORG = 10;
-const HOSTNAME_REGEX =
-  /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+const HOSTNAME_REGEX = /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 @Injectable()
 export class CustomDomainService implements OnModuleInit {
@@ -69,10 +55,7 @@ export class CustomDomainService implements OnModuleInit {
   }
 
   getCnameTarget(): string {
-    return (
-      this.configService.get<string>('CUSTOM_DOMAIN_CNAME_TARGET')?.trim().toLowerCase() ||
-      'app.islamleadersacademy.com'
-    );
+    return this.configService.get<string>('CUSTOM_DOMAIN_CNAME_TARGET')?.trim().toLowerCase() || 'app.islamleadersacademy.com';
   }
 
   /**
@@ -84,7 +67,7 @@ export class CustomDomainService implements OnModuleInit {
     const raw = this.configService.get<string>('CUSTOM_DOMAIN_LEGACY_CNAME_TARGETS') ?? 'nozom.darnozom.com';
     const legacy = raw
       .split(',')
-      .map((t) => stripTrailingDots(t.trim().toLowerCase()))
+      .map((t) => trimTrailingChar(t.trim().toLowerCase(), '.'))
       .filter(Boolean);
     return [...new Set([this.getCnameTarget(), ...legacy])];
   }
@@ -118,16 +101,13 @@ export class CustomDomainService implements OnModuleInit {
     cleaned = cleaned.split('/')[0] ?? '';
     cleaned = cleaned.split('?')[0] ?? '';
     cleaned = cleaned.split('#')[0] ?? '';
-    cleaned = cleaned.replace(/:\d+$/, '');
-    cleaned = cleaned.replace(/\.+$/, '');
+    cleaned = trimTrailingChar(stripPort(cleaned), '.');
 
     if (!cleaned || isIP(cleaned) !== 0 || !HOSTNAME_REGEX.test(cleaned)) {
       throw new BadRequestException(OrganizationErrors.INVALID_CUSTOM_DOMAIN);
     }
 
-    const isReserved = RESERVED_ROOT_DOMAINS.some(
-      (root) => cleaned === root || cleaned.endsWith(`.${root}`)
-    );
+    const isReserved = RESERVED_ROOT_DOMAINS.some((root) => cleaned === root || cleaned.endsWith(`.${root}`));
     const cnameTarget = this.getCnameTarget();
     if (isReserved || cleaned === cnameTarget || cleaned.endsWith(`.${cnameTarget}`)) {
       throw new BadRequestException(OrganizationErrors.CUSTOM_DOMAIN_RESERVED);
@@ -171,10 +151,7 @@ export class CustomDomainService implements OnModuleInit {
     }
   }
 
-  buildDnsInstructions(
-    config: CustomDomainEntry,
-    targetIpOverride?: string | null
-  ): CustomDomainDnsRecord[] {
+  buildDnsInstructions(config: CustomDomainEntry, targetIpOverride?: string | null): CustomDomainDnsRecord[] {
     if (!config.hostname || !config.verificationToken) {
       return [];
     }
@@ -201,9 +178,7 @@ export class CustomDomainService implements OnModuleInit {
     return records;
   }
 
-  private async toSettingsResponse(
-    domains: CustomDomainEntry[] | undefined | null
-  ): Promise<CustomDomainSettingsResponse> {
+  private async toSettingsResponse(domains: CustomDomainEntry[] | undefined | null): Promise<CustomDomainSettingsResponse> {
     const displayIp = await this.getDisplayTargetIp();
     return {
       domains: (domains ?? []).map((d) => ({
@@ -222,11 +197,7 @@ export class CustomDomainService implements OnModuleInit {
   }
 
   private async loadDomains(orgObjectId: Types.ObjectId): Promise<CustomDomainEntry[]> {
-    const org = await this.organizationModel
-      .findById(orgObjectId)
-      .select('customDomains')
-      .lean()
-      .exec();
+    const org = await this.organizationModel.findById(orgObjectId).select('customDomains').lean().exec();
     if (!org) {
       throw new NotFoundException('Organization not found');
     }
@@ -234,13 +205,11 @@ export class CustomDomainService implements OnModuleInit {
   }
 
   private async saveDomains(orgObjectId: Types.ObjectId, domains: CustomDomainEntry[]): Promise<void> {
-    await this.organizationModel
-      .updateOne({ _id: orgObjectId }, { $set: { customDomains: domains } })
-      .exec();
+    await this.organizationModel.updateOne({ _id: orgObjectId }, { $set: { customDomains: domains } }).exec();
   }
 
   private requireEntry(domains: CustomDomainEntry[], rawHostname: string): CustomDomainEntry {
-    const hostname = rawHostname.trim().toLowerCase().replace(/\.+$/, '');
+    const hostname = trimTrailingChar(rawHostname.trim().toLowerCase(), '.');
     const entry = domains.find((d) => d.hostname === hostname);
     if (!entry) {
       throw new NotFoundException(OrganizationErrors.CUSTOM_DOMAIN_NOT_CONFIGURED);
@@ -299,20 +268,14 @@ export class CustomDomainService implements OnModuleInit {
     }
 
     const update = async (patch: Partial<Omit<CustomDomainEntry, 'hostname'>>) => {
-      const next: CustomDomainEntry[] = domains.map((d) =>
-        d.hostname === hostname ? { ...d, ...patch } : d
-      );
+      const next: CustomDomainEntry[] = domains.map((d) => (d.hostname === hostname ? { ...d, ...patch } : d));
       await this.saveDomains(orgObjectId, next);
       this.invalidateHostnameCache(hostname);
       return this.toSettingsResponse(next);
     };
 
-    const nodeEnv = String(
-      this.configService.get<string>('NODE_ENV') ?? process.env.NODE_ENV ?? ''
-    ).toLowerCase();
-    const isDevLocalTestDomain =
-      nodeEnv !== 'production' &&
-      (hostname.endsWith('.test') || hostname.endsWith('.127.0.0.1.sslip.io'));
+    const nodeEnv = String(this.configService.get<string>('NODE_ENV') ?? process.env.NODE_ENV ?? '').toLowerCase();
+    const isDevLocalTestDomain = nodeEnv !== 'production' && (hostname.endsWith('.test') || hostname.endsWith('.127.0.0.1.sslip.io'));
 
     if (isDevLocalTestDomain) {
       const now = new Date();
@@ -341,7 +304,7 @@ export class CustomDomainService implements OnModuleInit {
     let routingVerified = false;
     try {
       const cnames = await this.dnsAdapter.resolveCname(hostname);
-      routingVerified = cnames.some((record) => acceptedCnameTargets.includes(stripTrailingDots(record).toLowerCase()));
+      routingVerified = cnames.some((record) => acceptedCnameTargets.includes(trimTrailingChar(record, '.').toLowerCase()));
     } catch {
       routingVerified = false;
     }
@@ -369,9 +332,7 @@ export class CustomDomainService implements OnModuleInit {
       }
       if (!routingVerified) {
         reasons.push(
-          configuredTargetIp
-            ? `Domain does not point to CNAME ${cnameTarget} or A ${configuredTargetIp}`
-            : `Domain does not point to ${cnameTarget}`
+          configuredTargetIp ? `Domain does not point to CNAME ${cnameTarget} or A ${configuredTargetIp}` : `Domain does not point to ${cnameTarget}`
         );
       }
       return update({
@@ -389,11 +350,7 @@ export class CustomDomainService implements OnModuleInit {
     });
   }
 
-  async setHomePageSlug(
-    organizationId: string,
-    rawHostname: string,
-    homePageSlug: string | null
-  ): Promise<CustomDomainSettingsResponse> {
+  async setHomePageSlug(organizationId: string, rawHostname: string, homePageSlug: string | null): Promise<CustomDomainSettingsResponse> {
     const orgObjectId = new Types.ObjectId(organizationId);
     const domains = await this.loadDomains(orgObjectId);
     const entry = this.requireEntry(domains, rawHostname);
@@ -401,11 +358,7 @@ export class CustomDomainService implements OnModuleInit {
     let normalizedSlug: string | null = null;
     if (homePageSlug && homePageSlug.trim().length > 0) {
       normalizedSlug = homePageSlug.trim().toLowerCase();
-      const page = await this.pageModel
-        .findOne({ organizationId: orgObjectId, slug: normalizedSlug })
-        .select('published')
-        .lean()
-        .exec();
+      const page = await this.pageModel.findOne({ organizationId: orgObjectId, slug: normalizedSlug }).select('published').lean().exec();
 
       if (!page) {
         throw new NotFoundException(PageErrors.PAGE_NOT_FOUND);
@@ -415,9 +368,7 @@ export class CustomDomainService implements OnModuleInit {
       }
     }
 
-    const next: CustomDomainEntry[] = domains.map((d) =>
-      d.hostname === entry.hostname ? { ...d, homePageSlug: normalizedSlug } : d
-    );
+    const next: CustomDomainEntry[] = domains.map((d) => (d.hostname === entry.hostname ? { ...d, homePageSlug: normalizedSlug } : d));
     await this.saveDomains(orgObjectId, next);
     this.invalidateHostnameCache(entry.hostname);
     return this.toSettingsResponse(next);
@@ -434,11 +385,7 @@ export class CustomDomainService implements OnModuleInit {
   }
 
   async resolveByHostname(rawHostname: string): Promise<ResolvedCustomDomain | null> {
-    const hostname = rawHostname
-      .trim()
-      .toLowerCase()
-      .replace(/:\d+$/, '')
-      .replace(/\.+$/, '');
+    const hostname = trimTrailingChar(stripPort(rawHostname.trim().toLowerCase()), '.');
 
     if (!hostname) return null;
 
@@ -457,9 +404,7 @@ export class CustomDomainService implements OnModuleInit {
       .lean()
       .exec();
 
-    const entry = org?.customDomains?.find(
-      (d) => d.hostname === hostname && d.status === CustomDomainStatus.VERIFIED
-    );
+    const entry = org?.customDomains?.find((d) => d.hostname === hostname && d.status === CustomDomainStatus.VERIFIED);
 
     if (!org || !entry) {
       this.cache.set(hostname, { value: null, expiresAt: now + NEGATIVE_CACHE_TTL_MS });
@@ -470,6 +415,7 @@ export class CustomDomainService implements OnModuleInit {
     if (!homePageSlug) {
       const fallbackHome = await this.pageModel
         .findOne({ organizationId: org._id, published: true })
+        // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
         .sort({ createdAt: 1 })
         .select('slug')
         .lean()
@@ -490,23 +436,17 @@ export class CustomDomainService implements OnModuleInit {
   }
 
   async getSeoFiles(organizationId: string) {
-    const org = await this.organizationModel
-      .findById(organizationId)
-      .select('seoFiles')
-      .lean()
-      .exec();
+    const org = await this.organizationModel.findById(organizationId).select('seoFiles').lean().exec();
     return {
       robotsTxt: org?.seoFiles?.robotsTxt ?? '',
       sitemapXml: org?.seoFiles?.sitemapXml ?? '',
     };
   }
 
-  async updateSeoFiles(
-    organizationId: string,
-    dto: { robotsTxt?: string; sitemapXml?: string }
-  ) {
+  async updateSeoFiles(organizationId: string, dto: { robotsTxt?: string; sitemapXml?: string }) {
     const set: Record<string, string> = {};
     if (dto.robotsTxt !== undefined) {
+      // eslint-disable-next-line redos-detector/no-unsafe-regex -- tiny admin-supplied text; `<` anchors every attempt so scanning is linear in practice
       if (/<\s*(html|body|script)\b/i.test(dto.robotsTxt)) {
         throw new BadRequestException('robots.txt must be plain text');
       }
@@ -519,17 +459,14 @@ export class CustomDomainService implements OnModuleInit {
       }
       set['seoFiles.sitemapXml'] = xml;
     }
-    if (Object.keys(set).length) {
+    if (Object.keys(set).length > 0) {
       await this.organizationModel.updateOne({ _id: organizationId }, { $set: set }).exec();
     }
     return this.getSeoFiles(organizationId);
   }
 
   /** Public lookup for the host-rewriting proxy: the stored file for a verified custom domain. */
-  async getSeoFileByHostname(
-    rawHostname: string,
-    file: 'robots' | 'sitemap'
-  ): Promise<{ content: string } | null> {
+  async getSeoFileByHostname(rawHostname: string, file: 'robots' | 'sitemap'): Promise<{ content: string } | null> {
     const resolved = await this.resolveByHostname(rawHostname);
     if (!resolved) return null;
     const files = await this.getSeoFiles(resolved.organizationId);
@@ -538,11 +475,7 @@ export class CustomDomainService implements OnModuleInit {
   }
 
   async isDomainAllowedForTls(rawHostname: string): Promise<boolean> {
-    const hostname = rawHostname
-      .trim()
-      .toLowerCase()
-      .replace(/:\d+$/, '')
-      .replace(/\.+$/, '');
+    const hostname = trimTrailingChar(stripPort(rawHostname.trim().toLowerCase()), '.');
 
     if (!hostname) return false;
     if (this.getAcceptedCnameTargets().includes(hostname)) return true;
@@ -563,9 +496,7 @@ export class CustomDomainService implements OnModuleInit {
       .exec();
 
     const hosts = orgs.flatMap((org) =>
-      (org.customDomains ?? [])
-        .filter((d) => d.status === CustomDomainStatus.VERIFIED)
-        .map((d) => d.hostname?.trim().toLowerCase())
+      (org.customDomains ?? []).filter((d) => d.status === CustomDomainStatus.VERIFIED).map((d) => d.hostname?.trim().toLowerCase())
     );
     return [...new Set(hosts.filter((h): h is string => !!h && HOSTNAME_REGEX.test(h)))];
   }

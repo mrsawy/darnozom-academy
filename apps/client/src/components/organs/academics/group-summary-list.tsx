@@ -27,7 +27,9 @@ export function GroupSummaryList({ groups }: { groups: IGroup[] }) {
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {groups.map((group) => {
         const scheduleText = group.schedule
-          .map((slot) => `${t(`days.${slot.dayOfWeek}`)} ${slot.startTime} (${slot.durationMinutes}′)`)
+          .map(
+            (slot) => `${t(`days.${slot.dayOfWeek}`)} ${slot.startTime} (${slot.durationMinutes}′)`
+          )
           .join(' · ');
         const studentCount = group.students.length;
         const whatsappHref = safeHref(group.whatsappGroupLink);
@@ -36,11 +38,10 @@ export function GroupSummaryList({ groups }: { groups: IGroup[] }) {
           <li key={group._id}>
             <Link
               href={ROUTE_STUDENT_MY_GROUP(group._id)}
-              className="group flex h-full flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm transition-all hover:border-primary/60 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-
+              className="group bg-card hover:border-primary/60 focus-visible:ring-ring flex h-full flex-col gap-3 rounded-xl border p-4 shadow-sm transition-all hover:shadow-md focus-visible:ring-2 focus-visible:outline-none">
               {/* Header row */}
               <div className="flex items-start justify-between gap-2">
-                <span className="text-base font-semibold leading-snug group-hover:text-primary">
+                <span className="group-hover:text-primary text-base leading-snug font-semibold">
                   {group.name}
                 </span>
                 <Badge variant={STATUS_VARIANT[group.status]} className="shrink-0 text-xs">
@@ -50,9 +51,7 @@ export function GroupSummaryList({ groups }: { groups: IGroup[] }) {
 
               {/* Schedule */}
               {scheduleText ? (
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  {scheduleText}
-                </p>
+                <p className="text-muted-foreground text-sm leading-relaxed">{scheduleText}</p>
               ) : null}
 
               {/* Timezone */}
@@ -66,12 +65,12 @@ export function GroupSummaryList({ groups }: { groups: IGroup[] }) {
                     {studentCount}/{group.maxStudents}
                   </span>
                 </span>
-                {group.totalSessions != null ? (
+                {group.totalSessions == null ? null : (
                   <span className="flex items-center gap-1">
                     <span className="text-muted-foreground">{t('form.totalSessions')}</span>
                     <span className="font-medium">{group.totalSessions}</span>
                   </span>
-                ) : null}
+                )}
               </div>
 
               {/* Action links */}

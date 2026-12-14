@@ -10,7 +10,9 @@ vi.mock('next-intl', () => ({
 }));
 
 const initiateMutateAsync = vi.fn(async () => ({ kind: 'AWAIT_RECEIPT', paymentId: 'p1' }));
-const attachMutateAsync = vi.fn(async () => undefined);
+const attachMutateAsync = vi.fn(async () => {
+  /* resolves with no value */
+});
 
 vi.mock('@/lib/hooks/billing/use-billing.hook', () => ({
   useInitiatePayment: () => ({ mutateAsync: initiateMutateAsync, isPending: false }),
@@ -33,7 +35,12 @@ const CONFIG: IPaymentMethodConfig = {
 describe('ManualTransferPayPanel', () => {
   it('renders the configured fields read-only', () => {
     render(
-      <ManualTransferPayPanel config={CONFIG} amountMinor={10_000} currency={Currency.EGP} onSubmitted={vi.fn()} />
+      <ManualTransferPayPanel
+        config={CONFIG}
+        amountMinor={10_000}
+        currency={Currency.EGP}
+        onSubmitted={vi.fn()}
+      />
     );
     expect(screen.getByText('0100000000')).toBeInTheDocument();
   });
@@ -41,18 +48,48 @@ describe('ManualTransferPayPanel', () => {
   it('refuses to render a javascript: URL as a clickable link', () => {
     const config = {
       ...CONFIG,
-      fields: [{ key: 'link', label: 'Link', type: 'LINK' as const, value: 'javascript:alert(1)', order: 0 }],
+      fields: [
+        {
+          key: 'link',
+          label: 'Link',
+          type: 'LINK' as const,
+          value: 'javascript:alert(1)',
+          order: 0,
+        },
+      ],
     };
-    render(<ManualTransferPayPanel config={config} amountMinor={10_000} currency={Currency.EGP} onSubmitted={vi.fn()} />);
+    render(
+      <ManualTransferPayPanel
+        config={config}
+        amountMinor={10_000}
+        currency={Currency.EGP}
+        onSubmitted={vi.fn()}
+      />
+    );
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('renders a plain https URL as a clickable link', () => {
     const config = {
       ...CONFIG,
-      fields: [{ key: 'link', label: 'Link', type: 'LINK' as const, value: 'https://example.com/pay', order: 0 }],
+      fields: [
+        {
+          key: 'link',
+          label: 'Link',
+          type: 'LINK' as const,
+          value: 'https://example.com/pay',
+          order: 0,
+        },
+      ],
     };
-    render(<ManualTransferPayPanel config={config} amountMinor={10_000} currency={Currency.EGP} onSubmitted={vi.fn()} />);
+    render(
+      <ManualTransferPayPanel
+        config={config}
+        amountMinor={10_000}
+        currency={Currency.EGP}
+        onSubmitted={vi.fn()}
+      />
+    );
     expect(screen.getByRole('link')).toHaveAttribute('href', 'https://example.com/pay');
   });
 
@@ -60,18 +97,36 @@ describe('ManualTransferPayPanel', () => {
     const config = {
       ...CONFIG,
       fields: [
-        { key: 'transferNumber', label: 'Number', type: 'TEXT' as const, value: '0100000000', order: 0 },
+        {
+          key: 'transferNumber',
+          label: 'Number',
+          type: 'TEXT' as const,
+          value: '0100000000',
+          order: 0,
+        },
         { key: 'qrCodeImage', label: 'QR Code', type: 'IMAGE' as const, value: '', order: 1 },
       ],
     };
-    render(<ManualTransferPayPanel config={config} amountMinor={10_000} currency={Currency.EGP} onSubmitted={vi.fn()} />);
+    render(
+      <ManualTransferPayPanel
+        config={config}
+        amountMinor={10_000}
+        currency={Currency.EGP}
+        onSubmitted={vi.fn()}
+      />
+    );
     expect(screen.queryByText('field.qrCodeImage:')).not.toBeInTheDocument();
     expect(screen.getByText('0100000000')).toBeInTheDocument();
   });
 
   it('translates a built-in field label instead of showing the admin-seeded English default', () => {
     render(
-      <ManualTransferPayPanel config={CONFIG} amountMinor={10_000} currency={Currency.EGP} onSubmitted={vi.fn()} />
+      <ManualTransferPayPanel
+        config={CONFIG}
+        amountMinor={10_000}
+        currency={Currency.EGP}
+        onSubmitted={vi.fn()}
+      />
     );
     expect(screen.getByText('field.transferNumber:')).toBeInTheDocument();
   });
@@ -79,7 +134,12 @@ describe('ManualTransferPayPanel', () => {
   it('initiates then attaches the uploaded image on submit', async () => {
     const onSubmitted = vi.fn();
     render(
-      <ManualTransferPayPanel config={CONFIG} amountMinor={10_000} currency={Currency.EGP} onSubmitted={onSubmitted} />
+      <ManualTransferPayPanel
+        config={CONFIG}
+        amountMinor={10_000}
+        currency={Currency.EGP}
+        onSubmitted={onSubmitted}
+      />
     );
 
     const file = new File(['x'], 'proof.png', { type: 'image/png' });

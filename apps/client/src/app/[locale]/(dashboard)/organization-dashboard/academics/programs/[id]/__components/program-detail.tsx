@@ -199,26 +199,26 @@ export function ProgramDetail({ programId }: { programId: string }) {
                   </Badge>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
-                <EditFieldsDialog
-                  triggerLabel={t('programs.editCourse')}
-                  title={t('programs.editCourse')}
-                  fields={[{ name: 'name', label: t('name'), type: 'text', required: true }]}
-                  values={{ name: course.name }}
-                  pending={updateCourse.isPending}
-                  onSave={(v, close) =>
-                    updateCourse.mutate({ id: course._id, name: v.name }, { onSuccess: close })
-                  }
-                />
-                <ConfirmButton
-                  variant="ghost"
-                  size="sm"
-                  title={t('programs.confirmUnlinkTitle')}
-                  description={t('programs.confirmUnlinkHint')}
-                  confirmLabel={t('programs.unlink')}
-                  onConfirm={() => unlinkCourse.mutate(course._id)}>
-                  <Unlink className="size-4" />
-                  {t('programs.unlink')}
-                </ConfirmButton>
+                  <EditFieldsDialog
+                    triggerLabel={t('programs.editCourse')}
+                    title={t('programs.editCourse')}
+                    fields={[{ name: 'name', label: t('name'), type: 'text', required: true }]}
+                    values={{ name: course.name }}
+                    pending={updateCourse.isPending}
+                    onSave={(v, close) =>
+                      updateCourse.mutate({ id: course._id, name: v.name }, { onSuccess: close })
+                    }
+                  />
+                  <ConfirmButton
+                    variant="ghost"
+                    size="sm"
+                    title={t('programs.confirmUnlinkTitle')}
+                    description={t('programs.confirmUnlinkHint')}
+                    confirmLabel={t('programs.unlink')}
+                    onConfirm={() => unlinkCourse.mutate(course._id)}>
+                    <Unlink className="size-4" />
+                    {t('programs.unlink')}
+                  </ConfirmButton>
                 </div>
               </CardHeader>
               <Separator />

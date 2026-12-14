@@ -12,7 +12,14 @@ const A = id(2);
 const WITHDRAWN = id(4);
 const actorOf = (roleName: Roles, _id = String(id(90))): AcademicsActor => ({ _id, organizationId: ORG, roleName, additionalRoles: [] });
 
-function setup(group: unknown = { _id: GROUP, name: 'G', teacherId: id(1), students: [{ studentId: A }, { studentId: WITHDRAWN, status: GroupStudentStatus.WITHDRAWN }] }) {
+const DEFAULT_GROUP = {
+  _id: GROUP,
+  name: 'G',
+  teacherId: id(1),
+  students: [{ studentId: A }, { studentId: WITHDRAWN, status: GroupStudentStatus.WITHDRAWN }],
+};
+
+function setup(group: unknown = DEFAULT_GROUP) {
   const groupModel = { findOne: jest.fn().mockReturnValue(mockQuery(group)) };
   const sessionModel = {
     find: jest.fn().mockReturnValue(
@@ -65,7 +72,7 @@ describe('GroupAttendanceService.matrix', () => {
     expect(result.students[0].totalMinutes).toBe(30);
   });
 
-  it("limits a teacher to their own groups", async () => {
+  it('limits a teacher to their own groups', async () => {
     const { service, groupModel } = setup();
     await service.matrix(actorOf(Roles.INSTRUCTOR, String(id(1))), String(GROUP));
     expect(groupModel.findOne.mock.calls[0][0]).toMatchObject({ teacherId: id(1) });

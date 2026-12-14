@@ -35,15 +35,19 @@ import { Country, Roles, UserStatus } from '@darnozom/shared-types';
 
 type RowStatus =
   'parsing' | 'checking' | 'imported' | 'duplicate' | 'invalid' | 'failed' | 'unconfirmed';
-type RowResult = {
+interface RowResult {
   line: number;
   name: string;
   email?: string;
   role?: string;
   status: RowStatus;
   detail?: string;
-};
-type ImportProgress = { current?: RowResult; results: RowResult[]; total: number };
+}
+interface ImportProgress {
+  current?: RowResult;
+  results: RowResult[];
+  total: number;
+}
 
 const statusStyles: Record<RowStatus, string> = {
   parsing: 'text-muted-foreground',
@@ -103,7 +107,7 @@ export function UserCsvControls() {
       let cursor: string | undefined;
       do {
         const page = await exportOrganizationUsersCsvPage(cursor);
-        if ('err' in page) throw new Error();
+        if ('err' in page) throw new Error('Failed to load a page of users to export');
         parts.push(...page.rows.map(encodeUserCsvRow));
         cursor = page.nextCursor ?? undefined;
       } while (cursor);
@@ -130,9 +134,9 @@ export function UserCsvControls() {
     try {
       if (
         !availabilityTimezone ||
-        (weekdays.length && (!startTime || !endTime || startTime >= endTime))
+        (weekdays.length > 0 && (!startTime || !endTime || startTime >= endTime))
       )
-        throw new Error();
+        throw new Error('Invalid availability');
       new Intl.DateTimeFormat(undefined, { timeZone: availabilityTimezone });
     } catch {
       setFileError(t('invalidDefaults'));
@@ -141,12 +145,13 @@ export function UserCsvControls() {
     const batchDefaults = {
       ...defaults,
       availabilityTimezone,
-      availability: weekdays.length
-        ? {
-            timezone: availabilityTimezone,
-            slots: [...weekdays].sort().map((dayOfWeek) => ({ dayOfWeek, startTime, endTime })),
-          }
-        : undefined,
+      availability:
+        weekdays.length > 0
+          ? {
+              timezone: availabilityTimezone,
+              slots: weekdays.toSorted().map((dayOfWeek) => ({ dayOfWeek, startTime, endTime })),
+            }
+          : undefined,
     };
 
     importLock.current = true;
@@ -181,13 +186,7 @@ export function UserCsvControls() {
           const row = getCsvUser(cells, batchDefaults);
           if (invalid) {
             result = { ...base, status: 'invalid', detail: t('invalidRecord') };
-          } else if (!row.user) {
-            result = {
-              ...base,
-              status: 'invalid',
-              detail: t('invalidColumn', { column: row.invalidColumn }),
-            };
-          } else {
+          } else if (row.user) {
             const user = await schema.validate(row.user, { abortEarly: false });
             checking = true;
             setProgress(
@@ -219,10 +218,16 @@ export function UserCsvControls() {
               result = { ...base, status: 'imported' };
               imported = true;
             }
+          } else {
+            result = {
+              ...base,
+              status: 'invalid',
+              detail: t('invalidColumn', { column: row.invalidColumn }),
+            };
           }
         } catch (error) {
           if (error instanceof ValidationError) {
-            const issues = error.inner.length ? error.inner : [error];
+            const issues = error.inner.length > 0 ? error.inner : [error];
             result = {
               ...base,
               status: 'invalid',
@@ -285,11 +290,11 @@ export function UserCsvControls() {
         {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
         {t(exporting ? 'exporting' : 'exportButton')}
       </Button>
-      {exportError && (
+      {exportError ? (
         <p role="alert" className="text-destructive basis-full text-sm">
           {exportError}
         </p>
-      )}
+      ) : null}
 
       <Dialog
         open={modalOpen}
@@ -438,21 +443,21 @@ export function UserCsvControls() {
               }}
             />
           </label>
-          {fileError && (
+          {fileError ? (
             <p role="alert" className="text-destructive text-sm">
               {fileError}
             </p>
-          )}
+          ) : null}
           <DialogFooter>
             <Button type="button" disabled={!file || reading} onClick={() => void startImport()}>
-              {reading && <Loader2 className="size-4 animate-spin" />}
+              {reading ? <Loader2 className="size-4 animate-spin" /> : null}
               {t(reading ? 'reading' : 'start')}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {progress && (
+      {progress ? (
         <aside
           aria-label={t('progress')}
           className="bg-background fixed right-3 bottom-3 z-40 w-[min(26rem,calc(100vw-1.5rem))] rounded-xl border shadow-xl sm:right-5 sm:bottom-5">
@@ -464,9 +469,9 @@ export function UserCsvControls() {
               </p>
             </div>
             <div className="flex items-center gap-1">
-              {active && (
+              {active ? (
                 <Loader2 aria-hidden="true" className="text-primary size-4 animate-spin" />
-              )}
+              ) : null}
               <Button
                 type="button"
                 variant="ghost"
@@ -506,42 +511,42 @@ export function UserCsvControls() {
                   );
                 }
               )}
-              {active && (
+              {active ? (
                 <span>
                   {t('waiting', {
                     count: progress.total - results.length - (progress.current ? 1 : 0),
                   })}
                 </span>
-              )}
+              ) : null}
             </p>
             <ol className="max-h-[min(45dvh,22rem)] divide-y overflow-y-auto">
-              {[...(progress.current ? [progress.current] : []), ...[...results].reverse()].map(
+              {[...(progress.current ? [progress.current] : []), ...results.toReversed()].map(
                 (row) => (
                   <li key={row.line} className="grid gap-0.5 px-3 py-2 text-sm">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                       <span className="font-medium break-all">
                         {t('line', { line: row.line })}
-                        {row.name && ' · ' + row.name}
+                        {row.name ? ' · ' + row.name : null}
                       </span>
                       <span className={statusStyles[row.status]}>
                         {t(`rowStatus.${row.status}`)}
                       </span>
                     </div>
-                    {(row.email || row.role) && (
+                    {row.email || row.role ? (
                       <p className="text-muted-foreground text-xs break-all">
                         {[row.email, row.role].filter(Boolean).join(' · ')}
                       </p>
-                    )}
-                    {row.detail && (
+                    ) : null}
+                    {row.detail ? (
                       <p className="text-muted-foreground text-xs break-words">{row.detail}</p>
-                    )}
+                    ) : null}
                   </li>
                 )
               )}
             </ol>
           </div>
         </aside>
-      )}
+      ) : null}
     </>
   );
 }

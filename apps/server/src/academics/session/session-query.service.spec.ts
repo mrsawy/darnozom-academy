@@ -1,6 +1,15 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { AcademicsErrors, AttendanceStatus, GroupStudentStatus, MeetingProvider, ParentErrors, PresenceRole, Roles, SessionStatus } from '@darnozom/shared-types';
+import {
+  AcademicsErrors,
+  AttendanceStatus,
+  GroupStudentStatus,
+  MeetingProvider,
+  ParentErrors,
+  PresenceRole,
+  Roles,
+  SessionStatus,
+} from '@darnozom/shared-types';
 import { mockQuery } from '__test__/academics/mock-query';
 import { AcademicsActor } from '../common/actor';
 import { SessionQueryService } from './session-query.service';
@@ -14,7 +23,12 @@ const WITHDRAWN = id(4);
 const GROUP = id(10);
 const SESSION = id(11);
 
-const actorOf = (roleName: Roles, _id = String(id(90)), additionalRoles: Roles[] = []): AcademicsActor => ({ _id, organizationId: ORG, roleName, additionalRoles });
+const actorOf = (roleName: Roles, _id = String(id(90)), additionalRoles: Roles[] = []): AcademicsActor => ({
+  _id,
+  organizationId: ORG,
+  roleName,
+  additionalRoles,
+});
 
 const lean = (over: Record<string, unknown> = {}) => ({
   _id: SESSION,
@@ -46,10 +60,16 @@ function setup() {
   const groupModel = { find: jest.fn(), findOne: jest.fn() };
   const userModel = { find: jest.fn(), findOne: jest.fn() };
   const presenceModel = { find: jest.fn().mockReturnValue(mockQuery([])) };
-  const parentService = { validateParentChildLink: jest.fn().mockResolvedValue(undefined) };
+  const parentService = { validateParentChildLink: jest.fn().mockResolvedValue(undefined as never) };
   groupModel.find.mockReturnValue(mockQuery([{ _id: GROUP, name: 'Group A' }]));
   userModel.find.mockReturnValue(mockQuery([]));
-  const service = new SessionQueryService(sessionModel as never, groupModel as never, userModel as never, presenceModel as never, parentService as never);
+  const service = new SessionQueryService(
+    sessionModel as never,
+    groupModel as never,
+    userModel as never,
+    presenceModel as never,
+    parentService as never
+  );
   return { service, sessionModel, groupModel, userModel, presenceModel, parentService };
 }
 
@@ -139,7 +159,9 @@ describe('SessionQueryService.findOne', () => {
   it('404s when the session is outside the actor scope', async () => {
     const { service, sessionModel } = setup();
     sessionModel.findOne.mockReturnValue(mockQuery(null));
-    await expect(service.findOne(actorOf(Roles.COORDINATOR), String(SESSION))).rejects.toThrow(new NotFoundException(AcademicsErrors.SESSION_NOT_FOUND));
+    await expect(service.findOne(actorOf(Roles.COORDINATOR), String(SESSION))).rejects.toThrow(
+      new NotFoundException(AcademicsErrors.SESSION_NOT_FOUND)
+    );
     await expect(service.findOne(actorOf(Roles.HR), String(SESSION))).rejects.toThrow(new NotFoundException(AcademicsErrors.SESSION_NOT_FOUND));
   });
 
@@ -188,7 +210,9 @@ describe('SessionQueryService.findOne presence and meeting provider', () => {
   function withPresence() {
     const ctx = setup();
     ctx.sessionModel.findOne.mockReturnValue(mockQuery(lean()));
-    ctx.groupModel.findOne.mockReturnValue(mockQuery({ name: 'Group A', meetingProvider: MeetingProvider.AGORA, students: [{ studentId: CHILD_A }] }));
+    ctx.groupModel.findOne.mockReturnValue(
+      mockQuery({ name: 'Group A', meetingProvider: MeetingProvider.AGORA, students: [{ studentId: CHILD_A }] })
+    );
     ctx.presenceModel.find.mockReturnValue(mockQuery(presenceRows));
     return ctx;
   }

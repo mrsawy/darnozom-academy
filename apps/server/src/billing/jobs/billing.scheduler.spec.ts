@@ -6,7 +6,11 @@ describe('BillingScheduler', () => {
     const queue = { upsertJobScheduler: jest.fn().mockResolvedValue({}) };
     await new BillingScheduler(queue as never).onModuleInit();
     expect(BILLING_DAILY_CRON).toBe('30 0 * * *');
-    expect(queue.upsertJobScheduler).toHaveBeenCalledWith(BILLING_DAILY_JOB, { pattern: BILLING_DAILY_CRON, tz: BILLING_DAILY_TZ }, { name: BILLING_DAILY_JOB });
+    expect(queue.upsertJobScheduler).toHaveBeenCalledWith(
+      BILLING_DAILY_JOB,
+      { pattern: BILLING_DAILY_CRON, tz: BILLING_DAILY_TZ },
+      { name: BILLING_DAILY_JOB }
+    );
   });
 
   it('does not crash the app when Redis is unavailable at startup', async () => {

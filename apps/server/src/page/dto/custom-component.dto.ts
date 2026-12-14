@@ -1,18 +1,5 @@
-import {
-  IsArray,
-  IsEnum,
-  IsNumber,
-  IsOptional,
-  IsString,
-  Max,
-  MaxLength,
-  Min,
-  MinLength,
-} from 'class-validator';
-import {
-  CustomComponentFieldDef,
-  CustomComponentRenderMode,
-} from '@darnozom/shared-types';
+import { IsArray, IsEnum, IsNumber, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { CustomComponentFieldDef, CustomComponentRenderMode } from '@darnozom/shared-types';
 
 export class CreateCustomComponentDto {
   @IsString()

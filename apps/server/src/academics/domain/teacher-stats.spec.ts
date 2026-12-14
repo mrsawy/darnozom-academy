@@ -62,7 +62,11 @@ describe('computeTeacherStats', () => {
 
   it('averages the hours between a session ending and its report, null when none was submitted', () => {
     expect(computeTeacherStats([session(1, { report: null })], [], now).avgReportDelayHours).toBeNull();
-    const stats = computeTeacherStats([session(1, { report: { submittedAt: day(1, 12) } }), session(2, { report: { submittedAt: day(2, 15) } })], [], now);
+    const stats = computeTeacherStats(
+      [session(1, { report: { submittedAt: day(1, 12) } }), session(2, { report: { submittedAt: day(2, 15) } })],
+      [],
+      now
+    );
     expect(stats.avgReportDelayHours).toBe(2.5); // (1h + 4h) / 2 after the 11:00 end
   });
 

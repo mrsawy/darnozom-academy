@@ -54,11 +54,18 @@ export class SessionPresenceService {
       const wentAway = hasOpenSegment && now.getTime() - lastSeen.getTime() > PRESENCE_STALE_SECONDS * 1000;
       if (wentAway) {
         await this.presenceModel
-          .updateOne({ sessionId: session._id, userId }, { $set: { 'segments.$[open].leftAt': lastSeen } }, { arrayFilters: [{ 'open.leftAt': null }] })
+          .updateOne(
+            { sessionId: session._id, userId },
+            { $set: { 'segments.$[open].leftAt': lastSeen } },
+            { arrayFilters: [{ 'open.leftAt': null }] }
+          )
           .exec();
       }
       await this.presenceModel
-        .updateOne({ sessionId: session._id, userId }, { $set: { lastSeenAt: now }, ...(hasOpenSegment && !wentAway ? {} : { $push: { segments: { joinedAt: now } } }) })
+        .updateOne(
+          { sessionId: session._id, userId },
+          { $set: { lastSeenAt: now }, ...(hasOpenSegment && !wentAway ? {} : { $push: { segments: { joinedAt: now } } }) }
+        )
         .exec();
     } else {
       try {
@@ -104,12 +111,18 @@ export class SessionPresenceService {
 
     let handled = 0;
     for (const session of sessions) {
-      const presence = await this.presenceModel.find({ sessionId: session._id }).select('userId role').lean<{ userId: Types.ObjectId; role: PresenceRole }[]>().exec();
+      const presence = await this.presenceModel
+        .find({ sessionId: session._id })
+        .select('userId role')
+        .lean<{ userId: Types.ObjectId; role: PresenceRole }[]>()
+        .exec();
       const joined = new Set(presence.map((row) => String(row.userId)));
       const marked = new Set((session.attendance ?? []).map((row) => String(row.studentId)));
       // Only when a STUDENT joined (a teacher alone says nothing about the students), and never someone who has a presence record.
       const studentJoined = presence.some((row) => row.role === PresenceRole.STUDENT);
-      const missing = studentJoined ? (await this.state.activeStudentIds(session.groupId)).filter((studentId) => !marked.has(studentId) && !joined.has(studentId)) : [];
+      const missing = studentJoined
+        ? (await this.state.activeStudentIds(session.groupId)).filter((studentId) => !marked.has(studentId) && !joined.has(studentId))
+        : [];
 
       const update: Record<string, unknown> = { $set: { autoAbsentAppliedAt: now } };
       if (missing.length > 0) {
@@ -143,7 +156,9 @@ export class SessionPresenceService {
   }
 
   async heartbeat(actor: AcademicsActor, sessionId: string, now: Date = new Date()): Promise<void> {
-    await this.presenceModel.updateOne({ sessionId: oid(sessionId), userId: oid(actor._id), organizationId: oid(actor.organizationId) }, { $set: { lastSeenAt: now } }).exec();
+    await this.presenceModel
+      .updateOne({ sessionId: oid(sessionId), userId: oid(actor._id), organizationId: oid(actor.organizationId) }, { $set: { lastSeenAt: now } })
+      .exec();
   }
 
   async leave(actor: AcademicsActor, sessionId: string, now: Date = new Date()): Promise<void> {

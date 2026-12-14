@@ -25,8 +25,5 @@ export class MessageTemplate extends Document {
 }
 
 export const MessageTemplateSchema = SchemaFactory.createForClass(MessageTemplate);
-MessageTemplateSchema.index(
-  { organizationId: 1, name: 1 },
-  { unique: true, partialFilterExpression: { deletedAt: null } },
-);
+MessageTemplateSchema.index({ organizationId: 1, name: 1 }, { unique: true, partialFilterExpression: { deletedAt: null } });
 applySoftDeleteMiddleware(MessageTemplateSchema);

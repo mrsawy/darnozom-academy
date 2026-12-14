@@ -23,7 +23,10 @@ import {
   SelectValue,
 } from '@/components/atoms/select';
 import { Badge } from '@/components/atoms/badge';
-import { useCreateTemplate, useUpdateTemplate } from '@/lib/hooks/message-template/use-message-template.hook';
+import {
+  useCreateTemplate,
+  useUpdateTemplate,
+} from '@/lib/hooks/message-template/use-message-template.hook';
 
 export interface TemplateEditorDialogProps {
   open: boolean;
@@ -62,12 +65,12 @@ export function TemplateEditorDialog({ open, onOpenChange, template }: TemplateE
     if (isEdit && template) {
       update.mutate(
         { id: template._id, data: { name: name.trim(), body: body.trim() } },
-        { onSuccess: () => onOpenChange(false) },
+        { onSuccess: () => onOpenChange(false) }
       );
     } else {
       create.mutate(
         { name: name.trim(), context, body: body.trim() },
-        { onSuccess: () => onOpenChange(false) },
+        { onSuccess: () => onOpenChange(false) }
       );
     }
   }
@@ -128,7 +131,7 @@ export function TemplateEditorDialog({ open, onOpenChange, template }: TemplateE
                 <Badge
                   key={v}
                   variant="outline"
-                  className="cursor-pointer text-xs hover:bg-accent"
+                  className="hover:bg-accent cursor-pointer text-xs"
                   onClick={() => insertVariable(v)}>
                   {`{{${variableTokenName(v, templateLocale)}}}`}
                 </Badge>

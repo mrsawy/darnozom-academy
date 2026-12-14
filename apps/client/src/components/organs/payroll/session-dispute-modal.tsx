@@ -66,43 +66,33 @@ export function SessionDisputeModal({
         <DialogHeader>
           <div className="flex items-center justify-between gap-2">
             <DialogTitle>{t('disputeTitle')}</DialogTitle>
-            {session.disputed && (
-              <Badge variant="destructive">{t('disputedBadge')}</Badge>
-            )}
+            {session.disputed ? <Badge variant="destructive">{t('disputedBadge')}</Badge> : null}
           </div>
         </DialogHeader>
 
         {session.disputed ? (
           <div className="space-y-4">
-            <div className="rounded-md bg-destructive/10 border border-destructive/20 p-3 space-y-2">
-              <p className="text-xs font-semibold text-destructive uppercase tracking-wider">
+            <div className="bg-destructive/10 border-destructive/20 space-y-2 rounded-md border p-3">
+              <p className="text-destructive text-xs font-semibold tracking-wider uppercase">
                 {t('disputeReason')}
               </p>
               <p className="text-sm font-medium">{session.disputeReason}</p>
-              {session.disputedAt && (
-                <p className="text-xs text-muted-foreground">
+              {session.disputedAt ? (
+                <p className="text-muted-foreground text-xs">
                   {new Date(session.disputedAt).toLocaleString(locale)}
                 </p>
-              )}
+              ) : null}
             </div>
 
             <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t('cancel')}
               </Button>
-              {canManageDispute && (
-                <Button
-                  type="button"
-                  onClick={handleResolve}
-                  disabled={resolveMutation.isPending}
-                >
+              {canManageDispute ? (
+                <Button type="button" onClick={handleResolve} disabled={resolveMutation.isPending}>
                   {t('resolveDispute')}
                 </Button>
-              )}
+              ) : null}
             </DialogFooter>
           </div>
         ) : (
@@ -119,23 +109,16 @@ export function SessionDisputeModal({
               />
             </div>
 
-            <p className="text-xs text-muted-foreground">
-              {t('disputeBlockedNotice')}
-            </p>
+            <p className="text-muted-foreground text-xs">{t('disputeBlockedNotice')}</p>
 
             <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t('cancel')}
               </Button>
               <Button
                 type="submit"
                 variant="destructive"
-                disabled={disputeMutation.isPending || !reason.trim()}
-              >
+                disabled={disputeMutation.isPending || !reason.trim()}>
                 {t('dispute')}
               </Button>
             </DialogFooter>

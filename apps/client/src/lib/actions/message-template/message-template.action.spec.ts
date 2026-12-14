@@ -31,22 +31,36 @@ describe('message-template.action', () => {
     const patch = { body: 'Hi {{studentName}}' };
     vi.mocked(createAuthorizedNatsRequest).mockResolvedValue({ _id: 't1', ...patch });
     const result = await templateAction.updateMessageTemplate('t1', patch);
-    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('messageTemplates.update', { id: 't1', ...patch });
+    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('messageTemplates.update', {
+      id: 't1',
+      ...patch,
+    });
     expect(result).toEqual({ _id: 't1', ...patch });
   });
 
   it('deleteMessageTemplate calls messageTemplates.remove with id', async () => {
-    vi.mocked(createAuthorizedNatsRequest).mockResolvedValue(undefined);
+    vi.mocked(createAuthorizedNatsRequest).mockResolvedValue(undefined as never);
     await templateAction.deleteMessageTemplate('t1');
-    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('messageTemplates.remove', { id: 't1' });
+    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('messageTemplates.remove', {
+      id: 't1',
+    });
   });
 
   it('renderMessageTemplate calls messageTemplates.render with id and dto', async () => {
     const dto = { groupId: 'g1', studentId: 's1' };
-    const rendered = { text: 'Hello Ahmad', missingVariables: [], phone: '+966501234567', waLink: 'https://wa.me/966501234567' };
+    const rendered = {
+      text: 'Hello Ahmad',
+      missingVariables: [],
+      phone: '+966501234567',
+      waLink: 'https://wa.me/966501234567',
+    };
     vi.mocked(createAuthorizedNatsRequest).mockResolvedValue(rendered);
+    // eslint-disable-next-line testing-library/render-result-naming-convention -- not a Testing Library render result
     const result = await templateAction.renderMessageTemplate('t1', dto);
-    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('messageTemplates.render', { id: 't1', ...dto });
+    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('messageTemplates.render', {
+      id: 't1',
+      ...dto,
+    });
     expect(result).toEqual(rendered);
   });
 
@@ -54,8 +68,12 @@ describe('message-template.action', () => {
     const dto = { groupId: 'g1' };
     const rendered = { text: 'Course starts Monday', missingVariables: [] };
     vi.mocked(createAuthorizedNatsRequest).mockResolvedValue(rendered);
+    // eslint-disable-next-line testing-library/render-result-naming-convention -- not a Testing Library render result
     const result = await templateAction.renderMessageTemplate('t2', dto);
-    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('messageTemplates.render', { id: 't2', groupId: 'g1' });
+    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('messageTemplates.render', {
+      id: 't2',
+      groupId: 'g1',
+    });
     expect(result).toEqual(rendered);
   });
 });

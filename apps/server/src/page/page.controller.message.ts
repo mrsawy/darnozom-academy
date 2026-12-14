@@ -100,10 +100,7 @@ export class PageControllerMessage {
   @RequirePermissionsGuard({ action: Actions.DELETE, subject: Subjects.PAGE })
   @UseGuards(AuthGuard)
   @MessagePattern('pages.deletePage')
-  async delete(
-    @Payload() payload: { _id?: string; slug?: string; authorization?: string },
-    @Ctx() context: IUserContext
-  ) {
+  async delete(@Payload() payload: { _id?: string; slug?: string; authorization?: string }, @Ctx() context: IUserContext) {
     // Only identify the page by _id / slug: transport fields such as `authorization` must not reach the filter.
     if (!payload?._id && !payload?.slug) {
       throw new BadRequestException("Couldn't find page to delete");
@@ -120,50 +117,29 @@ export class PageControllerMessage {
 
   @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.PAGE })
   @MessagePattern('pages.assets.uploadUrl')
-  async getAssetUploadUrl(
-    @Payload(new RpcValidationPipe()) dto: RequestPageAssetUploadUrlDto,
-    @Ctx() context: IUserContext
-  ) {
+  async getAssetUploadUrl(@Payload(new RpcValidationPipe()) dto: RequestPageAssetUploadUrlDto, @Ctx() context: IUserContext) {
     if (!context.userPayload.organizationId) {
       throw new BadRequestException(UserErrors.ORGANIZATION_ID_REQUIRED);
     }
-    return this.pageAssetService.generateUploadUrl(
-      context.userPayload.organizationId.toString(),
-      context.userPayload.username || 'academy',
-      dto
-    );
+    return this.pageAssetService.generateUploadUrl(context.userPayload.organizationId.toString(), context.userPayload.username || 'academy', dto);
   }
 
   @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.PAGE })
   @MessagePattern('pages.assets.register')
-  async registerAsset(
-    @Payload(new RpcValidationPipe()) dto: RegisterPageAssetDto,
-    @Ctx() context: IUserContext
-  ) {
+  async registerAsset(@Payload(new RpcValidationPipe()) dto: RegisterPageAssetDto, @Ctx() context: IUserContext) {
     if (!context.userPayload.organizationId) {
       throw new BadRequestException(UserErrors.ORGANIZATION_ID_REQUIRED);
     }
-    return this.pageAssetService.registerAsset(
-      context.userPayload.organizationId.toString(),
-      context.userPayload._id.toString(),
-      dto
-    );
+    return this.pageAssetService.registerAsset(context.userPayload.organizationId.toString(), context.userPayload._id.toString(), dto);
   }
 
   @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.PAGE })
   @MessagePattern('pages.assets.list')
-  async listAssets(
-    @Payload() payload: { kind?: PageAssetKind; options?: PaginateOptions },
-    @Ctx() context: IUserContext
-  ) {
+  async listAssets(@Payload() payload: { kind?: PageAssetKind; options?: PaginateOptions }, @Ctx() context: IUserContext) {
     if (!context.userPayload.organizationId) {
       throw new BadRequestException(UserErrors.ORGANIZATION_ID_REQUIRED);
     }
-    return this.pageAssetService.listAssets(
-      context.userPayload.organizationId.toString(),
-      payload?.kind,
-      payload?.options
-    );
+    return this.pageAssetService.listAssets(context.userPayload.organizationId.toString(), payload?.kind, payload?.options);
   }
 
   @RequirePermissionsGuard({ action: Actions.DELETE, subject: Subjects.PAGE })
@@ -172,43 +148,27 @@ export class PageControllerMessage {
     if (!context.userPayload.organizationId) {
       throw new BadRequestException(UserErrors.ORGANIZATION_ID_REQUIRED);
     }
-    return this.pageAssetService.deleteAsset(
-      context.userPayload.organizationId.toString(),
-      payload.id
-    );
+    return this.pageAssetService.deleteAsset(context.userPayload.organizationId.toString(), payload.id);
   }
 
   // ── Reusable Parameterized Custom Puck Components ───────────────────
 
   @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.PAGE })
   @MessagePattern('pages.customComponents.create')
-  async createCustomComponent(
-    @Payload(new RpcValidationPipe()) dto: CreateCustomComponentDto,
-    @Ctx() context: IUserContext
-  ) {
+  async createCustomComponent(@Payload(new RpcValidationPipe()) dto: CreateCustomComponentDto, @Ctx() context: IUserContext) {
     if (!context.userPayload.organizationId) {
       throw new BadRequestException(UserErrors.ORGANIZATION_ID_REQUIRED);
     }
-    return this.customComponentService.create(
-      context.userPayload.organizationId.toString(),
-      context.userPayload._id.toString(),
-      dto
-    );
+    return this.customComponentService.create(context.userPayload.organizationId.toString(), context.userPayload._id.toString(), dto);
   }
 
   @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.PAGE })
   @MessagePattern('pages.customComponents.update')
-  async updateCustomComponent(
-    @Payload(new RpcValidationPipe()) dto: UpdateCustomComponentDto,
-    @Ctx() context: IUserContext
-  ) {
+  async updateCustomComponent(@Payload(new RpcValidationPipe()) dto: UpdateCustomComponentDto, @Ctx() context: IUserContext) {
     if (!context.userPayload.organizationId) {
       throw new BadRequestException(UserErrors.ORGANIZATION_ID_REQUIRED);
     }
-    return this.customComponentService.update(
-      context.userPayload.organizationId.toString(),
-      dto
-    );
+    return this.customComponentService.update(context.userPayload.organizationId.toString(), dto);
   }
 
   @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.PAGE })
@@ -217,9 +177,7 @@ export class PageControllerMessage {
     if (!context.userPayload.organizationId) {
       throw new BadRequestException(UserErrors.ORGANIZATION_ID_REQUIRED);
     }
-    return this.customComponentService.listByOrganization(
-      context.userPayload.organizationId.toString()
-    );
+    return this.customComponentService.listByOrganization(context.userPayload.organizationId.toString());
   }
 
   @RequirePermissionsGuard({ action: Actions.DELETE, subject: Subjects.PAGE })
@@ -228,10 +186,7 @@ export class PageControllerMessage {
     if (!context.userPayload.organizationId) {
       throw new BadRequestException(UserErrors.ORGANIZATION_ID_REQUIRED);
     }
-    return this.customComponentService.delete(
-      context.userPayload.organizationId.toString(),
-      payload.id
-    );
+    return this.customComponentService.delete(context.userPayload.organizationId.toString(), payload.id);
   }
 
   /** Unauthenticated: loads custom component definitions needed to render published academy pages. */

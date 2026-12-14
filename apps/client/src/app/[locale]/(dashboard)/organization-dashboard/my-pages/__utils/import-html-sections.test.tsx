@@ -14,9 +14,17 @@ vi.hoisted(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
+      observe() {
+        /* no-op test double */
+      }
+
+      unobserve() {
+        /* no-op test double */
+      }
+
+      disconnect() {
+        /* no-op test double */
+      }
     }
   );
 });
@@ -77,6 +85,7 @@ describe('section-based HTML import', () => {
     expect(srcDoc).toContain('<html lang="ar" dir="rtl">');
     expect(srcDoc).toContain('.website { color: #333; }');
     expect(srcDoc).toContain('Course card');
+    // eslint-disable-next-line testing-library/no-node-access -- parsing generated HTML, not rendered output
     const script = new DOMParser().parseFromString(srcDoc, 'text/html').querySelector('script');
     const hash = createHash('sha256')
       .update(script?.textContent ?? '')
@@ -85,13 +94,13 @@ describe('section-based HTML import', () => {
 
     const source = (preview as HTMLIFrameElement).contentWindow;
     act(() => {
-      window.dispatchEvent(
+      globalThis.dispatchEvent(
         new MessageEvent('message', {
           source,
           data: { type: 'puck-import-height', height: 1250 },
         })
       );
-      window.dispatchEvent(
+      globalThis.dispatchEvent(
         new MessageEvent('message', {
           source,
           data: { type: 'puck-import-height', height: 0 },
@@ -216,6 +225,7 @@ describe('section-based HTML import', () => {
     props.media[src] = 'new.png';
     props.media[alt] = 'New photo';
 
+    // eslint-disable-next-line testing-library/render-result-naming-convention -- not a Testing Library render result
     const html = renderHtmlFields(props.html, props as ImportedHtmlContent);
     expect(html).toContain('<h1>&lt;New&gt; <em>world</em></h1>');
     expect(html).toContain('href="#new"');
@@ -269,7 +279,7 @@ describe('floating actions rendering', () => {
         <div />
       </ImportedHtmlRoot>
     );
-    expect(screen.getByLabelText('Ask us').getAttribute('href')).toBe('https://wa.me/1');
-    expect(screen.getByText('Book').getAttribute('href')).toBe('https://wa.me/2');
+    expect(screen.getByLabelText('Ask us')).toHaveAttribute('href', 'https://wa.me/1');
+    expect(screen.getByText('Book')).toHaveAttribute('href', 'https://wa.me/2');
   });
 });

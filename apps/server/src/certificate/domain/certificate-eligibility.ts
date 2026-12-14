@@ -1,8 +1,4 @@
-import {
-  ICertificateRules,
-  ICertificateEligibility,
-  FinalResult,
-} from '@darnozom/shared-types';
+import { ICertificateRules, ICertificateEligibility, FinalResult } from '@darnozom/shared-types';
 
 export interface SessionDataForAttendance {
   _id: string;
@@ -32,10 +28,7 @@ export interface StudentEligibilityInput {
  * Attendance % = (PRESENT + LATE + EXCUSED) / COMPLETED sessions * 100.
  * Cancelled or non-completed sessions are excluded.
  */
-export function calculateAttendancePercent(
-  completedSessionsCount: number,
-  attendedSessionsCount: number,
-): number {
+export function calculateAttendancePercent(completedSessionsCount: number, attendedSessionsCount: number): number {
   if (completedSessionsCount <= 0) {
     return 100;
   }
@@ -48,7 +41,7 @@ export function calculateAttendancePercent(
  * Returns 0 if no scores exist.
  */
 export function calculateHomeworkAverage(scores: number[]): number {
-  const validScores = scores.filter((s) => typeof s === 'number' && !isNaN(s));
+  const validScores = scores.filter((s) => typeof s === 'number' && !Number.isNaN(s));
   if (validScores.length === 0) {
     return 0;
   }
@@ -60,10 +53,7 @@ export function calculateHomeworkAverage(scores: number[]): number {
  * Evaluates whether a student meets the configured certificate rules.
  * Rules that are not set (undefined) are ignored.
  */
-export function evaluateEligibility(
-  rules: ICertificateRules | undefined | null,
-  input: StudentEligibilityInput,
-): ICertificateEligibility {
+export function evaluateEligibility(rules: ICertificateRules | undefined | null, input: StudentEligibilityInput): ICertificateEligibility {
   const rulesSnapshot: ICertificateRules = {
     minAttendancePercent: rules?.minAttendancePercent,
     minHomeworkAverage: rules?.minHomeworkAverage,
@@ -71,48 +61,38 @@ export function evaluateEligibility(
     requireFullyPaid: rules?.requireFullyPaid,
   };
 
-  const attendancePercent = calculateAttendancePercent(
-    input.completedSessionsCount,
-    input.attendedSessionsCount,
-  );
+  const attendancePercent = calculateAttendancePercent(input.completedSessionsCount, input.attendedSessionsCount);
 
   const homeworkAverage = calculateHomeworkAverage(input.homeworkScores);
 
   const examPassed = input.finalResult === FinalResult.PASS;
 
-  const fullyPaid =
-    input.paymentStatus === 'PAID' && !input.hasOverdueCharges;
+  const fullyPaid = input.paymentStatus === 'PAID' && !input.hasOverdueCharges;
 
   const failedRules: string[] = [];
 
   if (
     rulesSnapshot.minAttendancePercent !== undefined &&
-    rulesSnapshot.minAttendancePercent !== null
+    rulesSnapshot.minAttendancePercent !== null &&
+    attendancePercent < rulesSnapshot.minAttendancePercent
   ) {
-    if (attendancePercent < rulesSnapshot.minAttendancePercent) {
-      failedRules.push('attendance');
-    }
+    failedRules.push('attendance');
   }
 
   if (
     rulesSnapshot.minHomeworkAverage !== undefined &&
-    rulesSnapshot.minHomeworkAverage !== null
+    rulesSnapshot.minHomeworkAverage !== null &&
+    homeworkAverage < rulesSnapshot.minHomeworkAverage
   ) {
-    if (homeworkAverage < rulesSnapshot.minHomeworkAverage) {
-      failedRules.push('homework');
-    }
+    failedRules.push('homework');
   }
 
-  if (rulesSnapshot.requireExamPass) {
-    if (!examPassed) {
-      failedRules.push('exam');
-    }
+  if (rulesSnapshot.requireExamPass && !examPassed) {
+    failedRules.push('exam');
   }
 
-  if (rulesSnapshot.requireFullyPaid) {
-    if (!fullyPaid) {
-      failedRules.push('payment');
-    }
+  if (rulesSnapshot.requireFullyPaid && !fullyPaid) {
+    failedRules.push('payment');
   }
 
   return {

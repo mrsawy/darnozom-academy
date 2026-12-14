@@ -7,6 +7,7 @@ import messages from '../../../../../../messages/ar.json';
 import UsersPage from './page';
 
 vi.mock('@/i18n/navigation', () => ({
+  // eslint-disable-next-line jsx-a11y/anchor-has-content -- children are forwarded through props
   Link: (props: ComponentProps<'a'>) => <a {...props} />,
 }));
 
@@ -31,6 +32,7 @@ it('shows both CSV actions and opens the import modal from the Arabic All Users 
   document.body.append(container);
   const root = createRoot(container);
   try {
+    // eslint-disable-next-line testing-library/no-unnecessary-act -- `root` is a react-dom/client root, not a Testing Library render
     await act(async () => {
       root.render(
         <NextIntlClientProvider locale="ar" timeZone="Africa/Cairo" messages={messages}>
@@ -41,9 +43,13 @@ it('shows both CSV actions and opens the import modal from the Arabic All Users 
       );
     });
     const buttons = [...container.querySelectorAll('button')];
-    const importButton = buttons.find((button) => button.textContent?.trim() === messages.UserCsv.importButton);
+    const importButton = buttons.find(
+      (button) => button.textContent?.trim() === messages.UserCsv.importButton
+    );
     expect(importButton).toBeDefined();
-    expect(buttons.some((button) => button.textContent?.trim() === messages.UserCsv.exportButton)).toBe(true);
+    expect(
+      buttons.some((button) => button.textContent?.trim() === messages.UserCsv.exportButton)
+    ).toBe(true);
 
     await act(async () => importButton?.click());
     const dialog = document.querySelector('[role="dialog"]');

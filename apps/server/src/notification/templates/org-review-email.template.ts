@@ -1,7 +1,4 @@
-export function buildOrgApprovalEmailHtml(params: {
-  organizationName: string;
-  loginUrl?: string;
-}): string {
+export function buildOrgApprovalEmailHtml(params: { organizationName: string; loginUrl?: string }): string {
   const loginUrl = params.loginUrl || 'https://darnozomlms.com/login';
   return `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px 24px; color: #1e293b; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
@@ -34,13 +31,9 @@ export function buildOrgApprovalEmailHtml(params: {
   `;
 }
 
-export function buildOrgRejectionEmailHtml(params: {
-  organizationName: string;
-  reason?: string;
-  resubmitUrl?: string;
-}): string {
+export function buildOrgRejectionEmailHtml(params: { organizationName: string; reason?: string; resubmitUrl?: string }): string {
   const resubmitUrl = params.resubmitUrl || 'https://darnozomlms.com/verification';
-  const reasonText = params.reason ? params.reason : 'Identity verification documents did not meet requirements.';
+  const reasonText = params.reason || 'Identity verification documents did not meet requirements.';
 
   return `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px 24px; color: #1e293b; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">

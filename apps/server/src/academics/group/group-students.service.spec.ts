@@ -204,9 +204,9 @@ describe('GroupStudentsService with withdrawn students', () => {
     it('rejects if group is not RUNNING or COMPLETED', async () => {
       const { service, state } = setup();
       state.loadInOrg.mockResolvedValue(group({ status: GroupStatus.FORMING }));
-      await expect(
-        service.setFinalResult(teacherActor, String(groupId), String(existingStudent), FinalResult.PASS)
-      ).rejects.toThrow(new BadRequestException(CertificateErrors.GROUP_NOT_COMPLETED));
+      await expect(service.setFinalResult(teacherActor, String(groupId), String(existingStudent), FinalResult.PASS)).rejects.toThrow(
+        new BadRequestException(CertificateErrors.GROUP_NOT_COMPLETED)
+      );
     });
 
     it('rejects if actor is not the teacher and not privileged', async () => {
@@ -218,9 +218,9 @@ describe('GroupStudentsService with withdrawn students', () => {
         roleName: Roles.INSTRUCTOR,
         additionalRoles: [],
       };
-      await expect(
-        service.setFinalResult(otherInstructor, String(groupId), String(existingStudent), FinalResult.PASS)
-      ).rejects.toThrow(new ForbiddenException(CertificateErrors.NOT_GROUP_TEACHER));
+      await expect(service.setFinalResult(otherInstructor, String(groupId), String(existingStudent), FinalResult.PASS)).rejects.toThrow(
+        new ForbiddenException(CertificateErrors.NOT_GROUP_TEACHER)
+      );
     });
 
     it('allows assigned teacher to set PASS for active student', async () => {
@@ -229,12 +229,7 @@ describe('GroupStudentsService with withdrawn students', () => {
       state.toView = jest.fn().mockImplementation((g) => ({ ...g, readiness: {} }));
       groupModel.updateOne.mockReturnValue(mockQuery({ matchedCount: 1, modifiedCount: 1 }));
 
-      const res = await service.setFinalResult(
-        teacherActor,
-        String(groupId),
-        String(existingStudent),
-        FinalResult.PASS
-      );
+      const res = await service.setFinalResult(teacherActor, String(groupId), String(existingStudent), FinalResult.PASS);
 
       expect(res).toBeDefined();
       const [filter, update] = groupModel.updateOne.mock.calls[0];
@@ -250,12 +245,7 @@ describe('GroupStudentsService with withdrawn students', () => {
       state.toView = jest.fn().mockImplementation((g) => ({ ...g, readiness: {} }));
       groupModel.updateOne.mockReturnValue(mockQuery({ matchedCount: 1, modifiedCount: 1 }));
 
-      const res = await service.setFinalResult(
-        managerActor,
-        String(groupId),
-        String(existingStudent),
-        FinalResult.FAIL
-      );
+      const res = await service.setFinalResult(managerActor, String(groupId), String(existingStudent), FinalResult.FAIL);
 
       expect(res).toBeDefined();
       expect(groupModel.updateOne.mock.calls[0][1].$set['students.$.finalResult']).toBe(FinalResult.FAIL);
@@ -274,9 +264,9 @@ describe('GroupStudentsService with withdrawn students', () => {
         })
       );
 
-      await expect(
-        service.setFinalResult(teacherActor, String(groupId), String(existingStudent), FinalResult.PASS)
-      ).rejects.toThrow(new NotFoundException(AcademicsErrors.STUDENT_NOT_IN_GROUP));
+      await expect(service.setFinalResult(teacherActor, String(groupId), String(existingStudent), FinalResult.PASS)).rejects.toThrow(
+        new NotFoundException(AcademicsErrors.STUDENT_NOT_IN_GROUP)
+      );
     });
   });
 });

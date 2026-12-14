@@ -50,7 +50,6 @@ export class FamilyPaymentStatusService {
         const sId = String(item.studentId);
         subscriptionByStudent.set(sId, { amountMinor: subscription.amountMinor, familyId: subscription.familyId, subscriptionId: subscription._id });
       }
-
     }
 
     return { subscriptionByStudent };

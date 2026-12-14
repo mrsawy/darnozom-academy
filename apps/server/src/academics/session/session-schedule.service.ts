@@ -53,15 +53,13 @@ export class SessionScheduleService {
       .lean<ExistingSession[]>()
       .exec();
 
-    const replaceable = existing.filter(
-      (s) => s.status === SessionStatus.SCHEDULED && s.startsAt > now && !(s.attendance?.length ?? 0) && !s.report
-    );
+    const replaceable = existing.filter((s) => s.status === SessionStatus.SCHEDULED && s.startsAt > now && !(s.attendance?.length ?? 0) && !s.report);
     const replaceableIds = new Set(replaceable.map((s) => String(s._id)));
     const kept = existing.filter((s) => !replaceableIds.has(String(s._id)));
 
     const counted = kept.filter((s) => s.status !== SessionStatus.CANCELLED).length;
     const remaining = Math.max(0, group.totalSessions - counted);
-    const lastSequence = kept.reduce((max, s) => Math.max(max, s.sequence), 0);
+    const lastSequence = Math.max(0, ...kept.map((s) => s.sequence));
 
     // Walk forward from today's calendar date in the group's (new) time zone, keep only future slots.
     const localToday = DateTime.fromJSDate(now, { zone: next.timezone });

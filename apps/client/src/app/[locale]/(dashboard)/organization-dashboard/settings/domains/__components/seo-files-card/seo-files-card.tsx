@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'react-toastify';
 import { IconFileUpload } from '@tabler/icons-react';
@@ -27,7 +27,7 @@ export function SeoFilesCard() {
   }, [data]);
 
   const handleFiles = async (files: FileList | null) => {
-    for (const file of Array.from(files ?? [])) {
+    for (const file of files ?? []) {
       const kind = classifySeoFile(file.name);
       if (!kind) {
         toast.error(t('seoUnsupportedFile', { name: file.name }));
@@ -41,10 +41,7 @@ export function SeoFilesCard() {
   };
 
   const handleSave = () => {
-    update.mutate(
-      { robotsTxt, sitemapXml },
-      { onSuccess: () => toast.success(t('seoSaved')) }
-    );
+    update.mutate({ robotsTxt, sitemapXml }, { onSuccess: () => toast.success(t('seoSaved')) });
   };
 
   return (

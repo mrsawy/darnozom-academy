@@ -1,11 +1,7 @@
 export type OnboardingProviderId = 'joyride' | 'shepherd';
 
 export type OrgOnboardingStepId =
-  | 'welcome'
-  | 'usersNav'
-  | 'createUser'
-  | 'coursesNav'
-  | 'createCourse';
+  'welcome' | 'usersNav' | 'createUser' | 'coursesNav' | 'createCourse';
 
 export type OrgOnboardingPlacement = 'center' | 'top' | 'bottom' | 'left' | 'right' | 'auto';
 

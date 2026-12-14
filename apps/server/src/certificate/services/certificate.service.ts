@@ -1,20 +1,12 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-  Optional,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import * as QRCode from 'qrcode';
 import {
   AttendanceStatus,
   CertificateErrors,
   CertificateStatus,
-  FinalResult,
   GetCertificatesFilterDto,
   GroupPaymentStatus,
   GroupStatus,
@@ -34,16 +26,11 @@ import { Organization } from 'src/organization/entities/organization.entity';
 import { FamilyPaymentStatusService } from 'src/billing/status/family-payment-status.service';
 import { Certificate } from '../entities/certificate.entity';
 import { CertificateCounterService } from './certificate-counter.service';
-import {
-  evaluateEligibility,
-  StudentEligibilityInput,
-} from '../domain/certificate-eligibility';
+import { evaluateEligibility, StudentEligibilityInput } from '../domain/certificate-eligibility';
 import { formatCertificateSerial } from '../domain/certificate-serial';
 
 const oid = (id: string | Types.ObjectId) =>
-  Types.ObjectId.isValid(String(id))
-    ? new Types.ObjectId(String(id))
-    : (id as unknown as Types.ObjectId);
+  Types.ObjectId.isValid(String(id)) ? new Types.ObjectId(String(id)) : (id as unknown as Types.ObjectId);
 
 @Injectable()
 export class CertificateService {
@@ -64,7 +51,7 @@ export class CertificateService {
     private readonly orgModel: Model<Organization>,
     private readonly counterService: CertificateCounterService,
     @Optional()
-    private readonly paymentStatusService?: FamilyPaymentStatusService,
+    private readonly paymentStatusService?: FamilyPaymentStatusService
   ) {}
 
   private getBaseUrl(): string {
@@ -73,25 +60,14 @@ export class CertificateService {
 
   private isPrivilegedStaff(actor: AcademicsActor): boolean {
     const roles = [actor.roleName, ...(actor.additionalRoles || [])];
-    return roles.some((r) =>
-      [
-        Roles.OWNER,
-        Roles.MANAGER,
-        Roles.SUPER_ADMIN,
-        Roles.COORDINATOR,
-        Roles.ACCOUNTANT,
-      ].includes(r),
-    );
+    return roles.some((r) => [Roles.OWNER, Roles.MANAGER, Roles.SUPER_ADMIN, Roles.COORDINATOR, Roles.ACCOUNTANT].includes(r));
   }
 
   /**
    * Evaluates all active students in a completed group against the level's certificate rules.
    * Creates or updates certificates for eligible students in NAME_REVIEW status.
    */
-  async evaluateGroup(
-    actor: AcademicsActor,
-    groupId: string,
-  ): Promise<Certificate[]> {
+  async evaluateGroup(actor: AcademicsActor, groupId: string): Promise<Certificate[]> {
     const group = await this.groupModel
       .findOne({
         _id: oid(groupId),
@@ -108,10 +84,7 @@ export class CertificateService {
       throw new BadRequestException(CertificateErrors.GROUP_NOT_COMPLETED);
     }
 
-    const level = await this.levelModel
-      .findById(group.levelId)
-      .lean()
-      .exec();
+    const level = await this.levelModel.findById(group.levelId).lean().exec();
 
     const completedSessions = await this.sessionModel
       .find({
@@ -122,9 +95,7 @@ export class CertificateService {
       .lean()
       .exec();
 
-    const activeStudents = group.students.filter(
-      (s) => s.status === GroupStudentStatus.ACTIVE,
-    );
+    const activeStudents = group.students.filter((s) => s.status === GroupStudentStatus.ACTIVE);
 
     for (const student of activeStudents) {
       const studentIdStr = String(student.studentId);
@@ -133,21 +104,14 @@ export class CertificateService {
       const attendedCount = completedSessions.filter((session) =>
         session.attendance?.some(
           (a) =>
-            String(a.studentId) === studentIdStr &&
-            [
-              AttendanceStatus.PRESENT,
-              AttendanceStatus.LATE,
-              AttendanceStatus.EXCUSED,
-            ].includes(a.status),
-        ),
+            String(a.studentId) === studentIdStr && [AttendanceStatus.PRESENT, AttendanceStatus.LATE, AttendanceStatus.EXCUSED].includes(a.status)
+        )
       ).length;
 
       // 2. Homework average
       const homeworkScores: number[] = [];
       for (const session of completedSessions) {
-        const evaluation = session.report?.evaluations?.find(
-          (e) => String(e.studentId) === studentIdStr,
-        );
+        const evaluation = session.report?.evaluations?.find((e) => String(e.studentId) === studentIdStr);
         if (evaluation && typeof evaluation.homework === 'number') {
           homeworkScores.push(evaluation.homework);
         }
@@ -184,14 +148,9 @@ export class CertificateService {
           }
         } else {
           // Create new certificate in NAME_REVIEW
-          const studentUser = await this.userModel
-            .findById(student.studentId)
-            .lean()
-            .exec();
+          const studentUser = await this.userModel.findById(student.studentId).lean().exec();
 
-          const studentFullName =
-            `${studentUser?.firstName ?? ''} ${studentUser?.lastName ?? ''}`.trim() ||
-            'Student';
+          const studentFullName = `${studentUser?.firstName ?? ''} ${studentUser?.lastName ?? ''}`.trim() || 'Student';
 
           await this.certModel.create({
             organizationId: group.organizationId,
@@ -230,10 +189,7 @@ export class CertificateService {
   /**
    * Query certificates for organization, group, or student.
    */
-  async find(
-    actor: AcademicsActor,
-    filter: GetCertificatesFilterDto,
-  ): Promise<Certificate[]> {
+  async find(actor: AcademicsActor, filter: GetCertificatesFilterDto): Promise<Certificate[]> {
     const query: Record<string, unknown> = {
       organizationId: oid(actor.organizationId),
     };
@@ -261,6 +217,7 @@ export class CertificateService {
       query.status = filter.status;
     }
 
+    // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
     return this.certModel.find(query).sort({ createdAt: -1 }).exec();
   }
 
@@ -295,11 +252,7 @@ export class CertificateService {
   /**
    * Student, parent, or staff updates the Arabic and English names on a certificate.
    */
-  async updateName(
-    actor: AcademicsActor,
-    certificateId: string,
-    dto: UpdateCertificateNameDto,
-  ): Promise<Certificate> {
+  async updateName(actor: AcademicsActor, certificateId: string, dto: UpdateCertificateNameDto): Promise<Certificate> {
     const cert = await this.certModel.findOne({
       _id: oid(certificateId),
       organizationId: oid(actor.organizationId),
@@ -315,9 +268,7 @@ export class CertificateService {
 
     const certStudentId = String(cert.studentId);
     const isStudent = certStudentId === actor._id;
-    const isParentOfStudent =
-      actor.roleName === Roles.PARENT &&
-      (await this.getParentChildIds(actor._id)).some((id) => String(id) === certStudentId);
+    const isParentOfStudent = actor.roleName === Roles.PARENT && (await this.getParentChildIds(actor._id)).some((id) => String(id) === certStudentId);
     if (!isStudent && !isParentOfStudent && !this.isPrivilegedStaff(actor)) {
       throw new ForbiddenException();
     }
@@ -341,10 +292,7 @@ export class CertificateService {
   /**
    * Confirms the reviewed names on the certificate.
    */
-  async confirmName(
-    actor: AcademicsActor,
-    certificateId: string,
-  ): Promise<Certificate> {
+  async confirmName(actor: AcademicsActor, certificateId: string): Promise<Certificate> {
     const cert = await this.certModel.findOne({
       _id: oid(certificateId),
       organizationId: oid(actor.organizationId),
@@ -361,8 +309,7 @@ export class CertificateService {
     const certStudentId2 = String(cert.studentId);
     const isStudent2 = certStudentId2 === actor._id;
     const isParentOfStudent2 =
-      actor.roleName === Roles.PARENT &&
-      (await this.getParentChildIds(actor._id)).some((id) => String(id) === certStudentId2);
+      actor.roleName === Roles.PARENT && (await this.getParentChildIds(actor._id)).some((id) => String(id) === certStudentId2);
     if (!isStudent2 && !isParentOfStudent2 && !this.isPrivilegedStaff(actor)) {
       throw new ForbiddenException();
     }
@@ -376,10 +323,7 @@ export class CertificateService {
    * Issues a certificate: generates atomic serial number, verification token, QR code,
    * and transitions status to ISSUED.
    */
-  async issueCertificate(
-    actor: AcademicsActor,
-    certificateId: string,
-  ): Promise<Certificate> {
+  async issueCertificate(actor: AcademicsActor, certificateId: string): Promise<Certificate> {
     const cert = await this.certModel.findOne({
       _id: oid(certificateId),
       organizationId: oid(actor.organizationId),
@@ -394,9 +338,7 @@ export class CertificateService {
     }
 
     if (!cert.nameConfirmedAt) {
-      throw new BadRequestException(
-        CertificateErrors.CERTIFICATE_NAME_NOT_CONFIRMED,
-      );
+      throw new BadRequestException(CertificateErrors.CERTIFICATE_NAME_NOT_CONFIRMED);
     }
 
     if (!cert.eligibility?.isEligible) {
@@ -406,10 +348,7 @@ export class CertificateService {
     const org = await this.orgModel.findById(cert.organizationId).lean().exec();
     const currentYear = new Date().getFullYear();
 
-    const seq = await this.counterService.getNextSequence(
-      cert.organizationId,
-      currentYear,
-    );
+    const seq = await this.counterService.getNextSequence(cert.organizationId, currentYear);
 
     const serial = formatCertificateSerial(org?.shortCode, currentYear, seq);
 
@@ -436,9 +375,7 @@ export class CertificateService {
    */
   async verifyPublic(token: string): Promise<PublicCertificateVerification> {
     if (!token || typeof token !== 'string') {
-      throw new NotFoundException(
-        CertificateErrors.INVALID_VERIFICATION_TOKEN,
-      );
+      throw new NotFoundException(CertificateErrors.INVALID_VERIFICATION_TOKEN);
     }
 
     const cert = await this.certModel
@@ -450,9 +387,7 @@ export class CertificateService {
       .exec();
 
     if (!cert) {
-      throw new NotFoundException(
-        CertificateErrors.INVALID_VERIFICATION_TOKEN,
-      );
+      throw new NotFoundException(CertificateErrors.INVALID_VERIFICATION_TOKEN);
     }
 
     const [course, level, org] = await Promise.all([

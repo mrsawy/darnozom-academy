@@ -1,7 +1,16 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, Types } from 'mongoose';
-import { AcademicsErrors, GroupStudentStatus, hasAnyRole, hasRole, PRESENCE_GRACE_MINUTES, PresenceRole, Roles, SessionStatus } from '@darnozom/shared-types';
+import {
+  AcademicsErrors,
+  GroupStudentStatus,
+  hasAnyRole,
+  hasRole,
+  PRESENCE_GRACE_MINUTES,
+  PresenceRole,
+  Roles,
+  SessionStatus,
+} from '@darnozom/shared-types';
 import { User } from 'src/user/entities/user.entity';
 import { withNotDeletedFilter } from 'src/utils/soft-delete';
 import { AcademicsActor } from '../common/actor';
@@ -74,7 +83,10 @@ export class TeacherOverviewService {
       throw new NotFoundException(AcademicsErrors.TEACHER_NOT_FOUND_IN_ORGANIZATION);
     }
 
-    const range = payload.from || payload.to ? { startsAt: { ...(payload.from ? { $gte: new Date(payload.from) } : {}), ...(payload.to ? { $lt: new Date(payload.to) } : {}) } } : {};
+    const range =
+      payload.from || payload.to
+        ? { startsAt: { ...(payload.from ? { $gte: new Date(payload.from) } : {}), ...(payload.to ? { $lt: new Date(payload.to) } : {}) } }
+        : {};
     const sessionFilter: FilterQuery<Session> = { organizationId, teacherId, ...range };
 
     const [groups, sessions, evaluations] = await Promise.all([
@@ -86,6 +98,7 @@ export class TeacherOverviewService {
       this.sessionModel
         .find(sessionFilter)
         .select('_id groupId sequence startsAt endsAt status teacherAttendance report')
+        // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
         .sort({ startsAt: -1 })
         .limit(SESSION_LIMIT)
         .lean<(TeacherStatsSession & { _id: Types.ObjectId; groupId: Types.ObjectId; sequence: number })[]>()
@@ -93,6 +106,7 @@ export class TeacherOverviewService {
       this.evaluationModel
         .find({ organizationId, teacherId })
         .select('_id sessionId createdAt commitment teaching pedagogy contentAdherence technicalQuality')
+        // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
         .sort({ createdAt: -1 })
         .limit(EVALUATION_LIMIT)
         .lean<EvaluationLean[]>()
@@ -144,7 +158,10 @@ export class TeacherOverviewService {
 
   private summarize(rows: EvaluationLean[]): TeacherOverview['evaluations'] {
     if (rows.length === 0) return { count: 0, averages: null, recent: [] };
-    const averages = Object.fromEntries(CRITERIA.map((key) => [key, round2(rows.reduce((sum, row) => sum + row[key], 0) / rows.length)])) as Record<Criterion, number>;
+    const averages = Object.fromEntries(CRITERIA.map((key) => [key, round2(rows.reduce((sum, row) => sum + row[key], 0) / rows.length)])) as Record<
+      Criterion,
+      number
+    >;
     const recent = rows.slice(0, RECENT_EVALUATIONS).map((row) => ({
       id: String(row._id),
       sessionId: String(row.sessionId),

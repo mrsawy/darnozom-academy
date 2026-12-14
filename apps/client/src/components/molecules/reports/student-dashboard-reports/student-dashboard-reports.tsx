@@ -438,11 +438,7 @@ export function StudentDashboardReports({
                     {allAccessTypeKeys.map((key) => {
                       const k = enrollmentAccessTypeKey(key);
                       const typed = k as
-                        | 'free'
-                        | 'paid_once'
-                        | 'subscription'
-                        | 'by_organization'
-                        | 'unknown';
+                        'free' | 'paid_once' | 'subscription' | 'by_organization' | 'unknown';
                       const hasKey = [
                         'free',
                         'paid_once',

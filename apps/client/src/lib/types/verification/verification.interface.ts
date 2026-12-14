@@ -1,8 +1,4 @@
-import {
-  VerificationStatus,
-  IdentityDocumentType,
-  ApprovalStatus,
-} from '@darnozom/shared-types';
+import { VerificationStatus, IdentityDocumentType, ApprovalStatus } from '@darnozom/shared-types';
 
 export interface IEmailVerification {
   verified: boolean;

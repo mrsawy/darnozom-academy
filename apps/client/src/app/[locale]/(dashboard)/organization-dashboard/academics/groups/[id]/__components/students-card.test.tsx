@@ -40,7 +40,13 @@ const group = (paymentStatus: GroupPaymentStatus): IGroupDetail => ({
   maxStudents: 10,
   contentSent: { done: false },
   students: [
-    { studentId: 's1', paymentStatus, whatsappAdded: false, addedAt: '2026-01-01', status: GroupStudentStatus.ACTIVE },
+    {
+      studentId: 's1',
+      paymentStatus,
+      whatsappAdded: false,
+      addedAt: '2026-01-01',
+      status: GroupStudentStatus.ACTIVE,
+    },
   ],
   status: GroupStatus.FORMING,
   readiness: { ready: false, items: [] },

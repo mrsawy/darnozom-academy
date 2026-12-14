@@ -45,7 +45,9 @@ export default function NewGroupPage() {
         onSubmit={(values) => {
           const placement = levelId
             ? { levelId, ...(cohortId ? { cohortId } : {}) }
-            : cohortId ? { cohortId } : null;
+            : cohortId
+              ? { cohortId }
+              : null;
           if (!placement) return;
           createGroup.mutate(
             { ...values, ...placement },

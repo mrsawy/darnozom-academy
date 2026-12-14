@@ -5,7 +5,16 @@ import { DataTable } from '@/components/molecules/data-table/data-table';
 import { IPage } from '@/lib/types/page/page.interface';
 import { ColumnDef } from '@tanstack/react-table';
 import { Button } from '@/components/atoms/button';
-import { IconDotsVertical, IconSearch, IconExternalLink, IconEdit, IconHome, IconWorld, IconLink, IconShare } from '@tabler/icons-react';
+import {
+  IconDotsVertical,
+  IconSearch,
+  IconExternalLink,
+  IconEdit,
+  IconHome,
+  IconWorld,
+  IconLink,
+  IconShare,
+} from '@tabler/icons-react';
 import { Input } from '@/components/atoms/input';
 import {
   DropdownMenu,
@@ -141,7 +150,7 @@ function PageDataTable({ organization }: { organization: Organization }) {
           verifiedCustomHost.endsWith('.test') ||
           verifiedCustomHost.endsWith('.127.0.0.1.sslip.io');
         const origin = isLocalTestHost
-          ? `http://${verifiedCustomHost}:${window.location.port || '3065'}`
+          ? `http://${verifiedCustomHost}:${globalThis.location.port || '3065'}`
           : `https://${verifiedCustomHost}`;
         const path = currentHomePageSlug === slug ? '' : `/${slug}`;
         window.open(`${origin}${path}`, '_blank');
@@ -165,7 +174,7 @@ function PageDataTable({ organization }: { organization: Organization }) {
                   {row.original.title}
                 </h3>
                 {currentHomePageSlug === row.original.slug && (
-                  <Badge variant="outline" className="gap-1 text-[10px] px-1.5 py-0">
+                  <Badge variant="outline" className="gap-1 px-1.5 py-0 text-[10px]">
                     <IconHome className="h-3 w-3" />
                     {tDomain('homeBadge')}
                   </Badge>
@@ -281,7 +290,7 @@ function PageDataTable({ organization }: { organization: Organization }) {
                   <IconShare className="mr-2 h-4 w-4" />
                   {t('buttons.seoSettings')}
                 </DropdownMenuItem>
-                {row.original.published && currentHomePageSlug !== row.original.slug && (
+                {row.original.published && currentHomePageSlug !== row.original.slug ? (
                   <DropdownMenuItem
                     className="cursor-pointer"
                     onClick={() =>
@@ -294,7 +303,7 @@ function PageDataTable({ organization }: { organization: Organization }) {
                     <IconWorld className="mr-2 h-4 w-4" />
                     {tDomain('setAsHomePageAction')}
                   </DropdownMenuItem>
-                )}
+                ) : null}
                 <DropdownMenuItem
                   className="cursor-pointer"
                   onClick={() => void syncStoredPage(row.original.slug)}>
@@ -323,7 +332,15 @@ function PageDataTable({ organization }: { organization: Organization }) {
         ),
       },
     ],
-    [deletePageMutation, handleEditPage, handleViewPage, syncStoredPage, tSync, t, togglePublishedStatus]
+    [
+      deletePageMutation,
+      handleEditPage,
+      handleViewPage,
+      syncStoredPage,
+      tSync,
+      t,
+      togglePublishedStatus,
+    ]
   );
 
   return (

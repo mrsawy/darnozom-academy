@@ -22,6 +22,7 @@ interface Props {
 
 export default async function Page({ params }: Props) {
   const { locale } = await params;
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- next-intl API; moving to next/root-params is a separate migration
   setRequestLocale(locale);
 
   return (

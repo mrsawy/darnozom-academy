@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles */
 import { ShariaStatus } from '@darnozom/shared-types';
 import { ContentVersionSchema } from './content-version.entity';
 

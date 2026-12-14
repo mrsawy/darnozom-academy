@@ -22,37 +22,25 @@ export class CertificateControllerMessage {
 
   @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.GROUP })
   @MessagePattern('certificates.evaluate')
-  evaluate(
-    @Payload(new RpcValidationPipe()) payload: EvaluateGroupCertificatesPayload,
-    @Ctx() context: IUserContext,
-  ) {
+  evaluate(@Payload(new RpcValidationPipe()) payload: EvaluateGroupCertificatesPayload, @Ctx() context: IUserContext) {
     return this.certificateService.evaluateGroup(actorFromContext(context), payload.id);
   }
 
   @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.CERTIFICATE })
   @MessagePattern('certificates.list')
-  list(
-    @Payload(new RpcValidationPipe()) payload: GetCertificatesPayload,
-    @Ctx() context: IUserContext,
-  ) {
+  list(@Payload(new RpcValidationPipe()) payload: GetCertificatesPayload, @Ctx() context: IUserContext) {
     return this.certificateService.find(actorFromContext(context), payload);
   }
 
   @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.CERTIFICATE })
   @MessagePattern('certificates.findOne')
-  findOne(
-    @Payload(new RpcValidationPipe()) payload: CertificateIdPayload,
-    @Ctx() context: IUserContext,
-  ) {
+  findOne(@Payload(new RpcValidationPipe()) payload: CertificateIdPayload, @Ctx() context: IUserContext) {
     return this.certificateService.findById(actorFromContext(context), payload.id);
   }
 
   @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.CERTIFICATE })
   @MessagePattern('certificates.updateName')
-  updateName(
-    @Payload(new RpcValidationPipe()) payload: UpdateCertificateNamePayload,
-    @Ctx() context: IUserContext,
-  ) {
+  updateName(@Payload(new RpcValidationPipe()) payload: UpdateCertificateNamePayload, @Ctx() context: IUserContext) {
     return this.certificateService.updateName(actorFromContext(context), payload.id, {
       nameAr: payload.nameAr,
       nameEn: payload.nameEn,
@@ -61,26 +49,18 @@ export class CertificateControllerMessage {
 
   @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.CERTIFICATE })
   @MessagePattern('certificates.confirmName')
-  confirmName(
-    @Payload(new RpcValidationPipe()) payload: CertificateIdPayload,
-    @Ctx() context: IUserContext,
-  ) {
+  confirmName(@Payload(new RpcValidationPipe()) payload: CertificateIdPayload, @Ctx() context: IUserContext) {
     return this.certificateService.confirmName(actorFromContext(context), payload.id);
   }
 
   @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.GROUP })
   @MessagePattern('certificates.issue')
-  issue(
-    @Payload(new RpcValidationPipe()) payload: CertificateIdPayload,
-    @Ctx() context: IUserContext,
-  ) {
+  issue(@Payload(new RpcValidationPipe()) payload: CertificateIdPayload, @Ctx() context: IUserContext) {
     return this.certificateService.issueCertificate(actorFromContext(context), payload.id);
   }
 
   @MessagePattern('certificates.verifyPublic')
-  verifyPublic(
-    @Payload(new RpcValidationPipe()) payload: VerifyCertificatePayload,
-  ) {
+  verifyPublic(@Payload(new RpcValidationPipe()) payload: VerifyCertificatePayload) {
     return this.certificateService.verifyPublic(payload.token);
   }
 }

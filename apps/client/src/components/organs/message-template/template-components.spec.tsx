@@ -8,6 +8,7 @@ import { SendTemplateDialog } from './send-template-dialog';
 let mockLocale = 'en';
 
 vi.mock('next-intl', () => ({
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- mock factory is hoisted by vi.mock, so it cannot reference module-level helpers
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
     values ? `${key}:${JSON.stringify(values)}` : key,
   useLocale: () => mockLocale,
@@ -88,25 +89,19 @@ describe('TemplateEditorDialog', () => {
   });
 
   it('renders in create mode with empty fields', () => {
-    render(<TemplateEditorDialog open={true} onOpenChange={vi.fn()} />);
+    render(<TemplateEditorDialog open onOpenChange={vi.fn()} />);
     expect(screen.getByText('createTitle')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('form.namePlaceholder')).toHaveValue('');
   });
 
   it('renders in edit mode with template values', () => {
-    render(
-      <TemplateEditorDialog
-        open={true}
-        onOpenChange={vi.fn()}
-        template={mockTemplates[0]}
-      />
-    );
+    render(<TemplateEditorDialog open onOpenChange={vi.fn()} template={mockTemplates[0]} />);
     expect(screen.getByText('editTitle')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('form.namePlaceholder')).toHaveValue('Welcome Template');
   });
 
   it('inserts variable into body on clicking variable badge', () => {
-    render(<TemplateEditorDialog open={true} onOpenChange={vi.fn()} />);
+    render(<TemplateEditorDialog open onOpenChange={vi.fn()} />);
     const varBadge = screen.getByText('{{studentName}}');
     fireEvent.click(varBadge);
     const textarea = screen.getByPlaceholderText('form.bodyPlaceholder');
@@ -116,7 +111,7 @@ describe('TemplateEditorDialog', () => {
   it('shows and inserts Arabic variable names in the Arabic view', () => {
     mockLocale = 'ar';
     try {
-      render(<TemplateEditorDialog open={true} onOpenChange={vi.fn()} />);
+      render(<TemplateEditorDialog open onOpenChange={vi.fn()} />);
       expect(screen.queryByText('{{studentName}}')).not.toBeInTheDocument();
       fireEvent.click(screen.getByText('{{اسم_الطالب}}'));
       expect(screen.getByPlaceholderText('form.bodyPlaceholder')).toHaveValue('{{اسم_الطالب}}');
@@ -135,7 +130,7 @@ describe('SendTemplateDialog', () => {
   it('renders dialog with template select', () => {
     render(
       <SendTemplateDialog
-        open={true}
+        open
         onOpenChange={vi.fn()}
         groupId="group-1"
         students={[{ _id: 's-1', name: 'Zaid' }]}
@@ -154,7 +149,7 @@ describe('SendTemplateDialog', () => {
 
     render(
       <SendTemplateDialog
-        open={true}
+        open
         onOpenChange={vi.fn()}
         groupId="group-1"
         students={[{ _id: 's-1', name: 'Zaid' }]}
@@ -176,7 +171,7 @@ describe('SendTemplateDialog', () => {
 
     render(
       <SendTemplateDialog
-        open={true}
+        open
         onOpenChange={vi.fn()}
         groupId="group-1"
         students={[{ _id: 's-1', name: 'Zaid' }]}

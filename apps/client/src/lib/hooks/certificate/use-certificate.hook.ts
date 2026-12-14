@@ -25,7 +25,7 @@ export const certificateKeys = {
 
 export function useCertificateMutation<TVars, TResult>(
   fn: (vars: TVars) => Promise<TResult>,
-  successMessageKey = 'saved',
+  successMessageKey = 'saved'
 ) {
   const queryClient = useQueryClient();
   const t = useTranslations('Certificates');
@@ -45,16 +45,14 @@ export function useCertificateMutation<TVars, TResult>(
 export const useCertificates = (filter?: GetCertificatesFilterDto, enabled = true) =>
   useQuery({
     queryKey: certificateKeys.list(filter),
-    queryFn: async (): Promise<ICertificate[]> =>
-      unwrap(await certApi.getCertificates(filter)),
+    queryFn: async (): Promise<ICertificate[]> => unwrap(await certApi.getCertificates(filter)),
     enabled,
   });
 
 export const useCertificate = (id: string, enabled = true) =>
   useQuery({
     queryKey: certificateKeys.detail(id),
-    queryFn: async (): Promise<ICertificate> =>
-      unwrap(await certApi.getCertificateById(id)),
+    queryFn: async (): Promise<ICertificate> => unwrap(await certApi.getCertificateById(id)),
     enabled: enabled && Boolean(id),
   });
 
@@ -69,26 +67,26 @@ export const useVerifyCertificate = (token: string, enabled = true) =>
 export const useEvaluateCertificates = () =>
   useCertificateMutation(
     async (groupId: string) => unwrap(await certApi.evaluateGroupCertificates(groupId)),
-    'evaluated',
+    'evaluated'
   );
 
 export const useUpdateCertificateName = () =>
   useCertificateMutation(
     async ({ id, data }: { id: string; data: UpdateCertificateNameDto }) =>
       unwrap(await certApi.updateCertificateName(id, data)),
-    'nameUpdated',
+    'nameUpdated'
   );
 
 export const useConfirmCertificateName = () =>
   useCertificateMutation(
     async (id: string) => unwrap(await certApi.confirmCertificateName(id)),
-    'nameConfirmed',
+    'nameConfirmed'
   );
 
 export const useIssueCertificate = () =>
   useCertificateMutation(
     async (id: string) => unwrap(await certApi.issueCertificate(id)),
-    'issued',
+    'issued'
   );
 
 export function useSetFinalResultMutation() {

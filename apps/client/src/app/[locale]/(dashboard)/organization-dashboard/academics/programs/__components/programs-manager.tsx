@@ -86,6 +86,7 @@ export function ProgramsManager() {
                       onChange={(e) => setName(e.target.value)}
                       placeholder={t('programs.namePlaceholder')}
                       required
+                      // eslint-disable-next-line jsx-a11y/no-autofocus -- focus moves to the first field when the dialog opens
                       autoFocus
                     />
                   </div>

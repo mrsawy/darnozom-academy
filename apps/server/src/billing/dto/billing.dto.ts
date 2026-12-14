@@ -1,6 +1,27 @@
 import { Type } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsMongoId, IsObject, IsOptional, IsString, Min, MinLength, ValidateNested } from 'class-validator';
-import { BillingSubscriptionStatus, Currency, FamilyPaymentState, PaymentMethodFieldType, PaymentProvider, SubscriptionType } from '@darnozom/shared-types';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsMongoId,
+  IsObject,
+  IsOptional,
+  IsString,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+import {
+  BillingSubscriptionStatus,
+  Currency,
+  FamilyPaymentState,
+  PaymentMethodFieldType,
+  PaymentProvider,
+  SubscriptionType,
+} from '@darnozom/shared-types';
 
 export class SubscriptionItemDto {
   @IsMongoId() studentId: string;

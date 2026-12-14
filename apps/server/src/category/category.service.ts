@@ -456,6 +456,9 @@ export class CategoryService {
     }
 
     const { allCategories, ...category } = result[0];
-    return { ...category, childCategories: buildNestedTree((allCategories ?? []) as FlatCategory[], category._id) } as unknown as CategoryWithChildren;
+    return {
+      ...category,
+      childCategories: buildNestedTree((allCategories ?? []) as FlatCategory[], category._id),
+    } as unknown as CategoryWithChildren;
   }
 }

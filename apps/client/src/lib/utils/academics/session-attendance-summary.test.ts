@@ -17,7 +17,12 @@ describe('summarizeAttendance', () => {
   });
 
   it('rate counts present and late over everyone marked', () => {
-    const rows = [row(AttendanceStatus.PRESENT), row(AttendanceStatus.LATE), row(AttendanceStatus.ABSENT), row(AttendanceStatus.ABSENT)];
+    const rows = [
+      row(AttendanceStatus.PRESENT),
+      row(AttendanceStatus.LATE),
+      row(AttendanceStatus.ABSENT),
+      row(AttendanceStatus.ABSENT),
+    ];
     expect(summarizeAttendance(rows).rate).toBe(0.5);
   });
 

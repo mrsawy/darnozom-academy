@@ -32,7 +32,14 @@ function setup() {
   const ageRangeModel = { findOne: jest.fn().mockReturnValue(mockQuery(null)) };
   const taskClosing = { closeDoneItems: jest.fn(async () => 0), closeAll: jest.fn(async () => 0) };
   return {
-    service: new GroupStateService(groupModel as never, cohortModel as never, paymentStatus as never, taskClosing as never, levelModel as never, ageRangeModel as never),
+    service: new GroupStateService(
+      groupModel as never,
+      cohortModel as never,
+      paymentStatus as never,
+      taskClosing as never,
+      levelModel as never,
+      ageRangeModel as never
+    ),
     groupModel,
     cohortModel,
     paymentStatus,

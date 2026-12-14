@@ -29,14 +29,18 @@ export class ProgramService {
   }
 
   async findAll(actor: AcademicsActor) {
-    // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query.prototype.sort, not Array#sort
-    return this.programModel.find(withNotDeletedFilter({ organizationId: oid(actor.organizationId) })).sort({ name: 1 }).lean().exec();
+    return (
+      this.programModel
+        .find(withNotDeletedFilter({ organizationId: oid(actor.organizationId) }))
+        // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
+        .sort({ name: 1 })
+        .lean()
+        .exec()
+    );
   }
 
   async findOne(actor: AcademicsActor, id: string, session?: ClientSession) {
-    const query = this.programModel
-      .findOne(withNotDeletedFilter({ _id: oid(id), organizationId: oid(actor.organizationId) }))
-      .lean();
+    const query = this.programModel.findOne(withNotDeletedFilter({ _id: oid(id), organizationId: oid(actor.organizationId) })).lean();
     if (session) query.session(session);
     const program = await query.exec();
     if (!program) throw new NotFoundException(AcademicsErrors.PROGRAM_NOT_FOUND);
@@ -44,9 +48,17 @@ export class ProgramService {
   }
 
   async assertCourseInProgram(actor: AcademicsActor, programId: Types.ObjectId, courseId: Types.ObjectId, session: ClientSession) {
-    const course = await this.courseModel.findOne({
-      _id: courseId, programId, organizationId: oid(actor.organizationId), deletedAt: null,
-    }).select('_id').session(session).lean().exec();
+    const course = await this.courseModel
+      .findOne({
+        _id: courseId,
+        programId,
+        organizationId: oid(actor.organizationId),
+        deletedAt: null,
+      })
+      .select('_id')
+      .session(session)
+      .lean()
+      .exec();
     if (!course) throw new BadRequestException(AcademicsErrors.LEVEL_NOT_IN_PROGRAM);
   }
 
@@ -65,7 +77,11 @@ export class ProgramService {
       await this.assertNameAvailable(actor, changes.name, id);
     }
     const updated = await this.programModel
-      .findOneAndUpdate(withNotDeletedFilter({ _id: oid(id), organizationId: oid(actor.organizationId) }), { $set: changes }, { new: true, runValidators: true })
+      .findOneAndUpdate(
+        withNotDeletedFilter({ _id: oid(id), organizationId: oid(actor.organizationId) }),
+        { $set: changes },
+        { new: true, runValidators: true }
+      )
       .lean()
       .exec();
     if (!updated) throw new NotFoundException(AcademicsErrors.PROGRAM_NOT_FOUND);

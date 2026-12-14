@@ -15,8 +15,8 @@ describe('CompleteOnboardingDto.roleName', () => {
   });
 
   it('rejects every other role, including staff roles added later', () => {
-    const selfAssignable: string[] = [Roles.STUDENT, Roles.PARENT, Roles.SUPER_ADMIN];
-    for (const role of Object.values(Roles).filter((r) => !selfAssignable.includes(r))) {
+    const selfAssignable = new Set<string>([Roles.STUDENT, Roles.PARENT, Roles.SUPER_ADMIN]);
+    for (const role of Object.values(Roles).filter((r) => !selfAssignable.has(r))) {
       expect({ role, rejected: roleErrors(role).length > 0 }).toEqual({ role, rejected: true });
     }
   });

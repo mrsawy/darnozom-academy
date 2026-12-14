@@ -47,9 +47,30 @@ describe('BillingReadService', () => {
 
     it('groups outstanding charges by subscription, summing amount and counting charges', async () => {
       const { service } = makeService(true, [
-        { chargeLedgerEntryId: 'c1', currency: Currency.EGP, amountMinor: 1000, alreadyAllocatedMinor: 0, subscriptionId: 'sub-1', studentId: 'student-1' },
-        { chargeLedgerEntryId: 'c2', currency: Currency.EGP, amountMinor: 1000, alreadyAllocatedMinor: 0, subscriptionId: 'sub-1', studentId: 'student-1' },
-        { chargeLedgerEntryId: 'c3', currency: Currency.EGP, amountMinor: 500, alreadyAllocatedMinor: 0, subscriptionId: 'sub-2', studentId: 'student-2' },
+        {
+          chargeLedgerEntryId: 'c1',
+          currency: Currency.EGP,
+          amountMinor: 1000,
+          alreadyAllocatedMinor: 0,
+          subscriptionId: 'sub-1',
+          studentId: 'student-1',
+        },
+        {
+          chargeLedgerEntryId: 'c2',
+          currency: Currency.EGP,
+          amountMinor: 1000,
+          alreadyAllocatedMinor: 0,
+          subscriptionId: 'sub-1',
+          studentId: 'student-1',
+        },
+        {
+          chargeLedgerEntryId: 'c3',
+          currency: Currency.EGP,
+          amountMinor: 500,
+          alreadyAllocatedMinor: 0,
+          subscriptionId: 'sub-2',
+          studentId: 'student-2',
+        },
       ]);
       const result = await service.statementFor(ACTOR, 'fam-1');
       expect(result.openSubscriptions).toEqual(
@@ -62,7 +83,14 @@ describe('BillingReadService', () => {
 
     it('excludes a charge that is already fully allocated', async () => {
       const { service } = makeService(true, [
-        { chargeLedgerEntryId: 'c1', currency: Currency.EGP, amountMinor: 1000, alreadyAllocatedMinor: 1000, subscriptionId: 'sub-1', studentId: 'student-1' },
+        {
+          chargeLedgerEntryId: 'c1',
+          currency: Currency.EGP,
+          amountMinor: 1000,
+          alreadyAllocatedMinor: 1000,
+          subscriptionId: 'sub-1',
+          studentId: 'student-1',
+        },
       ]);
       const result = await service.statementFor(ACTOR, 'fam-1');
       expect(result.openSubscriptions).toEqual([]);

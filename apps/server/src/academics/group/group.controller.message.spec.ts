@@ -34,6 +34,6 @@ describe('GroupControllerMessage', () => {
 
   it('exposes exactly the documented handlers', () => {
     const handlers = Object.getOwnPropertyNames(GroupControllerMessage.prototype).filter((name) => name !== 'constructor');
-    expect(handlers.sort()).toEqual(expected.map(([method]) => method).sort());
+    expect(handlers.toSorted()).toEqual(expected.map(([method]) => method).toSorted());
   });
 });

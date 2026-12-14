@@ -1,10 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
 import mongoosePaginate from 'mongoose-paginate-v2';
-import {
-  CustomComponentFieldDef,
-  CustomComponentRenderMode,
-} from '@darnozom/shared-types';
+import { CustomComponentFieldDef, CustomComponentRenderMode } from '@darnozom/shared-types';
 
 @Schema({ timestamps: true })
 export class CustomComponent extends Document {

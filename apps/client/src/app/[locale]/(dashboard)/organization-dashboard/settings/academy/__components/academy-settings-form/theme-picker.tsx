@@ -67,7 +67,9 @@ export function ThemePicker({ value, onChange }: ThemePickerProps) {
           label={t('themeDefault')}
           selected={value === DEFAULT_THEME_ID}
           onSelect={() => onChange(DEFAULT_THEME_ID)}>
-          <Swatches colors={['#f6f0e8', DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR, '#e0b88e']} />
+          <Swatches
+            colors={['#f6f0e8', DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR, '#e0b88e']}
+          />
         </ThemeCard>
 
         {TWEAKCN_THEMES.map((theme) => (

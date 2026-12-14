@@ -21,8 +21,8 @@ export function findPresetTheme(themeId: string): PresetTheme | undefined {
 export function getContrastColor(hex: string): string {
   const safe = isHexColor(hex) ? hex : DEFAULT_PRIMARY_COLOR;
   const channels = [1, 3, 5].map((start) => {
-    const channel = parseInt(safe.slice(start, start + 2), 16) / 255;
-    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    const channel = Number.parseInt(safe.slice(start, start + 2), 16) / 255;
+    return channel <= 0.039_28 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
   const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
   return luminance > 0.4 ? '#1a1410' : '#ffffff';

@@ -124,28 +124,46 @@ export async function updateBillingSettings(data: {
 }
 
 export async function listPaymentMethodConfigs() {
-  return createAuthorizedNatsRequest<IPaymentMethodConfig[]>('billing.paymentMethodConfigs.list', {});
+  return createAuthorizedNatsRequest<IPaymentMethodConfig[]>(
+    'billing.paymentMethodConfigs.list',
+    {}
+  );
 }
 
-export async function upsertPaymentMethodConfigFields(configId: string, fields: IPaymentMethodFieldInput[]) {
-  return createAuthorizedNatsRequest<IPaymentMethodConfig>('billing.paymentMethodConfigs.upsertFields', {
-    configId,
-    fields,
-  });
+export async function upsertPaymentMethodConfigFields(
+  configId: string,
+  fields: IPaymentMethodFieldInput[]
+) {
+  return createAuthorizedNatsRequest<IPaymentMethodConfig>(
+    'billing.paymentMethodConfigs.upsertFields',
+    {
+      configId,
+      fields,
+    }
+  );
 }
 
 export async function setPaymentMethodConfigEnabled(configId: string, enabled: boolean) {
-  return createAuthorizedNatsRequest<IPaymentMethodConfig>('billing.paymentMethodConfigs.setEnabled', {
-    configId,
-    enabled,
-  });
+  return createAuthorizedNatsRequest<IPaymentMethodConfig>(
+    'billing.paymentMethodConfigs.setEnabled',
+    {
+      configId,
+      enabled,
+    }
+  );
 }
 
-export async function createCustomPaymentMethodConfig(label: string, fields: IPaymentMethodFieldInput[]) {
-  return createAuthorizedNatsRequest<IPaymentMethodConfig>('billing.paymentMethodConfigs.createCustom', {
-    label,
-    fields,
-  });
+export async function createCustomPaymentMethodConfig(
+  label: string,
+  fields: IPaymentMethodFieldInput[]
+) {
+  return createAuthorizedNatsRequest<IPaymentMethodConfig>(
+    'billing.paymentMethodConfigs.createCustom',
+    {
+      label,
+      fields,
+    }
+  );
 }
 
 export async function listAllSubscriptions(query: ListSubscriptionsQuery = {}) {

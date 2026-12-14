@@ -31,7 +31,7 @@ export async function readXlsxRecords(bytes: ArrayBuffer): Promise<SpreadsheetRe
     rows.set(r, row);
   }
 
-  return [...rows.values()].sort((a, b) => a.line - b.line);
+  return [...rows.values()].toSorted((a, b) => a.line - b.line);
 }
 
 export async function parseUserXlsx(bytes: ArrayBuffer) {

@@ -10,7 +10,10 @@ export const GROUP_IMPORT_QUEUE = 'academic-workbook-import';
 const JOB_NAME = 'import-workbook';
 const USER_ERROR = 'import-error:';
 const JOB_FAILED = AcademicsErrors.GROUP_IMPORT_JOB_FAILED ?? 'groupImportJobFailed';
-type WorkbookJobData = { actor: AcademicsActor; workbook: GroupWorkbookImportDto };
+interface WorkbookJobData {
+  actor: AcademicsActor;
+  workbook: GroupWorkbookImportDto;
+}
 type WorkbookResult = Awaited<ReturnType<GroupImportService['createWorkbook']>> & { progress: WorkbookImportProgress };
 
 function readProgress(job: Job<WorkbookJobData, WorkbookResult>): WorkbookImportProgress {
@@ -36,11 +39,15 @@ export class GroupImportJobs {
       if (await previous.isFailed()) await previous.retry();
       return { requestId };
     }
-    await this.queue.add(JOB_NAME, { actor, workbook }, {
-      jobId,
-      removeOnComplete: { age: 3600, count: 250 },
-      removeOnFail: { age: 3600, count: 250 },
-    });
+    await this.queue.add(
+      JOB_NAME,
+      { actor, workbook },
+      {
+        jobId,
+        removeOnComplete: { age: 3600, count: 250 },
+        removeOnFail: { age: 3600, count: 250 },
+      }
+    );
     return { requestId };
   }
 
@@ -58,14 +65,12 @@ export class GroupImportJobs {
         return { state, result: finished.returnvalue, progress };
       }
       if (state === 'failed') {
-        const error = finished.failedReason?.startsWith(USER_ERROR)
-          ? finished.failedReason.slice(USER_ERROR.length) || JOB_FAILED
-          : JOB_FAILED;
+        const error = finished.failedReason?.startsWith(USER_ERROR) ? finished.failedReason.slice(USER_ERROR.length) || JOB_FAILED : JOB_FAILED;
         return { state, error, progress: { ...readProgress(finished), phase: 'failed', error } };
       }
     }
     if (state === 'active') return { state, progress: readProgress(job) };
-    const noWorker = Date.now() - job.timestamp > 5000 && (await this.queue.getWorkersCount().catch(() => undefined)) === 0;
+    const noWorker = Date.now() - job.timestamp > 5000 && (await this.queue.getWorkersCount().catch(() => -1)) === 0;
     const progress: WorkbookImportProgress = { phase: noWorker ? 'waitingForWorker' : 'queued', outcomes: [] };
     return { state: 'waiting', progress } as const;
   }

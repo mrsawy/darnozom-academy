@@ -8,7 +8,8 @@ export interface AgeRangeFormValues {
   maxAge: number | null;
 }
 
-const emptyToNull = (value: unknown, original: unknown) => (original === '' || original === null || original === undefined ? null : value);
+const emptyToNull = (value: unknown, original: unknown) =>
+  original === '' || original === null || original === undefined ? null : value;
 
 export function buildAgeRangeFormSchema(tVal: (key: string) => string) {
   return yup.object({
@@ -29,7 +30,11 @@ export function buildAgeRangeFormSchema(tVal: (key: string) => string) {
       .min(0, tVal('ageMin'))
       .max(120, tVal('ageMax'))
       .test('max-gte-min', tVal('maxAgeBelowMin'), function (value) {
-        return value === null || value === undefined || value >= (this.parent as { minAge: number }).minAge;
+        return (
+          value === null ||
+          value === undefined ||
+          value >= (this.parent as { minAge: number }).minAge
+        );
       })
       .default(null),
   });

@@ -59,4 +59,3 @@ import { OrgReviewNotificationService } from './services/org-review-notification
   ],
 })
 export class NotificationModule {}
-

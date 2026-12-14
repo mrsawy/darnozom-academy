@@ -41,13 +41,17 @@ function setup(opts: { session?: ReturnType<typeof sessionDoc>; presence?: unkno
     updateOne: jest.fn().mockImplementation(() => mockQuery({ matchedCount: 1, modifiedCount: 1 })),
   };
   const groupModel = {
-    findOne: jest.fn().mockReturnValue(mockQuery(opts.group ?? { meetingLink: 'https://meet.example/x', meetingProvider: MeetingProvider.EXTERNAL_URL })),
+    findOne: jest
+      .fn()
+      .mockReturnValue(mockQuery(opts.group ?? { meetingLink: 'https://meet.example/x', meetingProvider: MeetingProvider.EXTERNAL_URL })),
   };
   const state = {
     loadInOrg: jest.fn().mockResolvedValue(opts.session ?? sessionDoc()),
     activeStudentIds: jest.fn().mockResolvedValue([String(A)]), // WITHDRAWN is not listed
   };
-  const agora = { issueGroupSessionToken: jest.fn().mockReturnValue({ appId: 'app', channelName: `grp_${SESSION}`, uid: 7, token: 'tok', expiresAt: 123 }) };
+  const agora = {
+    issueGroupSessionToken: jest.fn().mockReturnValue({ appId: 'app', channelName: `grp_${SESSION}`, uid: 7, token: 'tok', expiresAt: 123 }),
+  };
   const service = new SessionPresenceService(sessionModel as never, presenceModel as never, groupModel as never, state as never, agora as never);
   return { service, sessionModel, presenceModel, groupModel, state, agora };
 }
@@ -59,7 +63,12 @@ describe('SessionPresenceService.join', () => {
 
     const [filter, update, options] = presenceModel.updateOne.mock.calls[0];
     expect(filter).toEqual({ sessionId: SESSION, userId: A });
-    expect(update.$setOnInsert).toMatchObject({ organizationId: new Types.ObjectId(ORG), groupId: GROUP, role: PresenceRole.STUDENT, firstJoinedAt: onTime });
+    expect(update.$setOnInsert).toMatchObject({
+      organizationId: new Types.ObjectId(ORG),
+      groupId: GROUP,
+      role: PresenceRole.STUDENT,
+      firstJoinedAt: onTime,
+    });
     expect(update.$set).toEqual({ lastSeenAt: onTime });
     expect(update.$push).toEqual({ segments: { joinedAt: onTime } });
     expect(options).toEqual({ upsert: true });
@@ -70,7 +79,13 @@ describe('SessionPresenceService.join', () => {
       status: { $in: [SessionStatus.SCHEDULED, SessionStatus.REPORT_PENDING] },
       'attendance.studentId': { $ne: A },
     });
-    expect(sUpdate.$push.attendance).toEqual({ studentId: A, status: AttendanceStatus.PRESENT, markedBy: A, markedAt: onTime, source: AttendanceSource.AUTO });
+    expect(sUpdate.$push.attendance).toEqual({
+      studentId: A,
+      status: AttendanceStatus.PRESENT,
+      markedBy: A,
+      markedAt: onTime,
+      source: AttendanceSource.AUTO,
+    });
     expect(result).toEqual({ provider: MeetingProvider.EXTERNAL_URL, meetingLink: 'https://meet.example/x' });
   });
 
@@ -114,11 +129,17 @@ describe('SessionPresenceService.join', () => {
       { $set: { 'segments.$[open].leftAt': lastSeen } },
       { arrayFilters: [{ 'open.leftAt': null }] }
     );
-    expect(presenceModel.updateOne).toHaveBeenNthCalledWith(2, { sessionId: SESSION, userId: A }, { $set: { lastSeenAt: back }, $push: { segments: { joinedAt: back } } });
+    expect(presenceModel.updateOne).toHaveBeenNthCalledWith(
+      2,
+      { sessionId: SESSION, userId: A },
+      { $set: { lastSeenAt: back }, $push: { segments: { joinedAt: back } } }
+    );
   });
 
   it('a join within two heartbeats of the last one (token renewal) does not split the segment', async () => {
-    const { service, presenceModel } = setup({ presence: { firstJoinedAt: onTime, lastSeenAt: new Date('2026-10-12T14:20:00Z'), segments: [{ joinedAt: onTime }] } });
+    const { service, presenceModel } = setup({
+      presence: { firstJoinedAt: onTime, lastSeenAt: new Date('2026-10-12T14:20:00Z'), segments: [{ joinedAt: onTime }] },
+    });
     await service.join(studentA, String(SESSION), new Date('2026-10-12T14:21:00Z'));
     expect(presenceModel.updateOne).toHaveBeenCalledTimes(1);
     expect(presenceModel.updateOne.mock.calls[0][1].$push).toBeUndefined();
@@ -132,7 +153,9 @@ describe('SessionPresenceService.join', () => {
 
   it('rejects joins outside the window without writing anything', async () => {
     const { service, sessionModel, presenceModel } = setup();
-    await expect(service.join(studentA, String(SESSION), new Date('2026-10-12T13:00:00Z'))).rejects.toThrow(new ConflictException(AcademicsErrors.JOIN_WINDOW_CLOSED));
+    await expect(service.join(studentA, String(SESSION), new Date('2026-10-12T13:00:00Z'))).rejects.toThrow(
+      new ConflictException(AcademicsErrors.JOIN_WINDOW_CLOSED)
+    );
     await expect(service.join(studentA, String(SESSION), new Date('2026-10-12T16:00:00Z'))).rejects.toThrow(ConflictException);
     const cancelled = setup({ session: sessionDoc({ status: SessionStatus.CANCELLED }) });
     await expect(cancelled.service.join(studentA, String(SESSION), onTime)).rejects.toThrow(ConflictException);
@@ -143,7 +166,11 @@ describe('SessionPresenceService.join', () => {
 
   it('rejects anyone who is not the session teacher or an active student of the group', async () => {
     const { service, sessionModel, presenceModel } = setup();
-    for (const stranger of [actorOf(Roles.INSTRUCTOR, String(id(90))), actorOf(Roles.STUDENT, String(WITHDRAWN)), actorOf(Roles.STUDENT, String(id(91)))]) {
+    for (const stranger of [
+      actorOf(Roles.INSTRUCTOR, String(id(90))),
+      actorOf(Roles.STUDENT, String(WITHDRAWN)),
+      actorOf(Roles.STUDENT, String(id(91))),
+    ]) {
       await expect(service.join(stranger, String(SESSION), onTime)).rejects.toThrow(new ForbiddenException(AcademicsErrors.NOT_SESSION_PARTICIPANT));
     }
     expect(sessionModel.updateOne).not.toHaveBeenCalled();
@@ -156,7 +183,10 @@ describe('SessionPresenceService.join for Agora groups', () => {
     const { service, sessionModel, agora } = setup({ group: { meetingProvider: MeetingProvider.AGORA, meetingLink: null } });
     const result = await service.join(studentA, String(SESSION), onTime);
     expect(agora.issueGroupSessionToken).toHaveBeenCalledWith(String(A), String(SESSION));
-    expect(result).toEqual({ provider: MeetingProvider.AGORA, agora: { appId: 'app', channelName: `grp_${SESSION}`, uid: 7, token: 'tok', expiresAt: 123 } });
+    expect(result).toEqual({
+      provider: MeetingProvider.AGORA,
+      agora: { appId: 'app', channelName: `grp_${SESSION}`, uid: 7, token: 'tok', expiresAt: 123 },
+    });
     expect(sessionModel.updateOne.mock.calls[0][1].$push.attendance.source).toBe(AttendanceSource.AUTO);
   });
 
@@ -209,7 +239,9 @@ describe('SessionPresenceService.markNoShows', () => {
     ctx.state.activeStudentIds.mockResolvedValue([String(A), String(B)]);
     (ctx.sessionModel as unknown as { find: jest.Mock }).find = jest
       .fn()
-      .mockReturnValue(mockQuery([{ _id: SESSION, groupId: GROUP, attendance: marked.map((studentId) => ({ studentId, status: AttendanceStatus.PRESENT })) }]));
+      .mockReturnValue(
+        mockQuery([{ _id: SESSION, groupId: GROUP, attendance: marked.map((studentId) => ({ studentId, status: AttendanceStatus.PRESENT })) }])
+      );
     ctx.presenceModel.find.mockReturnValue(mockQuery(presenceRows));
     return ctx;
   }
@@ -217,11 +249,17 @@ describe('SessionPresenceService.markNoShows', () => {
   it('marks active students with no row and no presence ABSENT (AUTO) once a student joined through the platform', async () => {
     const { service, sessionModel } = noShowSetup([{ userId: A, role: PresenceRole.STUDENT }]);
     expect(await service.markNoShows(now)).toBe(1);
-    expect((sessionModel as unknown as { find: jest.Mock }).find).toHaveBeenCalledWith({ status: SessionStatus.REPORT_PENDING, endsAt: { $lte: now }, autoAbsentAppliedAt: null });
+    expect((sessionModel as unknown as { find: jest.Mock }).find).toHaveBeenCalledWith({
+      status: SessionStatus.REPORT_PENDING,
+      endsAt: { $lte: now },
+      autoAbsentAppliedAt: null,
+    });
     expect(sessionModel.updateOne).toHaveBeenCalledWith(
       { ...FILTER, 'attendance.studentId': { $nin: [B] } },
       {
-        $push: { attendance: { $each: [{ studentId: B, status: AttendanceStatus.ABSENT, markedBy: B, markedAt: now, source: AttendanceSource.AUTO }] } },
+        $push: {
+          attendance: { $each: [{ studentId: B, status: AttendanceStatus.ABSENT, markedBy: B, markedAt: now, source: AttendanceSource.AUTO }] },
+        },
         $set: { autoAbsentAppliedAt: now },
       }
     );

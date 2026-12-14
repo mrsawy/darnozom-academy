@@ -26,7 +26,10 @@ function RequireGroupImportPermissions() {
 @Controller()
 @ApplyRpcErrorHandling
 export class GroupImportControllerMessage {
-  constructor(private readonly imports: GroupImportService, private readonly jobs: GroupImportJobs) {}
+  constructor(
+    private readonly imports: GroupImportService,
+    private readonly jobs: GroupImportJobs
+  ) {}
 
   @RequireGroupImportPermissions()
   @MessagePattern('academics.groups.import')

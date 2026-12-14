@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles */
 import { SHARIA_SUPERSEDED_COMMENT, ShariaStatus } from '@darnozom/shared-types';
 import { Types } from 'mongoose';
 import { ContentVersionService } from './content-version.service';
@@ -60,7 +61,7 @@ describe('ContentVersionService.supersedePending', () => {
           reviewedAt: expect.any(Date),
           reviewedBy: null,
         },
-      },
+      }
     );
   });
 });

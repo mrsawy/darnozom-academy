@@ -13,7 +13,6 @@ import {
   IconShieldLock,
   IconRobot,
   IconSchool,
-  IconBuildingCommunity,
   type Icon,
 } from '@tabler/icons-react';
 

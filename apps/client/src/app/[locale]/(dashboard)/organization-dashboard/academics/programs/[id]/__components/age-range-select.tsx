@@ -3,7 +3,14 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'react-toastify';
-import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/atoms/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/atoms/select';
 import { useMutation, useQueryClient } from '@/lib/utils';
 import { getErrorMessage } from '@/lib/utils/errors/getErrorMessage';
 import { translateApiMessage } from '@/lib/utils/errors/translateApiMessage';

@@ -162,7 +162,10 @@ export interface GroupFormValues {
   whatsappGroupLink: string | null;
 }
 
-export type QuickGroupValues = Omit<GroupFormValues, 'minStudents' | 'maxStudents' | 'totalSessions' | 'startDate' | 'estimatedEndDate'> & {
+export type QuickGroupValues = Omit<
+  GroupFormValues,
+  'minStudents' | 'maxStudents' | 'totalSessions' | 'startDate' | 'estimatedEndDate'
+> & {
   programId?: string;
   programName?: string;
   levelId?: string;
@@ -172,7 +175,8 @@ export type QuickGroupValues = Omit<GroupFormValues, 'minStudents' | 'maxStudent
   estimatedEndDate: string;
 };
 
-export type GroupPlacement = { levelId: string; cohortId?: string } | { levelId?: string; cohortId: string };
+export type GroupPlacement =
+  { levelId: string; cohortId?: string } | { levelId?: string; cohortId: string };
 
 export interface IStudentCandidate {
   _id: string;
@@ -389,7 +393,10 @@ export interface ITeacherOverview {
   evaluations: {
     count: number;
     averages: Record<EvaluationCriterion, number> | null;
-    recent: ({ id: string; sessionId: string; createdAt: string } & Record<EvaluationCriterion, number>)[];
+    recent: ({ id: string; sessionId: string; createdAt: string } & Record<
+      EvaluationCriterion,
+      number
+    >)[];
   };
   recentSessions: {
     id: string;

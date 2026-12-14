@@ -8,8 +8,21 @@ import { Link } from '@/i18n/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
 import { Input } from '@/components/atoms/input';
 import { Label } from '@/components/atoms/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/atoms/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/atoms/table';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/atoms/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/atoms/table';
 import { SessionStatusBadge } from '@/components/organs/academics/session-status-badge';
 import { ROUTE_ORG_SESSION } from '@/lib/data/constants/routes.constants';
 import { useGroups, useSessions } from '@/lib/hooks/academics/use-academics.hook';
@@ -37,8 +50,15 @@ export function SessionsAttendanceScreen() {
     ...(to ? { to: toDateInput(new Date(new Date(to).getTime() + DAY_MS)) } : {}),
   });
 
-  const rows = useMemo(() => sessions.map((session) => ({ session, summary: summarizeAttendance(session.attendance) })), [sessions]);
-  const totals = useMemo(() => summarizeAttendance(sessions.flatMap((session) => session.attendance)), [sessions]);
+  const rows = useMemo(
+    () =>
+      sessions.map((session) => ({ session, summary: summarizeAttendance(session.attendance) })),
+    [sessions]
+  );
+  const totals = useMemo(
+    () => summarizeAttendance(sessions.flatMap((session) => session.attendance)),
+    [sessions]
+  );
 
   return (
     <div className="space-y-6 p-4 md:p-6">
@@ -66,11 +86,23 @@ export function SessionsAttendanceScreen() {
         </div>
         <div className="space-y-1">
           <Label htmlFor="att-from">{tPage('from')}</Label>
-          <Input id="att-from" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+          <Input
+            id="att-from"
+            type="date"
+            value={from}
+            max={to || undefined}
+            onChange={(e) => setFrom(e.target.value)}
+          />
         </div>
         <div className="space-y-1">
           <Label htmlFor="att-to">{tPage('to')}</Label>
-          <Input id="att-to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+          <Input
+            id="att-to"
+            type="date"
+            value={to}
+            min={from || undefined}
+            onChange={(e) => setTo(e.target.value)}
+          />
         </div>
       </div>
 
@@ -121,21 +153,31 @@ export function SessionsAttendanceScreen() {
                   {rows.map(({ session, summary }) => (
                     <TableRow key={session._id}>
                       <TableCell>
-                        <Link href={ROUTE_ORG_SESSION(session._id)} className="font-medium hover:underline">
+                        <Link
+                          href={ROUTE_ORG_SESSION(session._id)}
+                          className="font-medium hover:underline">
                           {session.groupName ?? '—'} · {session.sequence}
                         </Link>
                       </TableCell>
-                      <TableCell className="text-sm">{formatSessionTime(session.startsAt, locale)}</TableCell>
+                      <TableCell className="text-sm">
+                        {formatSessionTime(session.startsAt, locale)}
+                      </TableCell>
                       <TableCell>
                         <SessionStatusBadge status={session.status} />
                       </TableCell>
-                      <TableCell>{session.teacherAttendance ? t(`sessions.attendance.statuses.${session.teacherAttendance}`) : '—'}</TableCell>
+                      <TableCell>
+                        {session.teacherAttendance
+                          ? t(`sessions.attendance.statuses.${session.teacherAttendance}`)
+                          : '—'}
+                      </TableCell>
                       {Object.values(AttendanceStatus).map((status) => (
                         <TableCell key={status} className="text-center">
                           {summary[status]}
                         </TableCell>
                       ))}
-                      <TableCell className="text-end">{summary.rate === null ? '—' : `${Math.round(summary.rate * 100)}%`}</TableCell>
+                      <TableCell className="text-end">
+                        {summary.rate === null ? '—' : `${Math.round(summary.rate * 100)}%`}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

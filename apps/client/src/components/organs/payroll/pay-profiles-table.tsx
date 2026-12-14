@@ -22,11 +22,7 @@ export interface PayProfilesTableProps {
   onEditProfile: (profile: ITeacherPayProfile) => void;
 }
 
-export function PayProfilesTable({
-  profiles,
-  isLoading,
-  onEditProfile,
-}: PayProfilesTableProps) {
+export function PayProfilesTable({ profiles, isLoading, onEditProfile }: PayProfilesTableProps) {
   const t = useTranslations('Payroll');
   const locale = useLocale();
 
@@ -47,7 +43,7 @@ export function PayProfilesTable({
   }
 
   return (
-    <div className="rounded-lg border bg-card shadow-sm">
+    <div className="bg-card rounded-lg border shadow-sm">
       <Table>
         <TableHeader>
           <TableRow>
@@ -67,26 +63,16 @@ export function PayProfilesTable({
 
             return (
               <TableRow key={profile._id}>
-                <TableCell className="font-mono text-sm">
-                  {profile.teacherId}
-                </TableCell>
+                <TableCell className="font-mono text-sm">{profile.teacherId}</TableCell>
                 <TableCell>
-                  <Badge variant="outline">
-                    {t(`models.${profile.model}`)}
-                  </Badge>
+                  <Badge variant="outline">{t(`models.${profile.model}`)}</Badge>
                 </TableCell>
-                <TableCell className="font-semibold">
-                  {formattedRate}
-                </TableCell>
+                <TableCell className="font-semibold">{formattedRate}</TableCell>
                 <TableCell className="text-muted-foreground text-sm">
                   {new Date(profile.effectiveFrom).toLocaleDateString(locale)}
                 </TableCell>
                 <TableCell className="text-end">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onEditProfile(profile)}
-                  >
+                  <Button variant="outline" size="sm" onClick={() => onEditProfile(profile)}>
                     {t('editProfile')}
                   </Button>
                 </TableCell>

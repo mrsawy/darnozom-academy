@@ -107,7 +107,7 @@ export function GroupImportDialog() {
         const defaults = importDates();
         setData(
           result.data.map((group) =>
-            group.sessions.length
+            group.sessions.length > 0
               ? { ...group, startDate: undefined, estimatedEndDate: undefined }
               : {
                   ...group,
@@ -125,7 +125,7 @@ export function GroupImportDialog() {
   }
 
   function submitImport(resume = false) {
-    if (!included.length || hasIssues || !acknowledged || importer.isPending) return;
+    if (included.length === 0 || hasIssues || !acknowledged || importer.isPending) return;
     if (!resume) setProgress({ phase: 'queued', outcomes: [] });
     setConnectionLost(false);
     requestId.current ??= crypto.randomUUID();
@@ -199,7 +199,7 @@ export function GroupImportDialog() {
             <div className="space-y-2 rounded-md border p-3 text-sm">
               <p>{t('groupRow')}</p>
               <code dir="ltr" className="block overflow-x-auto text-xs">
-                [{'{'}"dayOfWeek":1,"startTime":"17:00","durationMinutes":60{'}'}]
+                {'[{"dayOfWeek":1,"startTime":"17:00","durationMinutes":60}]'}
               </code>
               <p>{t('sessionRows')}</p>
               <p>{t('studentRows')}</p>
@@ -218,24 +218,24 @@ export function GroupImportDialog() {
                 onChange={(event) => void selectFile(event.target.files?.[0])}
               />
             </label>
-            {reading && (
+            {reading ? (
               <p role="status" className="text-sm">
                 {t('reading')}
               </p>
-            )}
-            {fileError && (
+            ) : null}
+            {fileError ? (
               <p role="alert" className="text-destructive text-sm">
                 {fileError}
               </p>
-            )}
+            ) : null}
           </>
         )}
-        {progress && (
+        {progress ? (
           <>
             <GroupImportProgress
               groups={included}
               progress={progress}
-              connectionLost={connectionLost && progress.phase !== 'failed'}
+              connectionLost={connectionLost ? progress.phase !== 'failed' : false}
             />
             <DialogFooter>
               {progress.phase === 'completed' ||
@@ -288,8 +288,8 @@ export function GroupImportDialog() {
               ) : null}
             </DialogFooter>
           </>
-        )}
-        {data && !progress && (
+        ) : null}
+        {data && !progress ? (
           <>
             <p className="text-sm font-medium">
               {t('preview', {
@@ -297,7 +297,7 @@ export function GroupImportDialog() {
                 sessions: included.reduce((total, group) => total + group.sessions.length, 0),
                 weeklySlots: included.reduce(
                   (total, group) =>
-                    total + (group.sessions.length ? 0 : (group.schedule?.length ?? 0)),
+                    total + (group.sessions.length > 0 ? 0 : (group.schedule?.length ?? 0)),
                   0
                 ),
                 students: included.reduce((total, group) => total + group.students.length, 0),
@@ -308,6 +308,7 @@ export function GroupImportDialog() {
                 ).size,
               })}
             </p>
+            {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- wraps the Checkbox control */}
             <label className="flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm">
               <Checkbox
                 checked={contentSent}
@@ -337,11 +338,11 @@ export function GroupImportDialog() {
                 setAcknowledged(false);
               }}
             />
-            {hasIssues && (
+            {hasIssues ? (
               <p role="alert" className="text-destructive text-sm">
                 {t('review.checkApproved')}
               </p>
-            )}
+            ) : null}
             <div className="bg-muted space-y-2 rounded-md p-3 text-sm">
               <p className="font-semibold">{t('accountTitle')}</p>
               <p>{t('accountNotice')}</p>
@@ -369,14 +370,14 @@ export function GroupImportDialog() {
               </Button>
               <Button
                 type="button"
-                disabled={!included.length || hasIssues || !acknowledged || importer.isPending}
+                disabled={included.length === 0 || hasIssues || !acknowledged || importer.isPending}
                 onClick={() => submitImport()}>
-                {importer.isPending && <Loader2 className="size-4 animate-spin" />}
+                {importer.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
                 {t(importer.isPending ? 'importing' : 'submit')}
               </Button>
             </DialogFooter>
           </>
-        )}
+        ) : null}
       </DialogContent>
     </Dialog>
   );
