@@ -29,7 +29,8 @@ export type { NatsErr } from './natsErrorHandler';
 export async function createAuthorizedNatsRequest<R = unknown, T = unknown>(
   subject: string,
   data: Partial<T> = {},
-  throwError = false
+  throwError = false,
+  timeout = 100_000
 ): Promise<R | NatsErr> {
   const natsClient = await connectToNats();
   let idToken = await getCookie(AUTH_COOKIE_NAME);
@@ -60,7 +61,7 @@ export async function createAuthorizedNatsRequest<R = unknown, T = unknown>(
     natsClient,
     subject,
     JSON.stringify(payload),
-    100_000
+    timeout
   );
 
   // Validation errors must be checked FIRST — their shape ({ err: [...] }) is also
@@ -90,7 +91,7 @@ export async function createAuthorizedNatsRequest<R = unknown, T = unknown>(
           natsClient,
           subject,
           JSON.stringify(retryPayload),
-          100_000
+          timeout
         );
         if (isNatsErrorResponse(retryResponse)) {
           if (throwError) {

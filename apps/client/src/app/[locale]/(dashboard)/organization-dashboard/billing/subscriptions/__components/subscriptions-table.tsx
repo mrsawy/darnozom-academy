@@ -1,9 +1,16 @@
 'use client';
 
 import { LoadingState } from '@/components/atoms/loading-state';
+import { useState } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { BillingSubscriptionStatus } from '@darnozom/shared-types';
+import { Actions, BillingSubscriptionStatus, Subjects } from '@darnozom/shared-types';
 import { Badge } from '@/components/atoms/badge';
+import { Button } from '@/components/atoms/button';
+import { DeleteSubscriptionDialog } from '@/components/organs/billing/delete-subscription-dialog';
+import { EditSubscriptionDialog } from '@/components/organs/billing/edit-subscription-dialog/edit-subscription-dialog';
+import useUserStore from '@/lib/store/userStore';
+import { canUser } from '@/lib/utils/permissions/can';
 import {
   Table,
   TableBody,
@@ -27,6 +34,10 @@ export function SubscriptionsTable({
   const t = useTranslations('Accounting.subscriptions');
   const tBilling = useTranslations('Billing');
   const locale = useLocale();
+  const currentUser = useUserStore((state) => state.user);
+  const canManage = canUser(currentUser, Actions.MANAGE, Subjects.BILLING);
+  const [editing, setEditing] = useState<ISubscriptionOverviewRow | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   if (isLoading) {
     return (
@@ -57,6 +68,7 @@ export function SubscriptionsTable({
             <TableHead>{t('columns.paid')}</TableHead>
             <TableHead>{t('columns.outstanding')}</TableHead>
             <TableHead>{t('columns.status')}</TableHead>
+            {canManage ? <TableHead>{t('columns.actions')}</TableHead> : null}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -114,11 +126,49 @@ export function SubscriptionsTable({
                     {isActive ? tBilling('active') : tBilling('ended')}
                   </Badge>
                 </TableCell>
+                {canManage ? (
+                  <TableCell className="space-x-1 whitespace-nowrap">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={tBilling('edit')}
+                      title={tBilling('edit')}
+                      onClick={() => setEditing(row)}>
+                      <Pencil className="size-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={tBilling('delete')}
+                      title={tBilling('delete')}
+                      onClick={() => setDeletingId(row._id)}>
+                      <Trash2 className="text-destructive size-4" />
+                    </Button>
+                  </TableCell>
+                ) : null}
               </TableRow>
             );
           })}
         </TableBody>
       </Table>
+      {editing ? (
+        <EditSubscriptionDialog
+          subscription={editing}
+          open
+          onOpenChange={(open) => {
+            if (!open) setEditing(null);
+          }}
+        />
+      ) : null}
+      {deletingId ? (
+        <DeleteSubscriptionDialog
+          subscriptionId={deletingId}
+          open
+          onOpenChange={(open) => {
+            if (!open) setDeletingId(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

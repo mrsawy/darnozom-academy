@@ -37,7 +37,7 @@ describe('AuthService', () => {
             decode: jest.fn(),
           },
         },
-        { provide: AuthSessionService, useValue: { rotateSessionAndIssueTokens: jest.fn() } },
+        { provide: AuthSessionService, useValue: { createSessionAndIssueTokens: jest.fn() } },
         {
           provide: getModelToken(User.name),
           useValue: {

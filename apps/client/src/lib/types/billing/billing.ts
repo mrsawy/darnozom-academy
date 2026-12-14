@@ -115,6 +115,12 @@ export interface CreateSubscriptionFormValues {
   note?: string;
 }
 
+export interface UpdateSubscriptionFormValues {
+  id: string;
+  amountMinor?: number;
+  note?: string;
+}
+
 export interface CreateAdjustmentFormValues {
   familyId: string;
   amountMinor: number;

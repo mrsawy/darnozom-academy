@@ -46,7 +46,7 @@ import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { PasswordResetToken } from './entities/password-reset-token.entity';
 import { EmailService } from '../verification/services/email.service';
 import { TokenService } from './services/token.service';
-import { AuthSessionService, AuthTokenResult } from './services/auth-session.service';
+import { AuthSessionService, AuthTokenResult, hasSessionFilter, newSessionEntry, pushSession } from './services/auth-session.service';
 import { CompleteOnboardingDto } from './dto/complete-onboarding.dto';
 import { USER_POPULATE } from './constants/user-populate.constant';
 import type { JwtPayload } from 'jsonwebtoken';
@@ -170,7 +170,7 @@ export class AuthService {
       const now = new Date();
       await this.userModel.updateOne(
         { _id: userId },
-        { $set: { activeSessionId: sid, activeRefreshTokenId: rtid, activeSessionUpdatedAt: now, lastLogin: now } },
+        { $push: { sessions: pushSession(newSessionEntry(sid, rtid, now)) }, $set: { activeSessionUpdatedAt: now, lastLogin: now } },
         { session }
       );
       const payload = { ...user.toObject(), password: undefined, activeSessionId: sid };
@@ -325,8 +325,7 @@ export class AuthService {
         throw new Error(AuthErrors.INVALID_CREDENTIALS);
       }
 
-      const previousSid = foundedUser.activeSessionId ?? null;
-      return await this.authSessionService.rotateSessionAndIssueTokens(foundedUser as unknown as UserDocument & { role: Role }, previousSid);
+      return await this.authSessionService.createSessionAndIssueTokens(foundedUser as unknown as UserDocument & { role: Role });
     } catch (error: unknown) {
       this.logger.error('Login failed', error);
       const errorMessage = error instanceof Error ? error.message : CommonErrors.SOMETHING_WENT_WRONG;
@@ -338,7 +337,7 @@ export class AuthService {
   async verifyToken(token: string): Promise<UserDocument & { role: Role }> {
     try {
       const { _id, sid } = this.tokenService.verifyAccessToken(token);
-      const foundedUser = await this.query.findOne<User>(User.name, { _id, activeSessionId: sid, deletedAt: null }, { populate: [...USER_POPULATE] });
+      const foundedUser = await this.query.findOne<User>(User.name, hasSessionFilter(_id, sid), { populate: [...USER_POPULATE] });
       if (!foundedUser) throw new UnauthorizedException(AuthErrors.AUTHENTICATION_FAILED);
       return foundedUser.toObject() as UserDocument & { role: Role };
     } catch (error) {
@@ -352,15 +351,28 @@ export class AuthService {
       const { _id, sid, rtid } = this.tokenService.verifyRefreshToken(refreshToken);
 
       const newRtid = randomUUID();
-      // Atomically rotate, but only if this request still holds the *current*
-      // refresh-token id. Concurrent refreshes (e.g. the proxy and
-      // createAuthorizedNatsRequest both reacting to an expired access token at
-      // once) then fall into the grace branch below instead of racing each other
-      // into a logout.
-      const rotation = await this.userModel.updateOne(
-        { _id, activeSessionId: sid, activeRefreshTokenId: rtid },
-        { $set: { previousRefreshTokenId: rtid, activeRefreshTokenId: newRtid, refreshTokenRotatedAt: new Date() } }
+      const now = new Date();
+      // Each device has its own entry in `sessions`, so rotating one device's refresh token never
+      // affects another device. Atomically rotate, but only if this request still holds that
+      // session's *current* refresh-token id. Concurrent refreshes (e.g. the proxy and
+      // createAuthorizedNatsRequest both reacting to an expired access token at once) then fall
+      // into the grace branch below instead of racing each other into a logout.
+      let rotation = await this.userModel.updateOne(
+        { _id, deletedAt: null, sessions: { $elemMatch: { sid, rtid } } },
+        { $set: { 'sessions.$.previousRtid': rtid, 'sessions.$.rtid': newRtid, 'sessions.$.rotatedAt': now } }
       );
+
+      if (rotation.modifiedCount !== 1) {
+        // A session created before multi-device support lives in the legacy single-session fields.
+        // Move it into `sessions` on its first refresh so it keeps working without a new login.
+        rotation = await this.userModel.updateOne(
+          { _id, deletedAt: null, activeSessionId: sid, activeRefreshTokenId: rtid },
+          {
+            $set: { activeSessionId: null, activeRefreshTokenId: null, previousRefreshTokenId: null, refreshTokenRotatedAt: null },
+            $push: { sessions: pushSession({ sid, rtid: newRtid, previousRtid: rtid, rotatedAt: now, createdAt: now }) },
+          }
+        );
+      }
 
       let effectiveRtid: string;
       if (rotation.modifiedCount === 1) {
@@ -370,20 +382,21 @@ export class AuthService {
         // exact token (accept it through a short grace window and converge on the
         // winner's token) or the token is genuinely revoked/superseded.
         const current = await this.userModel
-          .findOne({ _id, activeSessionId: sid, deletedAt: null })
-          .select('activeRefreshTokenId previousRefreshTokenId refreshTokenRotatedAt')
+          .findOne({ _id, deletedAt: null, 'sessions.sid': sid })
+          .select('+sessions')
           .lean();
+        const entry = current?.sessions?.find((candidate) => candidate.sid === sid);
 
-        const rotatedAt = current?.refreshTokenRotatedAt ? new Date(current.refreshTokenRotatedAt).getTime() : 0;
-        const withinGrace = current?.previousRefreshTokenId === rtid && rotatedAt > 0 && Date.now() - rotatedAt <= REFRESH_TOKEN_GRACE_MS;
+        const rotatedAt = entry?.rotatedAt ? new Date(entry.rotatedAt).getTime() : 0;
+        const withinGrace = entry?.previousRtid === rtid && rotatedAt > 0 && Date.now() - rotatedAt <= REFRESH_TOKEN_GRACE_MS;
 
-        if (!current?.activeRefreshTokenId || !withinGrace) {
+        if (!entry?.rtid || !withinGrace) {
           throw new UnauthorizedException(AuthErrors.REFRESH_TOKEN_REVOKED);
         }
-        effectiveRtid = current.activeRefreshTokenId;
+        effectiveRtid = entry.rtid;
       }
 
-      const foundedUser = await this.query.findOne<User>(User.name, { _id, activeSessionId: sid, deletedAt: null }, { populate: [...USER_POPULATE] });
+      const foundedUser = await this.query.findOne<User>(User.name, hasSessionFilter(_id, sid), { populate: [...USER_POPULATE] });
       if (!foundedUser) throw new UnauthorizedException(AuthErrors.REFRESH_TOKEN_REVOKED);
 
       const newAccessToken = this.tokenService.generateToken({ _id, sid });
@@ -553,7 +566,8 @@ export class AuthService {
 
     await this.userModel.updateOne(
       { _id: user._id },
-      { $set: { password: hashedPassword, passwordLastUpdated: new Date(), activeSessionId: null, activeRefreshTokenId: null } }
+      // A password reset signs the account out of every device.
+      { $set: { password: hashedPassword, passwordLastUpdated: new Date(), activeSessionId: null, activeRefreshTokenId: null, sessions: [] } }
     );
 
     await this.passwordResetTokenModel.deleteMany({ userId: user._id });

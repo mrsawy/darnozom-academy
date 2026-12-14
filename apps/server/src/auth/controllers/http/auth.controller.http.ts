@@ -104,9 +104,7 @@ export class AuthControllerHttp {
     }
 
     const user = await this.oauthProfileService.findOrCreateGoogleUser(profile);
-    const previousSid = (user as unknown as { activeSessionId?: string }).activeSessionId ?? null;
-
-    const tokens = await this.authSessionService.rotateSessionAndIssueTokens(user as UserDocument & { role: Role }, previousSid);
+    const tokens = await this.authSessionService.createSessionAndIssueTokens(user as UserDocument & { role: Role });
 
     const onboardingRequired = (tokens.user as { onboardingComplete?: boolean }).onboardingComplete === false;
     const code = this.oauthCodeService.generate({

@@ -2,9 +2,19 @@
 
 import { LoadingState } from '@/components/atoms/loading-state';
 import { useState } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { BillingSubscriptionStatus, GroupPaymentStatus } from '@darnozom/shared-types';
+import {
+  Actions,
+  BillingSubscriptionStatus,
+  GroupPaymentStatus,
+  Subjects,
+} from '@darnozom/shared-types';
 import { Button } from '@/components/atoms/button';
+import { DeleteSubscriptionDialog } from '@/components/organs/billing/delete-subscription-dialog';
+import { EditSubscriptionDialog } from '@/components/organs/billing/edit-subscription-dialog/edit-subscription-dialog';
+import useUserStore from '@/lib/store/userStore';
+import { canUser } from '@/lib/utils/permissions/can';
 import { PaymentStatusBadge } from '@/components/organs/billing/payment-status-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
 import {
@@ -40,6 +50,10 @@ export function SubscriptionsCard({ group, disabled }: { group: IGroupDetail; di
   const [showReview, setShowReview] = useState(false);
   const [payingSub, setPayingSub] = useState<IBillingSubscription | null>(null);
   const [detailsSub, setDetailsSub] = useState<IBillingSubscription | null>(null);
+  const [editingSub, setEditingSub] = useState<IBillingSubscription | null>(null);
+  const [deletingSubId, setDeletingSubId] = useState<string | null>(null);
+  const currentUser = useUserStore((state) => state.user);
+  const canManage = canUser(currentUser, Actions.MANAGE, Subjects.BILLING);
   const { data: pendingPayments = [] } = useReceiptQueue({ groupId: group._id, status: 'PENDING_REVIEW' });
 
   const studentCandidates = group.students.map((s) => ({
@@ -157,6 +171,26 @@ export function SubscriptionsCard({ group, disabled }: { group: IGroupDetail; di
                           </Button>
                         </>
                       ) : null}
+                      {canManage && !disabled ? (
+                        <>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={t('edit')}
+                            title={t('edit')}
+                            onClick={() => setEditingSub(sub)}>
+                            <Pencil className="size-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={t('delete')}
+                            title={t('delete')}
+                            onClick={() => setDeletingSubId(sub._id)}>
+                            <Trash2 className="text-destructive size-4" />
+                          </Button>
+                        </>
+                      ) : null}
                     </TableCell>
                   </TableRow>
                 );
@@ -171,6 +205,24 @@ export function SubscriptionsCard({ group, disabled }: { group: IGroupDetail; di
           open
           onOpenChange={(open) => {
             if (!open) setDetailsSub(null);
+          }}
+        />
+      ) : null}
+      {editingSub ? (
+        <EditSubscriptionDialog
+          subscription={editingSub}
+          open
+          onOpenChange={(open) => {
+            if (!open) setEditingSub(null);
+          }}
+        />
+      ) : null}
+      {deletingSubId ? (
+        <DeleteSubscriptionDialog
+          subscriptionId={deletingSubId}
+          open
+          onOpenChange={(open) => {
+            if (!open) setDeletingSubId(null);
           }}
         />
       ) : null}

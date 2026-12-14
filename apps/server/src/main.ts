@@ -45,7 +45,6 @@ async function bootstrap() {
         options: {
           servers: process.env.NATS_URLS.split(',').filter((server) => server.trim().length > 0),
           queue: 'lms',
-          debug: true,
         },
       });
 

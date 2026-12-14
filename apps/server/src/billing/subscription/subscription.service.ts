@@ -1,13 +1,13 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { BillingErrors, BillingSubscriptionStatus } from '@darnozom/shared-types';
+import { BillingErrors, BillingSubscriptionStatus, SubscriptionType } from '@darnozom/shared-types';
 import { Cohort } from '../../academics/cohort/entities/cohort.entity';
 import { Group } from '../../academics/group/entities/group.entity';
 import { BillingActor, BillingSubscriptionLean } from '../billing.types';
 import { initialCharges } from '../domain/charge-schedule';
 import { isValidAmountMinor } from '../domain/money';
-import { CreateSubscriptionPayload } from '../dto/billing.dto';
+import { CreateSubscriptionPayload, UpdateSubscriptionPayload } from '../dto/billing.dto';
 import { BillingSubscription } from '../entities/subscription.entity';
 import { FamilyService } from '../family/family.service';
 import { LedgerService } from '../ledger/ledger.service';
@@ -179,6 +179,107 @@ export class SubscriptionService {
       status: BillingSubscriptionStatus.ENDED,
       endedAt: new Date(),
     };
+  }
+
+  /**
+   * Edits the amount and/or note; type, currency, student and group never change. A new amount
+   * applies to every charge not yet posted -- the monthly job reads it each run. A FULL_COURSE has
+   * only its one up-front charge, so its difference is posted to the ledger now.
+   */
+  async update(actor: BillingActor, dto: UpdateSubscriptionPayload): Promise<BillingSubscriptionLean> {
+    const subscription = await this.subscriptionModel
+      .findOne({ _id: oid(dto.id), organizationId: oid(actor.organizationId) })
+      .lean<BillingSubscriptionLean>()
+      .exec();
+    if (!subscription) {
+      throw new NotFoundException(BillingErrors.SUBSCRIPTION_NOT_FOUND);
+    }
+
+    const amountChanged = dto.amountMinor !== undefined && dto.amountMinor !== subscription.amountMinor;
+    if (amountChanged && subscription.status !== BillingSubscriptionStatus.ACTIVE) {
+      throw new BadRequestException(BillingErrors.AMOUNT_LOCKED);
+    }
+
+    const set: Record<string, unknown> = {};
+    const unset: Record<string, ''> = {};
+    if (amountChanged) set.amountMinor = dto.amountMinor;
+    if (dto.note !== undefined) {
+      const note = dto.note.trim();
+      if (note) set.note = note;
+      else unset.note = '';
+    }
+    if (Object.keys(set).length === 0 && Object.keys(unset).length === 0) return subscription;
+
+    const result = await this.subscriptionModel
+      .updateOne(
+        {
+          _id: oid(dto.id),
+          organizationId: oid(actor.organizationId),
+          // The amount we read is the amount we are changing: two accountants editing at once must not both win.
+          ...(amountChanged ? { amountMinor: subscription.amountMinor, status: BillingSubscriptionStatus.ACTIVE } : {}),
+        },
+        {
+          ...(Object.keys(set).length > 0 ? { $set: set } : {}),
+          ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}),
+        }
+      )
+      .exec();
+    if (result.modifiedCount === 0) {
+      throw new ConflictException(BillingErrors.AMOUNT_LOCKED);
+    }
+
+    if (amountChanged && subscription.type === SubscriptionType.FULL_COURSE) {
+      const item = subscription.items[0];
+      try {
+        await this.ledger.postSubscriptionAmountChange({
+          organizationId: actor.organizationId,
+          familyId: String(subscription.familyId),
+          subscriptionId: String(subscription._id),
+          studentId: String(item.studentId),
+          groupId: String(item.groupId),
+          currency: subscription.currency,
+          deltaMinor: dto.amountMinor! - subscription.amountMinor,
+          createdBy: actor._id,
+        });
+      } catch (error) {
+        // The ledger still shows the old amount, so the record must not claim the new one.
+        await this.subscriptionModel
+          .updateOne({ _id: oid(dto.id), organizationId: oid(actor.organizationId) }, { $set: { amountMinor: subscription.amountMinor } })
+          .exec();
+        throw error;
+      }
+    }
+
+    return {
+      ...subscription,
+      amountMinor: amountChanged ? dto.amountMinor! : subscription.amountMinor,
+      note: dto.note === undefined ? subscription.note : dto.note.trim() || undefined,
+    };
+  }
+
+  /**
+   * Deletes a subscription nobody has paid into. What it still owes is cancelled by reversing
+   * entries first (the ledger is append-only); if money was paid or is in flight it refuses, and
+   * the subscription can only be ended.
+   */
+  async remove(actor: BillingActor, id: string): Promise<{ _id: string }> {
+    const subscription = await this.subscriptionModel
+      .findOne({ _id: oid(id), organizationId: oid(actor.organizationId) })
+      .lean<BillingSubscriptionLean>()
+      .exec();
+    if (!subscription) {
+      throw new NotFoundException(BillingErrors.SUBSCRIPTION_NOT_FOUND);
+    }
+
+    await this.ledger.reverseSubscription({
+      organizationId: actor.organizationId,
+      familyId: String(subscription.familyId),
+      subscriptionId: String(subscription._id),
+      createdBy: actor._id,
+    });
+    await this.subscriptionModel.deleteOne({ _id: oid(id), organizationId: oid(actor.organizationId) }).exec();
+
+    return { _id: String(subscription._id) };
   }
 
   private async startDatesFor(groups: GroupForBilling[]): Promise<Map<string, Date>> {

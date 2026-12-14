@@ -4,12 +4,14 @@ import {
   ArrayMinSize,
   Equals,
   IsArray,
+  IsBoolean,
   IsDateString,
   IsEmail,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
   ValidateNested,
@@ -80,6 +82,12 @@ export class GroupImportEntryDto extends GroupScheduleDto {
   @IsEnum(Country)
   country!: Country;
 
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ImportAccountDto)
+  instructor?: ImportAccountDto;
+
   @Transform(trim)
   @IsString()
   @IsNotEmpty()
@@ -120,6 +128,10 @@ export class GroupWorkbookImportDto {
   @Equals(true)
   acknowledgeAccounts!: true;
 
+  @IsOptional()
+  @IsBoolean()
+  contentSent?: boolean;
+
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(100)
@@ -127,4 +139,14 @@ export class GroupWorkbookImportDto {
   @ValidateNested({ each: true })
   @Type(() => GroupImportEntryDto)
   groups!: GroupImportEntryDto[];
+}
+
+export class QueueGroupWorkbookImportDto extends GroupWorkbookImportDto {
+  @IsUUID('4')
+  requestId!: string;
+}
+
+export class GroupWorkbookImportStatusDto {
+  @IsUUID('4')
+  requestId!: string;
 }

@@ -30,6 +30,7 @@ const makeService = (duplicate = false, customFamiliesResolve?: () => Promise<Ma
     find: jest.fn(() => ({ sort: () => ({ lean: () => ({ exec: async () => created }) }) })),
     findOne: jest.fn((..._args: unknown[]) => ({ lean: () => ({ exec: async () => created[0] ?? null }) })),
     updateOne: jest.fn((_filter?: unknown, _update?: unknown) => ({ exec: async () => ({ modifiedCount: 1 }) })),
+    deleteOne: jest.fn((_filter?: unknown) => ({ exec: async () => ({ deletedCount: 1 }) })),
   };
   const groupModel = {
     find: jest.fn(() => ({
@@ -61,7 +62,11 @@ const makeService = (duplicate = false, customFamiliesResolve?: () => Promise<Ma
           ]))
     ),
   };
-  const ledger = { postCharges: jest.fn(async () => []) };
+  const ledger = {
+    postCharges: jest.fn(async () => []),
+    postSubscriptionAmountChange: jest.fn(async (_input: unknown) => undefined),
+    reverseSubscription: jest.fn(async (_input: unknown) => undefined),
+  };
   const service = new SubscriptionService(model as never, groupModel as never, cohortModel as never, families as never, ledger as never);
   return { service, model, ledger, created };
 };
@@ -149,6 +154,104 @@ describe('SubscriptionService.end', () => {
     await service.end(actor(), String(created[0]._id));
     const [, update] = (model.updateOne.mock.calls[0] ?? []) as [unknown, { $set?: Record<string, unknown> }];
     expect(update?.$set).not.toHaveProperty('amountMinor');
+  });
+});
+
+describe('SubscriptionService.update', () => {
+  const setup = async (type = SubscriptionType.FULL_COURSE) => {
+    const made = makeService();
+    await made.service.create(actor(), { ...fullCourse, type });
+    return { ...made, id: String(made.created[0]._id) };
+  };
+
+  it('posts the difference to the ledger when a full course amount changes', async () => {
+    const { service, ledger, id } = await setup();
+    const updated = await service.update(actor(), { id, amountMinor: 60_000 });
+    expect(updated.amountMinor).toBe(60_000);
+    expect(ledger.postSubscriptionAmountChange).toHaveBeenCalledWith(
+      expect.objectContaining({ deltaMinor: 10_000, studentId: String(CHILD_A), groupId: String(GROUP_A), familyId: String(PARENT) })
+    );
+  });
+
+  it('posts a negative difference when the amount is lowered', async () => {
+    const { service, ledger, id } = await setup();
+    await service.update(actor(), { id, amountMinor: 20_000 });
+    expect(ledger.postSubscriptionAmountChange).toHaveBeenCalledWith(expect.objectContaining({ deltaMinor: -30_000 }));
+  });
+
+  it('leaves the ledger alone for a monthly subscription: the job reads the new amount for future months', async () => {
+    const { service, ledger, id } = await setup(SubscriptionType.MONTHLY);
+    await service.update(actor(), { id, amountMinor: 60_000 });
+    expect(ledger.postSubscriptionAmountChange).not.toHaveBeenCalled();
+  });
+
+  it('changes only the note without touching the amount or the ledger', async () => {
+    const { service, model, ledger, id } = await setup();
+    const updated = await service.update(actor(), { id, note: '  sibling discount ' });
+    const [filter, update] = model.updateOne.mock.calls.at(-1) as unknown as [Record<string, unknown>, Record<string, unknown>];
+    expect(update).toEqual({ $set: { note: 'sibling discount' } });
+    expect(filter).not.toHaveProperty('amountMinor');
+    expect(updated.note).toBe('sibling discount');
+    expect(ledger.postSubscriptionAmountChange).not.toHaveBeenCalled();
+  });
+
+  it('refuses to change the amount of an ended subscription', async () => {
+    const { service, created, id } = await setup();
+    created[0].status = BillingSubscriptionStatus.ENDED;
+    await expect(service.update(actor(), { id, amountMinor: 60_000 })).rejects.toThrow(new BadRequestException(BillingErrors.AMOUNT_LOCKED));
+  });
+
+  it('refuses when another edit changed the amount first', async () => {
+    const { service, model, ledger, id } = await setup();
+    model.updateOne.mockReturnValueOnce({ exec: async () => ({ modifiedCount: 0 }) });
+    await expect(service.update(actor(), { id, amountMinor: 60_000 })).rejects.toThrow(new ConflictException(BillingErrors.AMOUNT_LOCKED));
+    expect(ledger.postSubscriptionAmountChange).not.toHaveBeenCalled();
+  });
+
+  it('puts the old amount back when the ledger cannot take the difference', async () => {
+    const { service, model, ledger, id } = await setup();
+    ledger.postSubscriptionAmountChange.mockRejectedValueOnce(new Error('ledger down'));
+    await expect(service.update(actor(), { id, amountMinor: 60_000 })).rejects.toThrow('ledger down');
+    expect(model.updateOne.mock.calls.at(-1)?.[1]).toEqual({ $set: { amountMinor: 50_000 } });
+  });
+
+  it('does not find a subscription from another organization', async () => {
+    const { service, model } = await setup();
+    model.findOne.mockReturnValueOnce({ lean: () => ({ exec: async () => null }) } as never);
+    await expect(service.update(actor(), { id: String(new Types.ObjectId()), amountMinor: 1 })).rejects.toThrow(
+      new NotFoundException(BillingErrors.SUBSCRIPTION_NOT_FOUND)
+    );
+  });
+});
+
+describe('SubscriptionService.remove', () => {
+  it('reverses what is owed, then deletes the subscription', async () => {
+    const { service, model, ledger, created } = makeService();
+    await service.create(actor(), fullCourse);
+    const id = String(created[0]._id);
+    await service.remove(actor(), id);
+    expect(ledger.reverseSubscription).toHaveBeenCalledWith(expect.objectContaining({ subscriptionId: id, familyId: String(PARENT) }));
+    expect(model.deleteOne).toHaveBeenCalledWith(expect.objectContaining({ organizationId: ORG }));
+    expect(ledger.reverseSubscription.mock.invocationCallOrder[0]).toBeLessThan(model.deleteOne.mock.invocationCallOrder[0]);
+  });
+
+  it('keeps the subscription when money was paid against it', async () => {
+    const { service, model, ledger, created } = makeService();
+    await service.create(actor(), fullCourse);
+    ledger.reverseSubscription.mockRejectedValueOnce(new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS));
+    await expect(service.remove(actor(), String(created[0]._id))).rejects.toThrow(
+      new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS)
+    );
+    expect(model.deleteOne).not.toHaveBeenCalled();
+  });
+
+  it('throws not found for a subscription outside the organization', async () => {
+    const { service, model, ledger } = makeService();
+    model.findOne.mockReturnValueOnce({ lean: () => ({ exec: async () => null }) } as never);
+    await expect(service.remove(actor(), String(new Types.ObjectId()))).rejects.toThrow(
+      new NotFoundException(BillingErrors.SUBSCRIPTION_NOT_FOUND)
+    );
+    expect(ledger.reverseSubscription).not.toHaveBeenCalled();
   });
 });
 

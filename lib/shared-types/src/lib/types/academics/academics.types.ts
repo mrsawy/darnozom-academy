@@ -146,3 +146,16 @@ export const SUPERVISION_CRITERIA = [
 
 /** An evaluation stays editable by its author for this many hours after it was written. */
 export const SUPERVISION_EDIT_WINDOW_HOURS = 7 * 24;
+
+export interface WorkbookImportGroupOutcome {
+  index: number;
+  state: 'created' | 'updated' | 'unchanged' | 'failed';
+  error?: string;
+}
+export interface WorkbookImportProgress {
+  phase: 'queued' | 'waitingForWorker' | 'validating' | 'processing' | 'saving' | 'completed' | 'completedWithErrors' | 'failed';
+  currentIndex?: number;
+  committedByGroup?: boolean;
+  outcomes: WorkbookImportGroupOutcome[];
+  error?: string;
+}

@@ -303,6 +303,20 @@ describe('GroupService totalSessions and running locks', () => {
     expect(groupModel.create).toHaveBeenCalledWith(expect.objectContaining({ totalSessions: 12 }));
   });
 
+  it('records content as sent by the importer when creating an opted-in group', async () => {
+    const { service, cohortModel, levelModel, groupModel } = setup();
+    cohortModel.findOne.mockReturnValue(mockQuery({ _id: cohortId, levelId, startDate }));
+    levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
+    groupModel.create.mockResolvedValue({ toObject: () => baseGroup() });
+
+    await service.createDocument(staff, validDto, undefined, { studentIds: [], contentSent: true });
+    expect(groupModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        contentSent: { done: true, by: new Types.ObjectId(staff._id), at: expect.any(Date) },
+      })
+    );
+  });
+
   // eslint-disable-next-line unicorn/consistent-function-scoping -- builder local to this describe
   const running = (over = {}) =>
     baseGroup({

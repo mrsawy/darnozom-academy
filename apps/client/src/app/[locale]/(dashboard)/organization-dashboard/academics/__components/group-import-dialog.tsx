@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Download, Loader2, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Actions, Subjects } from '@darnozom/shared-types';
+import { Actions, Subjects, type WorkbookImportProgress } from '@darnozom/shared-types';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/atoms/button';
 import { Checkbox } from '@/components/atoms/checkbox';
@@ -31,6 +31,7 @@ import {
   type GroupImportData,
 } from '@/lib/utils/academics/group-import-file';
 import { canUser } from '@/lib/utils/permissions/can';
+import { GroupImportProgress } from './group-import-progress';
 import { GroupImportReview, importDates, needsImportReview } from './group-import-review';
 
 function downloadTemplate() {
@@ -48,13 +49,18 @@ export function GroupImportDialog() {
   const t = useTranslations('Academics.groupImport');
   const router = useRouter();
   const queryClient = useQueryClient();
-  const importer = useImportAcademicWorkbook();
+  const [progress, setProgress] = useState<WorkbookImportProgress>();
+  const [connectionLost, setConnectionLost] = useState(false);
+  const [importedGroupIds, setImportedGroupIds] = useState<string[]>([]);
+  const importer = useImportAcademicWorkbook(setProgress);
   const storeUser = useUserStore((state) => state.user);
   const { data: authUser } = useAuthUser();
   const user = storeUser ?? authUser;
   const [open, setOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [contentSent, setContentSent] = useState(false);
+  const requestId = useRef<string | undefined>(undefined);
   const [data, setData] = useState<GroupImportData[]>();
   const [excluded, setExcluded] = useState<number[]>([]);
   const [fileError, setFileError] = useState('');
@@ -75,12 +81,14 @@ export function GroupImportDialog() {
   ];
   if (
     !required.every((subject) => can(Actions.CREATE, subject)) ||
+    !can(Actions.UPDATE, Subjects.GROUP) ||
     !can(Actions.UPDATE, Subjects.PROGRAM) ||
     !can(Actions.UPDATE, Subjects.USER)
   )
     return null;
 
   async function selectFile(file?: File) {
+    requestId.current = undefined;
     setData(undefined);
     setExcluded([]);
     setAcknowledged(false);
@@ -116,16 +124,55 @@ export function GroupImportDialog() {
     }
   }
 
+  function submitImport(resume = false) {
+    if (!included.length || hasIssues || !acknowledged || importer.isPending) return;
+    if (!resume) setProgress({ phase: 'queued', outcomes: [] });
+    setConnectionLost(false);
+    requestId.current ??= crypto.randomUUID();
+    importer.mutate(
+      {
+        requestId: requestId.current,
+        groups: included,
+        acknowledgeAccounts: true,
+        contentSent,
+        ...(resume ? { resume } : {}),
+      },
+      {
+        onSuccess: ({ groupIds }) => {
+          void queryClient.invalidateQueries({ queryKey: userKeys.organization() });
+          setImportedGroupIds(groupIds);
+          setProgress((current) =>
+            current?.phase === 'completedWithErrors'
+              ? current
+              : { ...current, phase: 'completed', outcomes: current?.outcomes ?? [] }
+          );
+        },
+        onError: () => setConnectionLost(true),
+      }
+    );
+  }
+
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (reading || importer.isPending) return;
+        if (reading) return;
         setOpen(next);
+        if (
+          (next && progress) ||
+          importer.isPending ||
+          (progress && connectionLost && progress.phase !== 'failed')
+        )
+          return;
+        setProgress(undefined);
+        setConnectionLost(false);
+        setImportedGroupIds([]);
         setData(undefined);
         setExcluded([]);
         setFileError('');
         setAcknowledged(false);
+        setContentSent(false);
+        requestId.current = undefined;
       }}>
       <DialogTrigger asChild>
         <Button variant="outline">
@@ -140,8 +187,12 @@ export function GroupImportDialog() {
             : 'max-h-[85dvh] overflow-y-auto sm:max-w-2xl'
         }>
         <DialogHeader>
-          <DialogTitle>{t(data ? 'review.title' : 'title')}</DialogTitle>
-          <DialogDescription>{t(data ? 'review.intro' : 'intro')}</DialogDescription>
+          <DialogTitle>
+            {t(progress ? 'progressLabel' : data ? 'review.title' : 'title')}
+          </DialogTitle>
+          <DialogDescription>
+            {t(progress ? 'progress.intro' : data ? 'review.intro' : 'intro')}
+          </DialogDescription>
         </DialogHeader>
         {!data && (
           <>
@@ -152,6 +203,7 @@ export function GroupImportDialog() {
               </code>
               <p>{t('sessionRows')}</p>
               <p>{t('studentRows')}</p>
+              <p>{t('instructorRows')}</p>
               <Button type="button" variant="outline" size="sm" onClick={downloadTemplate}>
                 <Download className="size-4" />
                 {t('template')}
@@ -178,7 +230,66 @@ export function GroupImportDialog() {
             )}
           </>
         )}
-        {data && (
+        {progress && (
+          <>
+            <GroupImportProgress
+              groups={included}
+              progress={progress}
+              connectionLost={connectionLost && progress.phase !== 'failed'}
+            />
+            <DialogFooter>
+              {progress.phase === 'completed' ||
+              (progress.phase === 'completedWithErrors' && importedGroupIds.length > 0) ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setProgress(undefined);
+                    setData(undefined);
+                    requestId.current = undefined;
+                    router.push(
+                      importedGroupIds.length === 1
+                        ? ROUTE_ORG_ACADEMICS_GROUP(importedGroupIds[0])
+                        : ROUTE_ORG_ACADEMICS_GROUPS
+                    );
+                  }}>
+                  {t('progress.viewGroups')}
+                </Button>
+              ) : null}
+              {progress.phase === 'failed' || progress.phase === 'completedWithErrors' ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setProgress(undefined);
+                    setConnectionLost(false);
+                    setAcknowledged(false);
+                    if (progress.phase === 'completedWithErrors') requestId.current = undefined;
+                  }}>
+                  {t('progress.backToReview')}
+                </Button>
+              ) : connectionLost ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setProgress(undefined);
+                      setConnectionLost(false);
+                    }}>
+                    {t('progress.backToReview')}
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={importer.isPending}
+                    onClick={() => submitImport(true)}>
+                    {t('progress.resume')}
+                  </Button>
+                </>
+              ) : null}
+            </DialogFooter>
+          </>
+        )}
+        {data && !progress && (
           <>
             <p className="text-sm font-medium">
               {t('preview', {
@@ -190,17 +301,38 @@ export function GroupImportDialog() {
                   0
                 ),
                 students: included.reduce((total, group) => total + group.students.length, 0),
+                instructors: new Set(
+                  included.flatMap(({ instructor }) =>
+                    instructor?.email.trim() ? [instructor.email.trim().toLowerCase()] : []
+                  )
+                ).size,
               })}
             </p>
+            <label className="flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm">
+              <Checkbox
+                checked={contentSent}
+                disabled={importer.isPending}
+                onCheckedChange={(value) => {
+                  setContentSent(value === true);
+                  requestId.current = undefined;
+                }}
+              />
+              <span>
+                <span className="block font-medium">{t('contentSent')}</span>
+                <span className="text-muted-foreground">{t('contentSentHint')}</span>
+              </span>
+            </label>
             <GroupImportReview
               groups={data}
               excluded={excluded}
               disabled={importer.isPending}
               onChange={(groups) => {
+                requestId.current = undefined;
                 setData(groups);
                 setAcknowledged(false);
               }}
               onExclude={(next) => {
+                requestId.current = undefined;
                 setExcluded(next);
                 setAcknowledged(false);
               }}
@@ -238,23 +370,7 @@ export function GroupImportDialog() {
               <Button
                 type="button"
                 disabled={!included.length || hasIssues || !acknowledged || importer.isPending}
-                onClick={() => {
-                  if (!included.length || hasIssues || !acknowledged || importer.isPending) return;
-                  importer.mutate(
-                    { groups: included, acknowledgeAccounts: true },
-                    {
-                      onSuccess: ({ groupIds }) => {
-                        void queryClient.invalidateQueries({ queryKey: userKeys.organization() });
-                        setOpen(false);
-                        router.push(
-                          groupIds.length === 1
-                            ? ROUTE_ORG_ACADEMICS_GROUP(groupIds[0])
-                            : ROUTE_ORG_ACADEMICS_GROUPS
-                        );
-                      },
-                    }
-                  );
-                }}>
+                onClick={() => submitImport()}>
                 {importer.isPending && <Loader2 className="size-4 animate-spin" />}
                 {t(importer.isPending ? 'importing' : 'submit')}
               </Button>

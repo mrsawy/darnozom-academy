@@ -16,6 +16,7 @@ import type {
   ListSubscriptionsQuery,
   InitiatePaymentFormValues,
   IPaymentMethodOption,
+  UpdateSubscriptionFormValues,
 } from '@/lib/types/billing/billing';
 import type { IPaymentMethodConfig, IPaymentMethodFieldInput } from '@/lib/types/billing/payment-method-config';
 import type { PaymentProvider } from '@darnozom/shared-types';
@@ -110,6 +111,18 @@ export const useCreateSubscription = () =>
 
 export const useEndSubscription = () =>
   useBillingMutation(async (id: string) => unwrap(await billingApi.endSubscription(id)));
+
+export const useUpdateSubscription = () =>
+  useBillingMutation(
+    async (data: UpdateSubscriptionFormValues) => unwrap(await billingApi.updateSubscription(data)),
+    ['academics']
+  );
+
+export const useDeleteSubscription = () =>
+  useBillingMutation(
+    async (id: string) => unwrap(await billingApi.deleteSubscription(id)),
+    ['academics']
+  );
 
 export const useAdjustLedger = () =>
   useBillingMutation(async (data: CreateAdjustmentFormValues) =>

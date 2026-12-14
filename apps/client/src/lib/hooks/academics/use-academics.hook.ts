@@ -191,14 +191,14 @@ export const useSaveTeacherAvailability = () =>
   );
 
 /** Shared mutation behaviour: success toast, refresh every academics query, translated error toast. */
-export function useAcademicsMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>) {
+export function useAcademicsMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, showSuccessToast = true) {
   const queryClient = useQueryClient();
   const t = useTranslations('Academics');
   const tErrors = useTranslations('errors');
   return useMutation({
     mutationFn: fn,
     onSuccess: () => {
-      toast.success(t('saved'));
+      if (showSuccessToast) toast.success(t('saved'));
       void queryClient.invalidateQueries({ queryKey: [ROOT] });
     },
     onError: (error: Error) => {
@@ -269,10 +269,29 @@ export const useQuickCreateGroup = () =>
   useAcademicsMutation(async (values: Parameters<typeof groupsApi.quickCreateGroup>[0]) =>
     unwrap(await groupsApi.quickCreateGroup(values))
   );
-export const useImportAcademicWorkbook = () =>
-  useAcademicsMutation(async (values: Parameters<typeof groupsApi.importAcademicWorkbook>[0]) =>
-    unwrap(await groupsApi.importAcademicWorkbook(values))
-  );
+export const useImportAcademicWorkbook = (onProgress?: (progress: import('@darnozom/shared-types').WorkbookImportProgress) => void) =>
+  useAcademicsMutation(async ({ resume, ...values }: Parameters<typeof groupsApi.importAcademicWorkbook>[0] & { resume?: boolean }) => {
+    const requestId = resume ? values.requestId : unwrap(await groupsApi.importAcademicWorkbook(values)).requestId;
+    let failedChecks = 0;
+    for (;;) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 2000));
+      let status;
+      try {
+        status = unwrap(await groupsApi.getAcademicWorkbookStatus(requestId));
+      } catch (error) {
+        if (++failedChecks >= 3) throw error;
+        continue;
+      }
+      failedChecks = 0;
+      if (status.state === 'failed') {
+        const error = status.error || 'groupImportJobFailed';
+        onProgress?.({ ...status.progress, phase: 'failed', error, outcomes: status.progress?.outcomes ?? [] });
+        throw new Error(error);
+      }
+      if (status.progress) onProgress?.(status.progress);
+      if (status.state === 'completed') return status.result;
+    }
+  }, false);
 export const useUpdateGroup = () =>
   useAcademicsMutation(
     async (v: {
