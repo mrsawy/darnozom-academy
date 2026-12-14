@@ -18,9 +18,11 @@ function toPuckData(page: IPage): Data {
   };
 }
 
+const NO_CUSTOM_COMPONENTS: ICustomComponentItem[] = [];
+
 export default function ClientRenderer({
   page,
-  customComponents = [],
+  customComponents = NO_CUSTOM_COMPONENTS,
 }: {
   page: IPage;
   customComponents?: ICustomComponentItem[];

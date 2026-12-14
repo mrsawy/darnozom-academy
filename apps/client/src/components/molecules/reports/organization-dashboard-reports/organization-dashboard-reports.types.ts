@@ -48,8 +48,7 @@ export const ORG_DASHBOARD_REPORTS_NAMESPACE = 'OrganizationDashboard.reports' a
 export const ORG_INSTRUCTOR_REPORTS_NAMESPACE = 'OrganizationDashboard.instructorReports' as const;
 
 export type OrganizationReportsTranslationNamespace =
-  | typeof ORG_DASHBOARD_REPORTS_NAMESPACE
-  | typeof ORG_INSTRUCTOR_REPORTS_NAMESPACE;
+  typeof ORG_DASHBOARD_REPORTS_NAMESPACE | typeof ORG_INSTRUCTOR_REPORTS_NAMESPACE;
 
 export const REPORT_CONTENT_TYPE_LABEL_KEYS = [
   'article',

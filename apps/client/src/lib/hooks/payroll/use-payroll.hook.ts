@@ -83,8 +83,7 @@ export const usePayStatements = (query: FindStatementsQuery = {}, enabled = true
 export const usePayStatement = (id: string, enabled = true) =>
   useQuery({
     queryKey: payrollKeys.statement(id),
-    queryFn: async (): Promise<IPayStatement> =>
-      unwrap(await payrollApi.getPayStatementById(id)),
+    queryFn: async (): Promise<IPayStatement> => unwrap(await payrollApi.getPayStatementById(id)),
     enabled: enabled && Boolean(id),
   });
 
@@ -117,8 +116,7 @@ export function useDisputeSessionMutation() {
   const t = useTranslations('Payroll');
   const tErrors = useTranslations('errors');
   return useMutation({
-    mutationFn: async (data: DisputeSessionInput) =>
-      unwrap(await payrollApi.disputeSession(data)),
+    mutationFn: async (data: DisputeSessionInput) => unwrap(await payrollApi.disputeSession(data)),
     onSuccess: () => {
       toast.success(t('disputeSaved'));
       void queryClient.invalidateQueries({ queryKey: ['academics', 'sessions'] });
@@ -135,8 +133,7 @@ export function useResolveDisputeMutation() {
   const t = useTranslations('Payroll');
   const tErrors = useTranslations('errors');
   return useMutation({
-    mutationFn: async (sessionId: string) =>
-      unwrap(await payrollApi.resolveDispute(sessionId)),
+    mutationFn: async (sessionId: string) => unwrap(await payrollApi.resolveDispute(sessionId)),
     onSuccess: () => {
       toast.success(t('disputeResolved'));
       void queryClient.invalidateQueries({ queryKey: ['academics', 'sessions'] });
@@ -186,6 +183,7 @@ export const useRemoveGroupPayRule = () =>
 export const usePayrollSchedule = (from: string, to: string, enabled = true) =>
   useQuery({
     queryKey: payrollKeys.schedule(from, to),
-    queryFn: async (): Promise<IPayrollDue[]> => unwrap(await payrollApi.getPayrollSchedule(from, to)),
+    queryFn: async (): Promise<IPayrollDue[]> =>
+      unwrap(await payrollApi.getPayrollSchedule(from, to)),
     enabled: enabled && Boolean(from) && Boolean(to),
   });

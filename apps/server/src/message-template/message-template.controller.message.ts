@@ -20,7 +20,7 @@ import {
 export class MessageTemplateControllerMessage {
   constructor(
     private readonly templateService: MessageTemplateService,
-    private readonly renderService: TemplateRenderService,
+    private readonly renderService: TemplateRenderService
   ) {}
 
   @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.MESSAGE_TEMPLATE })

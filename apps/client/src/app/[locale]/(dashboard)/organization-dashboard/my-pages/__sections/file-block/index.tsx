@@ -1,13 +1,9 @@
 'use client';
 
-import React from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
 
 export type FileDisplayMode =
-  | 'download_card'
-  | 'inline_pdf_preview'
-  | 'embed_html_file'
-  | 'media_player';
+  'download_card' | 'inline_pdf_preview' | 'embed_html_file' | 'media_player';
 
 export interface FileBlockSectionProps {
   title?: string;
@@ -86,7 +82,7 @@ export default function FileBlockSection(): ComponentConfig<FileBlockSectionProp
 
       return (
         <section className="mx-auto max-w-5xl px-4 py-8">
-          <div className="rounded-2xl border bg-card p-6 shadow-xs space-y-4">
+          <div className="bg-card space-y-4 rounded-2xl border p-6 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
                 <h3 className="text-lg font-semibold">{title}</h3>
@@ -101,7 +97,7 @@ export default function FileBlockSection(): ComponentConfig<FileBlockSectionProp
                   target="_blank"
                   rel="noopener noreferrer"
                   download={fileName || undefined}
-                  className="inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90">
+                  className="bg-primary text-primary-foreground inline-flex items-center rounded-lg px-4 py-2 text-sm font-medium transition hover:opacity-90">
                   {buttonLabel}
                 </a>
               ) : (
@@ -111,16 +107,17 @@ export default function FileBlockSection(): ComponentConfig<FileBlockSectionProp
               )}
             </div>
 
-            {isSafeHttpUrl && displayMode === 'inline_pdf_preview' && (
+            {isSafeHttpUrl && displayMode === 'inline_pdf_preview' ? (
+              // eslint-disable-next-line react/iframe-missing-sandbox -- sandboxing blocks the browser's built-in PDF viewer
               <iframe
                 title={title}
                 src={cleanUrl}
                 className="w-full rounded-xl border"
                 style={{ height: `${embedHeight}px` }}
               />
-            )}
+            ) : null}
 
-            {isSafeHttpUrl && displayMode === 'embed_html_file' && (
+            {isSafeHttpUrl && displayMode === 'embed_html_file' ? (
               <iframe
                 title={title}
                 src={cleanUrl}
@@ -128,20 +125,22 @@ export default function FileBlockSection(): ComponentConfig<FileBlockSectionProp
                 className="w-full rounded-xl border"
                 style={{ height: `${embedHeight}px` }}
               />
-            )}
+            ) : null}
 
-            {isSafeHttpUrl && displayMode === 'media_player' && (
+            {isSafeHttpUrl && displayMode === 'media_player' ? (
               <div className="overflow-hidden rounded-xl">
                 {/\.(mp4|webm|ogg)(\?|$)/i.test(cleanUrl) ? (
-                  <video src={cleanUrl} controls className="w-full max-h-[540px]" />
+                  // eslint-disable-next-line jsx-a11y/media-has-caption -- user-supplied media has no caption track
+                  <video src={cleanUrl} controls className="max-h-[540px] w-full" />
                 ) : /\.(mp3|wav|m4a)(\?|$)/i.test(cleanUrl) ? (
+                  // eslint-disable-next-line jsx-a11y/media-has-caption -- user-supplied media has no caption track
                   <audio src={cleanUrl} controls className="w-full" />
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={cleanUrl} alt={title} className="w-full rounded-xl object-cover" />
                 )}
               </div>
-            )}
+            ) : null}
           </div>
         </section>
       );

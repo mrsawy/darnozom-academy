@@ -6,7 +6,8 @@ import { FamilyPayment } from '../../entities/payment.entity';
 import { PaymentMethodConfigService } from '../../payment-method-config/payment-method-config.service';
 import { FamilyPaymentMethod, InitiateInput, InitiateResult, OrganizationForBilling } from '../payment-method.interface';
 
-const oid = (id: string | Types.ObjectId) => (Types.ObjectId.isValid(String(id)) ? new Types.ObjectId(String(id)) : (id as unknown as Types.ObjectId));
+const oid = (id: string | Types.ObjectId) =>
+  Types.ObjectId.isValid(String(id)) ? new Types.ObjectId(String(id)) : (id as unknown as Types.ObjectId);
 
 @Injectable()
 export class ManualTransferMethod implements FamilyPaymentMethod {
@@ -28,10 +29,7 @@ export class ManualTransferMethod implements FamilyPaymentMethod {
 
     let config;
     try {
-      config = await this.configs.get(
-        { _id: input.payerId, organizationId: input.organizationId } as never,
-        configId
-      );
+      config = await this.configs.get({ _id: input.payerId, organizationId: input.organizationId } as never, configId);
     } catch {
       throw new BadRequestException(BillingErrors.PAYMENT_METHOD_CONFIG_NOT_FOUND);
     }

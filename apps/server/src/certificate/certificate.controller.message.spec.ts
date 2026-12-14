@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles */
 import 'reflect-metadata';
 import { PATTERN_METADATA } from '@nestjs/microservices/constants';
 import { Actions, Subjects } from '@darnozom/shared-types';
@@ -16,13 +17,10 @@ const guardedEndpoints: [string, string, Actions, Subjects][] = [
 ];
 
 describe('CertificateControllerMessage', () => {
-  it.each(guardedEndpoints)(
-    '%s answers %s and requires %s %s',
-    (method, pattern, action, subject) => {
-      expect(Reflect.getMetadata(PATTERN_METADATA, proto[method])).toEqual([pattern]);
-      expect(Reflect.getMetadata(PERMISSIONS_KEY, proto[method])).toEqual([{ action, subject }]);
-    },
-  );
+  it.each(guardedEndpoints)('%s answers %s and requires %s %s', (method, pattern, action, subject) => {
+    expect(Reflect.getMetadata(PATTERN_METADATA, proto[method])).toEqual([pattern]);
+    expect(Reflect.getMetadata(PERMISSIONS_KEY, proto[method])).toEqual([{ action, subject }]);
+  });
 
   it('verifyPublic is public (no permission guard) and answers certificates.verifyPublic', () => {
     expect(Reflect.getMetadata(PATTERN_METADATA, proto['verifyPublic'])).toEqual(['certificates.verifyPublic']);
@@ -30,11 +28,9 @@ describe('CertificateControllerMessage', () => {
   });
 
   it('exposes exactly the documented handlers', () => {
-    const handlers = Object.getOwnPropertyNames(CertificateControllerMessage.prototype).filter(
-      (name) => name !== 'constructor',
-    );
+    const handlers = Object.getOwnPropertyNames(CertificateControllerMessage.prototype).filter((name) => name !== 'constructor');
     const expectedMethods = [...guardedEndpoints.map(([method]) => method), 'verifyPublic'];
-    expect(handlers.sort()).toEqual(expectedMethods.sort());
+    expect(handlers.toSorted()).toEqual(expectedMethods.toSorted());
   });
 
   it('delegates to service methods', async () => {
@@ -62,10 +58,7 @@ describe('CertificateControllerMessage', () => {
     await controller.findOne({ id: '64b000000000000000000077' }, userContext);
     expect(mockService.findById).toHaveBeenCalled();
 
-    await controller.updateName(
-      { id: '64b000000000000000000077', nameAr: 'أحمد', nameEn: 'Ahmad' },
-      userContext,
-    );
+    await controller.updateName({ id: '64b000000000000000000077', nameAr: 'أحمد', nameEn: 'Ahmad' }, userContext);
     expect(mockService.updateName).toHaveBeenCalled();
 
     await controller.confirmName({ id: '64b000000000000000000077' }, userContext);

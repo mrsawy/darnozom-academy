@@ -62,9 +62,15 @@ function normalizeLineItem(item: StoreCartLineItem): CartItem {
   let format: string | null = null;
   if (typeof variantMeta?.kind === 'string') {
     format = variantMeta.kind;
-  } else if (variant?.title?.toLowerCase().includes('digital') || variant?.title?.toLowerCase().includes('رقمي')) {
+  } else if (
+    variant?.title?.toLowerCase().includes('digital') ||
+    variant?.title?.toLowerCase().includes('رقمي')
+  ) {
     format = 'digital';
-  } else if (variant?.title?.toLowerCase().includes('paper') || variant?.title?.toLowerCase().includes('ورقي')) {
+  } else if (
+    variant?.title?.toLowerCase().includes('paper') ||
+    variant?.title?.toLowerCase().includes('ورقي')
+  ) {
     format = 'paper';
   }
 
@@ -109,10 +115,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    const { cart: newCart } = await sdk.store.cart.create(
-      {},
-      { fields: CART_FIELDS }
-    );
+    const { cart: newCart } = await sdk.store.cart.create({}, { fields: CART_FIELDS });
     setMedusaCartId(newCart.id);
     return newCart;
   }, [sdk]);
@@ -147,6 +150,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const c = await getOrCreateCart();
         if (active) setCart(c);
       } catch (err) {
+        // eslint-disable-next-line no-console -- client-side failure log; there is no other error reporter on this page
         console.error('[CartProvider] Failed to init cart:', err);
       } finally {
         if (active) setIsLoading(false);
@@ -168,6 +172,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         });
         setCart(updated);
       } catch (err) {
+        // eslint-disable-next-line no-console -- client-side failure log; there is no other error reporter on this page
         console.error('[CartProvider] Failed to add item:', err);
         throw err;
       } finally {
@@ -189,6 +194,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           await refreshCart();
         }
       } catch (err) {
+        // eslint-disable-next-line no-console -- client-side failure log; there is no other error reporter on this page
         console.error('[CartProvider] Failed to remove item:', err);
         throw err;
       } finally {
@@ -211,6 +217,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         });
         setCart(updated);
       } catch (err) {
+        // eslint-disable-next-line no-console -- client-side failure log; there is no other error reporter on this page
         console.error('[CartProvider] Failed to update item:', err);
         throw err;
       } finally {
@@ -230,10 +237,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return cart.items.map(normalizeLineItem);
   }, [cart]);
 
-  const itemCount = useMemo(
-    () => items.reduce((acc, it) => acc + it.quantity, 0),
-    [items]
-  );
+  const itemCount = useMemo(() => items.reduce((acc, it) => acc + it.quantity, 0), [items]);
 
   const subtotal = useMemo(() => {
     if (typeof cart?.subtotal === 'number') return cart.subtotal;
@@ -245,20 +249,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return subtotal;
   }, [cart, subtotal]);
 
-  const currency = useMemo(
-    () => (cart?.currency_code || 'EGP').toUpperCase(),
-    [cart]
-  );
+  const currency = useMemo(() => (cart?.currency_code || 'EGP').toUpperCase(), [cart]);
 
-  const hasPaperItems = useMemo(
-    () => items.some((it) => it.format === 'paper'),
-    [items]
-  );
+  const hasPaperItems = useMemo(() => items.some((it) => it.format === 'paper'), [items]);
 
-  const hasDigitalItems = useMemo(
-    () => items.some((it) => it.format === 'digital'),
-    [items]
-  );
+  const hasDigitalItems = useMemo(() => items.some((it) => it.format === 'digital'), [items]);
 
   const value: CartContextValue = {
     cart,

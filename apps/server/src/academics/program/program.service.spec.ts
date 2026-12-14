@@ -4,7 +4,12 @@ import { mockQuery } from '__test__/academics/mock-query';
 import { AcademicsActor } from '../common/actor';
 import { ProgramService } from './program.service';
 
-const actor: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: '64b0000000000000000000bb', roleName: Roles.MANAGER, additionalRoles: [] };
+const actor: AcademicsActor = {
+  _id: '64b0000000000000000000aa',
+  organizationId: '64b0000000000000000000bb',
+  roleName: Roles.MANAGER,
+  additionalRoles: [],
+};
 const programId = '64b0000000000000000000cc';
 const courseId = '64b0000000000000000000dd';
 
@@ -63,7 +68,9 @@ describe('ProgramService', () => {
     const { service, programModel, courseModel } = setup();
     programModel.findOne.mockReturnValue(mockQuery({ _id: programId }));
     courseModel.findOne.mockReturnValue(mockQuery(null));
-    await expect(service.linkCourse(actor, programId, courseId)).rejects.toThrow(new NotFoundException(AcademicsErrors.COURSE_NOT_FOUND_IN_ORGANIZATION));
+    await expect(service.linkCourse(actor, programId, courseId)).rejects.toThrow(
+      new NotFoundException(AcademicsErrors.COURSE_NOT_FOUND_IN_ORGANIZATION)
+    );
     expect(String(courseModel.findOne.mock.calls[0][0].organizationId)).toBe(actor.organizationId);
     expect(courseModel.updateOne).not.toHaveBeenCalled();
   });

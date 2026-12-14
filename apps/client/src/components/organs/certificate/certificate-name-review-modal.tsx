@@ -124,13 +124,13 @@ export function CertificateNameReviewModal({
                 disabled={isPending || (!nameAr.trim() && !nameEn.trim())}>
                 {t('common.save')}
               </Button>
-              {canConfirm && (
+              {canConfirm ? (
                 <Button
                   onClick={handleSaveAndConfirm}
                   disabled={isPending || !nameAr.trim() || !nameEn.trim()}>
                   {t('nameReview.confirmButton')}
                 </Button>
-              )}
+              ) : null}
             </>
           )}
         </DialogFooter>

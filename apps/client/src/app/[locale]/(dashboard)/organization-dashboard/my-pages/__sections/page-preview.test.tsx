@@ -25,13 +25,13 @@ describe('page builder previews', () => {
         timeZone="UTC"
         onError={(error) => {
           throw error;
-        }}
-      >
+        }}>
         <CoursePreview showFilters="yes" courses={courses} />
       </NextIntlClientProvider>
     );
 
     for (const name of screen.getAllByTestId('editable-instructor')) {
+      // eslint-disable-next-line testing-library/no-node-access -- asserting on structure that has no accessible role/label
       expect(name.parentElement).toHaveTextContent(`${by} Ada`);
     }
     expect(screen.getAllByRole('button', { name: 'Development' })).toHaveLength(1);
@@ -61,6 +61,8 @@ describe('page builder previews', () => {
     expect(screen.getByText('First feature')).toBeInTheDocument();
     expect(screen.getByText('Second feature')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Get Started' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Start Free Trial' }).textContent).toBe('Start Free Trial');
+    expect(screen.getByRole('link', { name: 'Start Free Trial' })).toHaveTextContent(
+      'Start Free Trial'
+    );
   });
 });

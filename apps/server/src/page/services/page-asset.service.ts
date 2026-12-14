@@ -7,6 +7,7 @@ import { PageAssetKind, PageErrors } from '@darnozom/shared-types';
 import { FileService } from 'src/file/file.service';
 import { PageAsset, PageAssetDocument } from '../entities/page-asset.entity';
 import { RegisterPageAssetDto, RequestPageAssetUploadUrlDto } from '../dto/page-asset.dto';
+import { trimTrailingChar } from 'src/utils/string-trim.utils';
 
 function inferAssetKind(mimeType: string, fileName: string): PageAssetKind {
   const mime = mimeType.toLowerCase();
@@ -16,13 +17,7 @@ function inferAssetKind(mimeType: string, fileName: string): PageAssetKind {
   if (mime === 'text/html' || ext === 'html' || ext === 'htm') return PageAssetKind.HTML;
   if (mime === 'text/css' || ext === 'css') return PageAssetKind.STYLESHEET;
   if (mime === 'application/zip' || ext === 'zip') return PageAssetKind.ARCHIVE;
-  if (
-    mime === 'application/pdf' ||
-    mime.includes('word') ||
-    mime.includes('presentation') ||
-    mime.includes('spreadsheet') ||
-    mime === 'text/plain'
-  ) {
+  if (mime === 'application/pdf' || mime.includes('word') || mime.includes('presentation') || mime.includes('spreadsheet') || mime === 'text/plain') {
     return PageAssetKind.DOCUMENT;
   }
   return PageAssetKind.OTHER;
@@ -40,19 +35,15 @@ export class PageAssetService {
     const cleanKey = s3Key.replace(/^\/+/, '');
     const cfDomain = this.configService.get<string>('CLOUDFRONT_DOMAIN')?.trim();
     if (cfDomain) {
-      return `https://${cfDomain.replace(/^https?:\/\//, '').replace(/\/+$/, '')}/${cleanKey}`;
+      return `https://${trimTrailingChar(cfDomain.replace(/^https?:\/\//, ''), '/')}/${cleanKey}`;
     }
     const bucket = this.configService.get<string>('S3_BUCKET_NAME') ?? '';
     const region = this.configService.get<string>('AWS_REGION') ?? 'eu-central-1';
     return `https://${bucket}.s3.${region}.amazonaws.com/${cleanKey}`;
   }
 
-  async generateUploadUrl(
-    organizationId: string,
-    username: string,
-    dto: RequestPageAssetUploadUrlDto
-  ) {
-    const rawExt = dto.fileName.includes('.') ? dto.fileName.split('.').pop() ?? 'bin' : 'bin';
+  async generateUploadUrl(organizationId: string, username: string, dto: RequestPageAssetUploadUrlDto) {
+    const rawExt = dto.fileName.includes('.') ? (dto.fileName.split('.').pop() ?? 'bin') : 'bin';
     const safeExt = rawExt.toLowerCase().replaceAll(/[^a-z0-9]/g, '') || 'bin';
     const s3Key = `public/pages/assets/${organizationId}/${uuidv4()}.${safeExt}`;
 
@@ -73,11 +64,7 @@ export class PageAssetService {
     };
   }
 
-  async registerAsset(
-    organizationId: string,
-    userId: string,
-    dto: RegisterPageAssetDto
-  ) {
+  async registerAsset(organizationId: string, userId: string, dto: RegisterPageAssetDto) {
     const expectedPrefix = `public/pages/assets/${organizationId}/`;
     if (!dto.s3Key.startsWith(expectedPrefix)) {
       throw new BadRequestException('Asset key does not belong to this organization');
@@ -99,11 +86,7 @@ export class PageAssetService {
     });
   }
 
-  async listAssets(
-    organizationId: string,
-    kind?: PageAssetKind,
-    options?: PaginateOptions
-  ) {
+  async listAssets(organizationId: string, kind?: PageAssetKind, options?: PaginateOptions) {
     const filter: Record<string, unknown> = {
       organizationId: new Types.ObjectId(organizationId),
     };

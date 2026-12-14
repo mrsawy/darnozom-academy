@@ -66,7 +66,7 @@ export function LevelsManager() {
         level.ageRange?.nameEn,
       ].some((text) => text?.toLocaleLowerCase(locale).includes(query))
     )
-    .sort(
+    .toSorted(
       (a, b) =>
         (courseNames.get(a.courseId) ?? '').localeCompare(
           courseNames.get(b.courseId) ?? '',
@@ -90,7 +90,7 @@ export function LevelsManager() {
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-      {isLoading && <LoadingState />}
+      {isLoading ? <LoadingState /> : null}
       {error ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
           <p className="text-destructive">{translateApiMessage(error.message, tErrors)}</p>
@@ -112,7 +112,7 @@ export function LevelsManager() {
               <TableHead>{t('hierarchy.course')}</TableHead>
               <TableHead>{t('order')}</TableHead>
               <TableHead>{t('ageRange')}</TableHead>
-              {showActions && <TableHead>{t('levelsManager.actions')}</TableHead>}
+              {showActions ? <TableHead>{t('levelsManager.actions')}</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -138,11 +138,11 @@ export function LevelsManager() {
                   <TableCell>
                     {canUpdate ? <LevelAgeRangeEditor level={level} /> : (ageRangeName ?? '—')}
                   </TableCell>
-                  {showActions && (
+                  {showActions ? (
                     <TableCell>
                       <LevelActions level={level} canUpdate={canUpdate} canDelete={canDelete} />
                     </TableCell>
-                  )}
+                  ) : null}
                 </TableRow>
               );
             })}

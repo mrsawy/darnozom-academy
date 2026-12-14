@@ -57,7 +57,7 @@ export function LoginForm() {
         <form onSubmit={onSubmit} className="flex flex-col gap-6">
           <div className="flex flex-col items-center gap-2 text-center">
             <h1 className="text-lg font-bold sm:text-2xl">{t('title')}</h1>
-            <p className="text-sm text-muted-foreground text-balance">{t('subtitle')}</p>
+            <p className="text-muted-foreground text-sm text-balance">{t('subtitle')}</p>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -76,7 +76,7 @@ export function LoginForm() {
               <Label htmlFor="password">{t('passwordLabel')}</Label>
               <Link
                 href={ROUTE_FORGOT_PASSWORD}
-                className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4">
                 {t('forgotPassword')}
               </Link>
             </div>
@@ -89,25 +89,25 @@ export function LoginForm() {
             />
           </div>
 
-          {error ? <p className="text-center text-sm text-destructive">{error}</p> : null}
+          {error ? <p className="text-destructive text-center text-sm">{error}</p> : null}
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? t('submitting') : t('submit')}
           </Button>
 
-          <div className="relative text-center text-xs text-muted-foreground">
+          <div className="text-muted-foreground relative text-center text-xs">
             <span className="bg-card px-2">{t('orContinueWith')}</span>
           </div>
 
           <a
             href={GOOGLE_SIGN_IN_URL}
-            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border border-input bg-transparent text-sm shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground">
+            className="border-input hover:bg-accent hover:text-accent-foreground inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border bg-transparent text-sm shadow-xs transition-colors">
             {t('continueWithGoogle')}
           </a>
 
           <div className="text-center text-sm">
             {t('noAccount')}{' '}
-            <Link href={ROUTE_SIGNUP} className="underline underline-offset-4 hover:text-primary">
+            <Link href={ROUTE_SIGNUP} className="hover:text-primary underline underline-offset-4">
               {t('signUp')}
             </Link>
           </div>

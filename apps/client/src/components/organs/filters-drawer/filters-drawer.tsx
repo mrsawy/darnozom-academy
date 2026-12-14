@@ -28,8 +28,8 @@ interface FiltersDrawerProps {
 function isInsidePortaledOverlayContent(el: HTMLElement): boolean {
   return Boolean(
     el.closest('[data-slot="popover-content"]') ??
-      el.closest('[data-radix-popper-content-wrapper]') ??
-      el.closest('[data-radix-select-content]')
+    el.closest('[data-radix-popper-content-wrapper]') ??
+    el.closest('[data-radix-select-content]')
   );
 }
 

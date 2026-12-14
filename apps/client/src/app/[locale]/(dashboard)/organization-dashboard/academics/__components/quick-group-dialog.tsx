@@ -34,16 +34,16 @@ import type { IProgram } from '@/lib/types/academics/academics';
 import { GroupForm } from '../groups/__components/group-form';
 import { HierarchyAutocomplete, type HierarchySuggestion } from './hierarchy-autocomplete';
 
-type Hierarchy = {
+interface Hierarchy {
   programName: string;
   programId?: string;
   courseName: string;
   levelName: string;
   levelId?: string;
-};
+}
 
 function newestFirst<T extends { _id: string; createdAt?: string }>(items: T[]) {
-  return [...items].sort(
+  return items.toSorted(
     (a, b) =>
       (Date.parse(b.createdAt ?? '') || 0) - (Date.parse(a.createdAt ?? '') || 0) ||
       b._id.localeCompare(a._id)

@@ -42,7 +42,11 @@ function setup(session = sessionDoc()) {
   return { service: new SessionAttendanceService(sessionModel as never, state as never), sessionModel, state };
 }
 
-const entry = (studentId: Types.ObjectId, status = AttendanceStatus.PRESENT, note?: string) => ({ studentId: String(studentId), status, ...(note ? { note } : {}) });
+const entry = (studentId: Types.ObjectId, status = AttendanceStatus.PRESENT, note?: string) => ({
+  studentId: String(studentId),
+  status,
+  ...(note ? { note } : {}),
+});
 
 describe('SessionAttendanceService.markStudents', () => {
   it("records the rows and defaults the teacher's own attendance to PRESENT", async () => {
@@ -95,9 +99,13 @@ describe('SessionAttendanceService.markStudents', () => {
       new ConflictException(AcademicsErrors.ATTENDANCE_NOT_OPEN)
     );
     const done = setup(sessionDoc({ status: SessionStatus.COMPLETED }));
-    await expect(done.service.markStudents(teacher, String(SESSION), [entry(A)], during)).rejects.toThrow(new ConflictException(AcademicsErrors.ATTENDANCE_CLOSED));
+    await expect(done.service.markStudents(teacher, String(SESSION), [entry(A)], during)).rejects.toThrow(
+      new ConflictException(AcademicsErrors.ATTENDANCE_CLOSED)
+    );
     const cancelled = setup(sessionDoc({ status: SessionStatus.CANCELLED }));
-    await expect(cancelled.service.markStudents(teacher, String(SESSION), [entry(A)], during)).rejects.toThrow(new ConflictException(AcademicsErrors.ATTENDANCE_CLOSED));
+    await expect(cancelled.service.markStudents(teacher, String(SESSION), [entry(A)], during)).rejects.toThrow(
+      new ConflictException(AcademicsErrors.ATTENDANCE_CLOSED)
+    );
   });
 
   it('ignores withdrawn students: they and strangers cannot be marked, nor can a student appear twice', async () => {
@@ -106,14 +114,18 @@ describe('SessionAttendanceService.markStudents', () => {
       new BadRequestException(AcademicsErrors.ATTENDANCE_STUDENT_INVALID)
     );
     await expect(service.markStudents(teacher, String(SESSION), [entry(id(99))], during)).rejects.toThrow(BadRequestException);
-    await expect(service.markStudents(teacher, String(SESSION), [entry(A), entry(A, AttendanceStatus.LATE)], during)).rejects.toThrow(BadRequestException);
+    await expect(service.markStudents(teacher, String(SESSION), [entry(A), entry(A, AttendanceStatus.LATE)], during)).rejects.toThrow(
+      BadRequestException
+    );
     expect(sessionModel.updateOne).not.toHaveBeenCalled();
   });
 
   it('closes the race with a submitted report: the guarded update matching nothing is ATTENDANCE_CLOSED', async () => {
     const { service, sessionModel } = setup();
     sessionModel.updateOne.mockReturnValue(mockQuery({ matchedCount: 0, modifiedCount: 0 }));
-    await expect(service.markStudents(teacher, String(SESSION), [entry(A)], during)).rejects.toThrow(new ConflictException(AcademicsErrors.ATTENDANCE_CLOSED));
+    await expect(service.markStudents(teacher, String(SESSION), [entry(A)], during)).rejects.toThrow(
+      new ConflictException(AcademicsErrors.ATTENDANCE_CLOSED)
+    );
   });
 });
 

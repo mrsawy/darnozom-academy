@@ -238,7 +238,7 @@ const CourseShowcase = () => {
                       {course.title}
                     </h3>
                     <p className="mb-4 text-sm text-gray-600">
-                      {t.rich('byInstructor', { instructor: () => <>{course.instructor}</> })}
+                      {t.rich('byInstructor', { instructor: () => course.instructor })}
                     </p>
                     <div className="mb-4 flex items-center justify-between">
                       <div className="flex items-center gap-2">

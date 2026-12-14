@@ -37,7 +37,10 @@ export class TeacherAvailabilityService {
   }
 
   async getMine(actor: AcademicsActor): Promise<AvailabilityView> {
-    const doc = await this.availabilityModel.findOne({ teacherId: oid(actor._id) }).lean().exec();
+    const doc = await this.availabilityModel
+      .findOne({ teacherId: oid(actor._id) })
+      .lean()
+      .exec();
     return this.toView(actor._id, doc);
   }
 
@@ -45,7 +48,10 @@ export class TeacherAvailabilityService {
     if (teacherId !== actor._id && !hasAnyRole(actor, ORG_WIDE_GROUP_READER_ROLES)) {
       throw new NotFoundException(AcademicsErrors.TEACHER_NOT_FOUND_IN_ORGANIZATION);
     }
-    const doc = await this.availabilityModel.findOne({ teacherId: oid(teacherId), organizationId: oid(actor.organizationId) }).lean().exec();
+    const doc = await this.availabilityModel
+      .findOne({ teacherId: oid(teacherId), organizationId: oid(actor.organizationId) })
+      .lean()
+      .exec();
     return this.toView(teacherId, doc);
   }
 
@@ -67,12 +73,7 @@ export class TeacherAvailabilityService {
     return this.saveAvailability(dto.teacherId, actor.organizationId, dto.timezone, dto.slots);
   }
 
-  private async saveAvailability(
-    teacherId: string,
-    organizationId: string,
-    timezone: string,
-    slots: AvailabilitySlot[]
-  ): Promise<AvailabilityView> {
+  private async saveAvailability(teacherId: string, organizationId: string, timezone: string, slots: AvailabilitySlot[]): Promise<AvailabilityView> {
     if (!isValidAvailability(slots)) throw new BadRequestException(AcademicsErrors.INVALID_AVAILABILITY);
 
     const groups = await this.groupModel
@@ -82,7 +83,7 @@ export class TeacherAvailabilityService {
       .exec();
     if (groups.length > 0) {
       const cohorts = await this.cohortModel
-        .find({ _id: { $in: groups.flatMap((group) => group.cohortId ? [group.cohortId] : []) } })
+        .find({ _id: { $in: groups.flatMap((group) => (group.cohortId ? [group.cohortId] : [])) } })
         .select('_id startDate')
         .lean()
         .exec();

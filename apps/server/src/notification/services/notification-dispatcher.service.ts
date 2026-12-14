@@ -57,13 +57,8 @@ export class NotificationDispatcherService {
   /**
    * Broadcast/multicast a notification across multiple channels simultaneously
    */
-  async sendMulti(
-    channels: NotificationChannel[],
-    payload: NotificationMessagePayload
-  ): Promise<NotificationSendResult[]> {
-    const results = await Promise.allSettled(
-      channels.map(async (channel) => this.send(channel, payload))
-    );
+  async sendMulti(channels: NotificationChannel[], payload: NotificationMessagePayload): Promise<NotificationSendResult[]> {
+    const results = await Promise.allSettled(channels.map(async (channel) => this.send(channel, payload)));
 
     return results.map((res, index) => {
       const channel = channels[index];

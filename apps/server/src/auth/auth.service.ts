@@ -381,10 +381,7 @@ export class AuthService {
         // No rotation happened: either a concurrent request just rotated this
         // exact token (accept it through a short grace window and converge on the
         // winner's token) or the token is genuinely revoked/superseded.
-        const current = await this.userModel
-          .findOne({ _id, deletedAt: null, 'sessions.sid': sid })
-          .select('+sessions')
-          .lean();
+        const current = await this.userModel.findOne({ _id, deletedAt: null, 'sessions.sid': sid }).select('+sessions').lean();
         const entry = current?.sessions?.find((candidate) => candidate.sid === sid);
 
         const rotatedAt = entry?.rotatedAt ? new Date(entry.rotatedAt).getTime() : 0;

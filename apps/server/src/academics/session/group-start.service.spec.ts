@@ -34,7 +34,14 @@ function setup(group = readyGroup()) {
     syncReadiness: jest.fn(async (id) => ({ _id: id, status: GroupStatus.RUNNING })),
   };
   const taskClosing = { closeDoneItems: jest.fn(async () => 0), closeAll: jest.fn(async () => 0) };
-  const service = new GroupStartService(groupModel as never, cohortModel as never, sessionModel as never, connection as never, state as never, taskClosing as never);
+  const service = new GroupStartService(
+    groupModel as never,
+    cohortModel as never,
+    sessionModel as never,
+    connection as never,
+    state as never,
+    taskClosing as never
+  );
   return { service, groupModel, cohortModel, sessionModel, state, dbSession, connection };
 }
 
@@ -52,7 +59,11 @@ describe('GroupStartService', () => {
     const [docs, insertOptions] = sessionModel.insertMany.mock.calls[0];
     expect(insertOptions).toEqual({ session: dbSession });
     expect(docs.map((d: { sequence: number }) => d.sequence)).toEqual([1, 2, 3]);
-    expect(docs.map((d: { startsAt: Date }) => d.startsAt.toISOString())).toEqual(['2026-10-12T10:00:00.000Z', '2026-10-19T10:00:00.000Z', '2026-10-26T10:00:00.000Z']);
+    expect(docs.map((d: { startsAt: Date }) => d.startsAt.toISOString())).toEqual([
+      '2026-10-12T10:00:00.000Z',
+      '2026-10-19T10:00:00.000Z',
+      '2026-10-26T10:00:00.000Z',
+    ]);
     expect(docs[0]).toMatchObject({ organizationId: ORG, groupId, teacherId, status: SessionStatus.SCHEDULED, attendance: [] });
     expect(dbSession.endSession).toHaveBeenCalled();
   });
@@ -75,11 +86,13 @@ describe('GroupStartService', () => {
 
   it('uses exact imported dates rather than generating weekly sessions', async () => {
     const entry = { startsAt: new Date('2026-12-23T15:30:00Z'), endsAt: new Date('2026-12-23T16:15:00Z') };
-    const { service, sessionModel } = setup(readyGroup({
-      totalSessions: 1,
-      startDate: new Date('2026-12-23T00:00:00Z'),
-      plannedSessions: [entry],
-    }));
+    const { service, sessionModel } = setup(
+      readyGroup({
+        totalSessions: 1,
+        startDate: new Date('2026-12-23T00:00:00Z'),
+        plannedSessions: [entry],
+      })
+    );
     await service.start(actor, String(groupId));
     expect(sessionModel.insertMany.mock.calls[0][0]).toEqual([
       expect.objectContaining({ ...entry, sequence: 1, teacherId, status: SessionStatus.SCHEDULED }),

@@ -19,7 +19,10 @@ import { LedgerTable } from '@/components/organs/billing/ledger-table';
 import { ManualTransferPayPanel } from '@/components/organs/billing/manual-transfer-pay-panel';
 import { PaymentStatusBadge } from '@/components/organs/billing/payment-status-badge';
 import { PayDialog } from './__components/pay-dialog';
-import { OutstandingSubscriptions, type OutstandingSubscriptionRow } from './__components/outstanding-subscriptions';
+import {
+  OutstandingSubscriptions,
+  type OutstandingSubscriptionRow,
+} from './__components/outstanding-subscriptions';
 import { uploadFileToS3 } from '@/lib/actions/file/uploadFile';
 import { Currency, FamilyPaymentState } from '@darnozom/shared-types';
 
@@ -43,17 +46,23 @@ export default function ParentPaymentsPage() {
   const [retryPaymentId, setRetryPaymentId] = useState<string | null>(null);
 
   const rejectedPayments = myPayments.filter((p) => p.status === FamilyPaymentState.REJECTED);
-  const underReviewPayments = myPayments.filter((p) => p.status === FamilyPaymentState.PENDING_REVIEW);
+  const underReviewPayments = myPayments.filter(
+    (p) => p.status === FamilyPaymentState.PENDING_REVIEW
+  );
   const retryTarget = rejectedPayments.find((p) => p._id === retryPaymentId);
-  const retryConfig = retryTarget ? paymentMethodConfigs.find((c) => c._id === retryTarget.paymentMethodConfigId) : null;
+  const retryConfig = retryTarget
+    ? paymentMethodConfigs.find((c) => c._id === retryTarget.paymentMethodConfigId)
+    : null;
 
-  const outstandingRows: OutstandingSubscriptionRow[] = (statement?.openSubscriptions ?? []).map((balance) => {
-    const subscription = subscriptions.find((s) => s._id === balance.subscriptionId);
-    const studentNames = balance.studentIds
-      .map((id) => children.find((c) => c._id === id)?.firstName)
-      .filter((name): name is string => Boolean(name));
-    return { balance, subscription, studentNames };
-  });
+  const outstandingRows: OutstandingSubscriptionRow[] = (statement?.openSubscriptions ?? []).map(
+    (balance) => {
+      const subscription = subscriptions.find((s) => s._id === balance.subscriptionId);
+      const studentNames = balance.studentIds
+        .map((id) => children.find((c) => c._id === id)?.firstName)
+        .filter((name): name is string => typeof name === 'string' && name.length > 0);
+      return { balance, subscription, studentNames };
+    }
+  );
 
   const handlePay = async (data: {
     method: string;
@@ -129,11 +138,15 @@ export default function ParentPaymentsPage() {
             const subscription = subscriptions.find((s) => s._id === payment.subscriptionId);
             const studentNames = (subscription?.items ?? [])
               .map((item) => children.find((c) => c._id === item.studentId)?.firstName)
-              .filter((name): name is string => Boolean(name));
+              .filter((name): name is string => typeof name === 'string' && name.length > 0);
             return (
-              <div key={payment._id} className="flex items-center justify-between gap-4 rounded-md border p-3 text-sm">
+              <div
+                key={payment._id}
+                className="flex items-center justify-between gap-4 rounded-md border p-3 text-sm">
                 <div className="space-y-1">
-                  <p className="font-medium">{payment.methodSnapshot?.label ?? t(`method.${payment.method}`)}</p>
+                  <p className="font-medium">
+                    {payment.methodSnapshot?.label ?? t(`method.${payment.method}`)}
+                  </p>
                   {studentNames.length > 0 || subscription ? (
                     <p className="text-muted-foreground text-xs">
                       {studentNames.join(', ')}

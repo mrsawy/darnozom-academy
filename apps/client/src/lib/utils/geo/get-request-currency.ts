@@ -1,3 +1,4 @@
+// eslint-disable-next-line import/no-unresolved -- `server-only` is a Next.js build-time marker package
 import 'server-only';
 import { headers } from 'next/headers';
 import { currencyFromCountryCode, type Currency } from '@darnozom/shared-types';

@@ -34,7 +34,14 @@ const sessionDoc = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const ev = (studentId: Types.ObjectId, score = 4, note?: string) => ({ studentId: String(studentId), participation: score, understanding: score, behavior: score, homework: score, ...(note ? { note } : {}) });
+const ev = (studentId: Types.ObjectId, score = 4, note?: string) => ({
+  studentId: String(studentId),
+  participation: score,
+  understanding: score,
+  behavior: score,
+  homework: score,
+  ...(note ? { note } : {}),
+});
 
 function setup(session = sessionDoc()) {
   const sessionModel = { updateOne: jest.fn().mockReturnValue(mockQuery({ modifiedCount: 1 })) };
@@ -43,7 +50,7 @@ function setup(session = sessionDoc()) {
     activeStudentIds: jest.fn().mockResolvedValue([String(A), String(B)]), // WITHDRAWN student is not active
     reload: jest.fn().mockResolvedValue({ reloaded: true }),
   };
-  const completion = { onClosed: jest.fn().mockResolvedValue(undefined) };
+  const completion = { onClosed: jest.fn().mockResolvedValue(undefined as never) };
   return { service: new SessionReportService(sessionModel as never, state as never, completion as never), sessionModel, state, completion };
 }
 
@@ -63,7 +70,10 @@ describe('SessionReportService.submit', () => {
       submittedBy: TEACHER,
       submittedAt: after,
     });
-    expect(completion.onClosed).toHaveBeenCalledWith(expect.objectContaining({ _id: SESSION, status: SessionStatus.COMPLETED }), SessionStatus.COMPLETED);
+    expect(completion.onClosed).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: SESSION, status: SessionStatus.COMPLETED }),
+      SessionStatus.COMPLETED
+    );
   });
 
   it('may be submitted while still SCHEDULED once the class has started', async () => {
@@ -84,7 +94,9 @@ describe('SessionReportService.submit', () => {
     await expect(service.submit(actorOf(Roles.COORDINATOR), String(SESSION), { evaluations: [ev(A), ev(B)] }, after)).rejects.toThrow(
       new ForbiddenException(AcademicsErrors.NOT_SESSION_TEACHER)
     );
-    await expect(service.submit(actorOf(Roles.INSTRUCTOR), String(SESSION), { evaluations: [ev(A), ev(B)] }, after)).rejects.toThrow(ForbiddenException);
+    await expect(service.submit(actorOf(Roles.INSTRUCTOR), String(SESSION), { evaluations: [ev(A), ev(B)] }, after)).rejects.toThrow(
+      ForbiddenException
+    );
     expect(sessionModel.updateOne).not.toHaveBeenCalled();
   });
 
@@ -119,7 +131,9 @@ describe('SessionReportService.submit', () => {
 
   it('requires one in-range evaluation per student', async () => {
     const { service } = setup();
-    await expect(service.submit(teacher, String(SESSION), { evaluations: [ev(A)] }, after)).rejects.toThrow(new BadRequestException(AcademicsErrors.REPORT_INVALID));
+    await expect(service.submit(teacher, String(SESSION), { evaluations: [ev(A)] }, after)).rejects.toThrow(
+      new BadRequestException(AcademicsErrors.REPORT_INVALID)
+    );
     await expect(service.submit(teacher, String(SESSION), { evaluations: [ev(A, 6), ev(B)] }, after)).rejects.toThrow(BadRequestException);
     await expect(service.submit(teacher, String(SESSION), { evaluations: [ev(A, 0), ev(B)] }, after)).rejects.toThrow(BadRequestException);
   });
@@ -143,7 +157,12 @@ describe('SessionReportService.edit', () => {
 
   it('replaces the evaluations within 24 hours and keeps who/when it was first submitted', async () => {
     const { service, sessionModel, completion } = setup(done());
-    await service.edit(teacher, String(SESSION), { evaluations: [ev(A, 5), ev(B, 5), ev(WITHDRAWN, 2)], summary: 'updated' }, new Date('2026-10-13T10:00:00Z'));
+    await service.edit(
+      teacher,
+      String(SESSION),
+      { evaluations: [ev(A, 5), ev(B, 5), ev(WITHDRAWN, 2)], summary: 'updated' },
+      new Date('2026-10-13T10:00:00Z')
+    );
     const [filter, update] = sessionModel.updateOne.mock.calls[0];
     expect(filter).toEqual({ _id: SESSION, status: SessionStatus.COMPLETED });
     expect(update.$set.report.submittedAt).toBe(submittedAt);
@@ -163,9 +182,9 @@ describe('SessionReportService.edit', () => {
 
   it('rejects edits by staff and by a session without a report', async () => {
     const staff = setup(done());
-    await expect(staff.service.edit(actorOf(Roles.COORDINATOR), String(SESSION), { evaluations: [ev(A), ev(B)] }, new Date('2026-10-13T10:00:00Z'))).rejects.toThrow(
-      new ForbiddenException(AcademicsErrors.NOT_SESSION_TEACHER)
-    );
+    await expect(
+      staff.service.edit(actorOf(Roles.COORDINATOR), String(SESSION), { evaluations: [ev(A), ev(B)] }, new Date('2026-10-13T10:00:00Z'))
+    ).rejects.toThrow(new ForbiddenException(AcademicsErrors.NOT_SESSION_TEACHER));
     const none = setup();
     await expect(none.service.edit(teacher, String(SESSION), { evaluations: [ev(A), ev(B)] }, after)).rejects.toThrow(
       new ConflictException(AcademicsErrors.REPORT_NOT_SUBMITTED)
@@ -174,6 +193,8 @@ describe('SessionReportService.edit', () => {
 
   it('still validates the evaluations', async () => {
     const { service } = setup(done());
-    await expect(service.edit(teacher, String(SESSION), { evaluations: [ev(A, 9), ev(B)] }, new Date('2026-10-13T10:00:00Z'))).rejects.toThrow(BadRequestException);
+    await expect(service.edit(teacher, String(SESSION), { evaluations: [ev(A, 9), ev(B)] }, new Date('2026-10-13T10:00:00Z'))).rejects.toThrow(
+      BadRequestException
+    );
   });
 });

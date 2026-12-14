@@ -18,7 +18,10 @@ import type {
   IPaymentMethodOption,
   UpdateSubscriptionFormValues,
 } from '@/lib/types/billing/billing';
-import type { IPaymentMethodConfig, IPaymentMethodFieldInput } from '@/lib/types/billing/payment-method-config';
+import type {
+  IPaymentMethodConfig,
+  IPaymentMethodFieldInput,
+} from '@/lib/types/billing/payment-method-config';
 import type { PaymentProvider } from '@darnozom/shared-types';
 
 const ROOT = 'billing';
@@ -28,7 +31,8 @@ export const billingKeys = {
   groupSubscriptions: (groupId: string) => [ROOT, 'group-subscriptions', groupId] as const,
   familySubscriptions: (familyId: string) => [ROOT, 'family-subscriptions', familyId] as const,
   statement: (familyId: string) => [ROOT, 'statement', familyId] as const,
-  receiptQueue: (filter?: { status?: string; groupId?: string }) => [ROOT, 'receipt-queue', filter ?? {}] as const,
+  receiptQueue: (filter?: { status?: string; groupId?: string }) =>
+    [ROOT, 'receipt-queue', filter ?? {}] as const,
   methods: [ROOT, 'methods'] as const,
   allMethods: [ROOT, 'all-methods'] as const,
   paymentMethodConfigs: [ROOT, 'payment-method-configs'] as const,
@@ -36,7 +40,10 @@ export const billingKeys = {
   myFamilyPayments: [ROOT, 'my-family-payments'] as const,
 };
 
-export function useBillingMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, extraInvalidateRoots: string[] = []) {
+export function useBillingMutation<TVars, TResult>(
+  fn: (vars: TVars) => Promise<TResult>,
+  extraInvalidateRoots: string[] = []
+) {
   const queryClient = useQueryClient();
   const t = useTranslations('Billing');
   const tErrors = useTranslations('errors');
@@ -82,7 +89,8 @@ export const useStatement = (familyId: string, enabled = true) =>
 export const useReceiptQueue = (filter?: { status?: string; groupId?: string }, enabled = true) =>
   useQuery({
     queryKey: billingKeys.receiptQueue(filter),
-    queryFn: async (): Promise<IFamilyPayment[]> => unwrap(await billingApi.getReceiptQueue(filter)),
+    queryFn: async (): Promise<IFamilyPayment[]> =>
+      unwrap(await billingApi.getReceiptQueue(filter)),
     enabled,
   });
 
@@ -136,7 +144,8 @@ export const useInitiatePayment = () =>
 
 export const useAttachReceipt = () =>
   useBillingMutation(
-    async (vars: { paymentId: string; fileKey: string }) => unwrap(await billingApi.attachReceipt(vars.paymentId, vars.fileKey)),
+    async (vars: { paymentId: string; fileKey: string }) =>
+      unwrap(await billingApi.attachReceipt(vars.paymentId, vars.fileKey)),
     ['academics']
   );
 
@@ -155,28 +164,34 @@ export const useRecordOfflinePayment = () =>
 
 export const useRejectPayment = () =>
   useBillingMutation(
-    async (vars: { paymentId: string; reason: string }) => unwrap(await billingApi.rejectPayment(vars.paymentId, vars.reason)),
+    async (vars: { paymentId: string; reason: string }) =>
+      unwrap(await billingApi.rejectPayment(vars.paymentId, vars.reason)),
     ['academics']
   );
 
 export const useBillingSettings = (enabled = true) =>
   useQuery({
     queryKey: billingKeys.settings,
-    queryFn: async (): Promise<{ enabledFamilyPaymentMethods: string[]; academyFeeGatewayProvider: PaymentProvider | null }> =>
-      unwrap(await billingApi.getBillingSettings()),
+    queryFn: async (): Promise<{
+      enabledFamilyPaymentMethods: string[];
+      academyFeeGatewayProvider: PaymentProvider | null;
+    }> => unwrap(await billingApi.getBillingSettings()),
     enabled,
   });
 
 export const useUpdateBillingSettings = () =>
   useBillingMutation(
-    async (data: { enabledFamilyPaymentMethods: string[]; academyFeeGatewayProvider: PaymentProvider | null }) =>
-      unwrap(await billingApi.updateBillingSettings(data))
+    async (data: {
+      enabledFamilyPaymentMethods: string[];
+      academyFeeGatewayProvider: PaymentProvider | null;
+    }) => unwrap(await billingApi.updateBillingSettings(data))
   );
 
 export const usePaymentMethodConfigs = (enabled = true) =>
   useQuery({
     queryKey: billingKeys.paymentMethodConfigs,
-    queryFn: async (): Promise<IPaymentMethodConfig[]> => unwrap(await billingApi.listPaymentMethodConfigs()),
+    queryFn: async (): Promise<IPaymentMethodConfig[]> =>
+      unwrap(await billingApi.listPaymentMethodConfigs()),
     enabled,
   });
 
@@ -205,6 +220,7 @@ export const useMyFamilyPayments = (enabled = true) =>
 export const useAllSubscriptions = (query: ListSubscriptionsQuery = {}, enabled = true) =>
   useQuery({
     queryKey: billingKeys.allSubscriptions(query),
-    queryFn: async (): Promise<ISubscriptionOverview> => unwrap(await billingApi.listAllSubscriptions(query)),
+    queryFn: async (): Promise<ISubscriptionOverview> =>
+      unwrap(await billingApi.listAllSubscriptions(query)),
     enabled,
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { Currency, FamilyPaymentState } from '@darnozom/shared-types';
 import { ReceiptQueue } from './receipt-queue';
 import type { IFamilyPayment } from '@/lib/types/billing/billing';
@@ -11,7 +11,10 @@ vi.mock('next-intl', () => ({
 }));
 
 vi.mock('@/lib/actions/file/getPreSignedUrl', () => ({
-  getFileUrl: vi.fn(async ({ fileKey }: { fileKey: string }) => `https://bucket.s3.amazonaws.com/${fileKey}?signed=1`),
+  getFileUrl: vi.fn(
+    async ({ fileKey }: { fileKey: string }) =>
+      `https://bucket.s3.amazonaws.com/${fileKey}?signed=1`
+  ),
 }));
 
 const PAYMENT: IFamilyPayment = {
@@ -44,14 +47,17 @@ describe('ReceiptQueue', () => {
       <ReceiptQueue payments={[PAYMENT]} isLoading={false} onApprove={vi.fn()} onReject={vi.fn()} />
     );
     const receiptLink = await screen.findByRole('link', { name: 'receipt' });
-    expect(receiptLink).toHaveAttribute('href', 'https://bucket.s3.amazonaws.com/receipts/p1.jpg?signed=1');
+    expect(receiptLink).toHaveAttribute(
+      'href',
+      'https://bucket.s3.amazonaws.com/receipts/p1.jpg?signed=1'
+    );
   });
 
   it('shows no receipt link until the S3 url resolves', async () => {
     render(
       <ReceiptQueue payments={[PAYMENT]} isLoading={false} onApprove={vi.fn()} onReject={vi.fn()} />
     );
-    await waitFor(() => expect(screen.getByRole('link', { name: 'receipt' })).toBeInTheDocument());
+    expect(await screen.findByRole('link', { name: 'receipt' })).toBeInTheDocument();
   });
 
   it('passes payment id on approve', () => {
@@ -106,7 +112,9 @@ describe('ReceiptQueue', () => {
       method: 'MANUAL_TRANSFER',
       methodSnapshot: { label: 'InstaPay', fields: [] },
     };
-    render(<ReceiptQueue payments={[payment]} isLoading={false} onApprove={vi.fn()} onReject={vi.fn()} />);
+    render(
+      <ReceiptQueue payments={[payment]} isLoading={false} onApprove={vi.fn()} onReject={vi.fn()} />
+    );
     expect(screen.getByText('InstaPay')).toBeInTheDocument();
   });
 

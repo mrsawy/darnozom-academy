@@ -14,7 +14,8 @@ export function PaymentStatusBadge({ status }: { status: PaymentStatusBadgeValue
   const t = useTranslations('Billing');
 
   return (
-    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${STYLES[status]}`}>
+    <span
+      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${STYLES[status]}`}>
       {t(`status.${status}`)}
     </span>
   );

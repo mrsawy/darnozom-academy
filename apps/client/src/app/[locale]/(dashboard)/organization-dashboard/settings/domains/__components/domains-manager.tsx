@@ -38,7 +38,7 @@ import { SeoFilesCard } from './seo-files-card/seo-files-card';
 function liveOrigin(hostname: string): string {
   const isLocalTestHost = hostname.endsWith('.test') || hostname.endsWith('.127.0.0.1.sslip.io');
   return isLocalTestHost
-    ? `http://${hostname}:${typeof window !== 'undefined' && window.location.port ? window.location.port : '3065'}`
+    ? `http://${hostname}:${globalThis.window !== undefined && globalThis.location.port ? globalThis.location.port : '3065'}`
     : `https://${hostname}`;
 }
 
@@ -68,10 +68,10 @@ function DomainCard({
         : 'secondary';
 
   return (
-    <div className="bg-card rounded-xl border p-6 shadow-xs space-y-5">
+    <div className="bg-card space-y-5 rounded-xl border p-6 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <IconWorld className="h-5 w-5 text-primary" />
+          <IconWorld className="text-primary h-5 w-5" />
           <h2 className="font-mono text-base font-semibold break-all" dir="ltr">
             {domain.hostname}
           </h2>
@@ -90,23 +90,23 @@ function DomainCard({
             type="button"
             variant="ghost"
             onClick={() => {
-              if (window.confirm(t('removeConfirm', { hostname: domain.hostname }))) {
+              if (globalThis.confirm(t('removeConfirm', { hostname: domain.hostname }))) {
                 removeMutation.mutate(domain.hostname);
               }
             }}
             disabled={removeMutation.isPending}>
-            <IconTrash className="mr-1.5 h-4 w-4 text-destructive" />
+            <IconTrash className="text-destructive mr-1.5 h-4 w-4" />
             {t('removeDomain')}
           </Button>
         </div>
       </div>
 
-      {domain.lastError && status === CustomDomainStatus.FAILED && (
+      {domain.lastError && status === CustomDomainStatus.FAILED ? (
         <Alert variant="destructive">
           <AlertTitle>{t('verificationErrorTitle')}</AlertTitle>
           <AlertDescription>{domain.lastError}</AlertDescription>
         </Alert>
-      )}
+      ) : null}
 
       {status === CustomDomainStatus.VERIFIED && (
         <Alert>
@@ -216,7 +216,7 @@ export function DomainsManager() {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={handleAdd} className="bg-card rounded-xl border p-6 shadow-xs space-y-3">
+      <form onSubmit={handleAdd} className="bg-card space-y-3 rounded-xl border p-6 shadow-xs">
         <Label htmlFor="custom-domain-input">{t('addDomainLabel')}</Label>
         <div className="flex flex-wrap gap-2">
           <Input
@@ -228,7 +228,9 @@ export function DomainsManager() {
             disabled={isLoading || addMutation.isPending || atLimit}
             className="max-w-md font-mono text-sm"
           />
-          <Button type="submit" disabled={!hostnameInput.trim() || addMutation.isPending || atLimit}>
+          <Button
+            type="submit"
+            disabled={!hostnameInput.trim() || addMutation.isPending || atLimit}>
             <IconPlus className="mr-1.5 h-4 w-4" />
             {t('addDomain')}
           </Button>

@@ -27,16 +27,6 @@ export interface ScheduleInput {
 
 export const monthlyIdempotencyKey = (subscriptionId: string, dueAt: Date): string => `monthly:${subscriptionId}:${dueAt.toISOString()}`;
 
-const earliest = (items: ScheduleItem[]): ScheduleItem => {
-  let best = items[0];
-  for (let i = 1; i < items.length; i++) {
-    if (items[i].startDate.getTime() < best.startDate.getTime()) {
-      best = items[i];
-    }
-  }
-  return best;
-};
-
 /**
  * The charges a subscription posts the moment it is created.
  *

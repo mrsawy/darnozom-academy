@@ -3,14 +3,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import {
-  Search,
-  BookOpen,
-  ShoppingBag,
-  Check,
-  AlertCircle,
-  Sparkles,
-} from 'lucide-react';
+import { Search, BookOpen, ShoppingBag, Check, AlertCircle, Sparkles } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -60,7 +53,7 @@ export default function BooksPage() {
         });
       }
     });
-    return Array.from(set);
+    return [...set];
   }, [products]);
 
   // Filtered products list
@@ -76,7 +69,12 @@ export default function BooksPage() {
           (p.metadata as Record<string, unknown> | undefined)?.author || ''
         ).toLowerCase();
 
-        if (!title.includes(q) && !desc.includes(q) && !subtitle.includes(q) && !author.includes(q)) {
+        if (
+          !title.includes(q) &&
+          !desc.includes(q) &&
+          !subtitle.includes(q) &&
+          !author.includes(q)
+        ) {
           return false;
         }
       }
@@ -85,8 +83,7 @@ export default function BooksPage() {
       if (selectedCategory !== 'all') {
         const metaCat = (p.metadata as Record<string, unknown> | undefined)?.category;
         const matchesCat =
-          metaCat === selectedCategory ||
-          p.categories?.some((c) => c.name === selectedCategory);
+          metaCat === selectedCategory || p.categories?.some((c) => c.name === selectedCategory);
         if (!matchesCat) return false;
       }
 
@@ -121,6 +118,7 @@ export default function BooksPage() {
       setAddedVariantId(variant.id);
       setTimeout(() => setAddedVariantId(null), 2000);
     } catch (err) {
+      // eslint-disable-next-line no-console -- client-side failure log; there is no other error reporter on this page
       console.error('Quick add failed:', err);
     }
   };
@@ -128,16 +126,16 @@ export default function BooksPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       {/* Header Banner */}
-      <div className="mb-8 rounded-2xl bg-gradient-to-r from-primary/10 via-primary/5 to-muted p-6 sm:p-10">
-        <div className="flex flex-col gap-3 max-w-2xl">
-          <div className="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wide">
+      <div className="from-primary/10 via-primary/5 to-muted mb-8 rounded-2xl bg-gradient-to-r p-6 sm:p-10">
+        <div className="flex max-w-2xl flex-col gap-3">
+          <div className="text-primary flex items-center gap-2 text-xs font-semibold tracking-wide uppercase">
             <Sparkles className="h-4 w-4" />
             <span>{t('bannerEyebrow')}</span>
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl text-foreground">
+          <h1 className="text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl">
             {t('title')}
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          <p className="text-muted-foreground text-sm leading-relaxed sm:text-base">
             {t('subtitle')}
           </p>
         </div>
@@ -145,47 +143,47 @@ export default function BooksPage() {
 
       {/* Filter & Search Bar */}
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="relative max-w-md flex-1">
+          <Search className="text-muted-foreground absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('searchPlaceholder')}
-            className="ps-9 h-10"
+            className="h-10 ps-9"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Format selector */}
-          <div className="flex items-center rounded-lg border bg-muted/20 p-1 text-xs">
+          <div className="bg-muted/20 flex items-center rounded-lg border p-1 text-xs">
             <button
+              type="button"
               onClick={() => setSelectedFormat('all')}
               className={`rounded px-3 py-1.5 font-medium transition-colors ${
                 selectedFormat === 'all'
-                  ? 'bg-background shadow-xs text-foreground'
+                  ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
+              }`}>
               {t('formats.all')}
             </button>
             <button
+              type="button"
               onClick={() => setSelectedFormat('paper')}
               className={`rounded px-3 py-1.5 font-medium transition-colors ${
                 selectedFormat === 'paper'
-                  ? 'bg-background shadow-xs text-foreground'
+                  ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
+              }`}>
               {t('formats.paper')}
             </button>
             <button
+              type="button"
               onClick={() => setSelectedFormat('digital')}
               className={`rounded px-3 py-1.5 font-medium transition-colors ${
                 selectedFormat === 'digital'
-                  ? 'bg-background shadow-xs text-foreground'
+                  ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
+              }`}>
               {t('formats.digital')}
             </button>
           </div>
@@ -197,8 +195,7 @@ export default function BooksPage() {
                 variant={selectedCategory === 'all' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => setSelectedCategory('all')}
-                className="text-xs h-8"
-              >
+                className="h-8 text-xs">
                 {t('allCategories')}
               </Button>
               {categories.map((cat) => (
@@ -207,8 +204,7 @@ export default function BooksPage() {
                   variant={selectedCategory === cat ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => setSelectedCategory(cat)}
-                  className="text-xs h-8 capitalize"
-                >
+                  className="h-8 text-xs capitalize">
                   {cat}
                 </Button>
               ))}
@@ -218,40 +214,40 @@ export default function BooksPage() {
       </div>
 
       {/* Loading State */}
-      {isLoading && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <Card key={i} className="overflow-hidden animate-pulse">
-              <div className="aspect-[3/4] bg-muted" />
-              <CardContent className="p-4 space-y-3">
-                <div className="h-4 bg-muted rounded w-3/4" />
-                <div className="h-3 bg-muted rounded w-1/2" />
-                <div className="h-4 bg-muted rounded w-1/3" />
+            <Card key={i} className="animate-pulse overflow-hidden">
+              <div className="bg-muted aspect-[3/4]" />
+              <CardContent className="space-y-3 p-4">
+                <div className="bg-muted h-4 w-3/4 rounded" />
+                <div className="bg-muted h-3 w-1/2 rounded" />
+                <div className="bg-muted h-4 w-1/3 rounded" />
               </CardContent>
             </Card>
           ))}
         </div>
-      )}
+      ) : null}
 
       {/* Error State */}
-      {isError && (
-        <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-8 text-center">
-          <AlertCircle className="mx-auto h-8 w-8 text-destructive mb-3" />
-          <h3 className="font-semibold text-lg mb-1">{t('errorTitle')}</h3>
-          <p className="text-sm text-muted-foreground mb-4">{t('errorMessage')}</p>
+      {isError ? (
+        <div className="border-destructive/20 bg-destructive/5 rounded-xl border p-8 text-center">
+          <AlertCircle className="text-destructive mx-auto mb-3 h-8 w-8" />
+          <h3 className="mb-1 text-lg font-semibold">{t('errorTitle')}</h3>
+          <p className="text-muted-foreground mb-4 text-sm">{t('errorMessage')}</p>
           <Button variant="outline" onClick={() => refetch()}>
             {t('retry')}
           </Button>
         </div>
-      )}
+      ) : null}
 
       {/* Empty State */}
       {!isLoading && !isError && filteredProducts.length === 0 && (
         <div className="rounded-xl border border-dashed p-12 text-center">
-          <BookOpen className="mx-auto h-12 w-12 text-muted-foreground/50 mb-3" />
-          <h3 className="font-semibold text-lg mb-1">{t('emptyTitle')}</h3>
-          <p className="text-sm text-muted-foreground mb-4">{t('emptyMessage')}</p>
-          {(search || selectedCategory !== 'all' || selectedFormat !== 'all') && (
+          <BookOpen className="text-muted-foreground/50 mx-auto mb-3 h-12 w-12" />
+          <h3 className="mb-1 text-lg font-semibold">{t('emptyTitle')}</h3>
+          <p className="text-muted-foreground mb-4 text-sm">{t('emptyMessage')}</p>
+          {search || selectedCategory !== 'all' || selectedFormat !== 'all' ? (
             <Button
               variant="outline"
               size="sm"
@@ -259,24 +255,21 @@ export default function BooksPage() {
                 setSearch('');
                 setSelectedCategory('all');
                 setSelectedFormat('all');
-              }}
-            >
+              }}>
               {t('clearFilters')}
             </Button>
-          )}
+          ) : null}
         </div>
       )}
 
       {/* Product Grid */}
       {!isLoading && !isError && filteredProducts.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {filteredProducts.map((product) => {
             const author = (product.metadata as Record<string, unknown> | undefined)?.author as
-              | string
-              | undefined;
+              string | undefined;
             const category = (product.metadata as Record<string, unknown> | undefined)?.category as
-              | string
-              | undefined;
+              string | undefined;
 
             // Determine formats available
             const hasPaper = product.variants?.some(
@@ -296,12 +289,10 @@ export default function BooksPage() {
             const firstVariant = product.variants?.[0];
             const priceAmount =
               firstVariant?.calculated_price?.calculated_amount ??
-              (firstVariant as unknown as { prices?: Array<{ amount: number }> })?.prices?.[0]
-                ?.amount ??
+              (firstVariant as unknown as { prices?: { amount: number }[] })?.prices?.[0]?.amount ??
               0;
             const currencyCode = (
-              firstVariant?.calculated_price?.currency_code ||
-              'EGP'
+              firstVariant?.calculated_price?.currency_code || 'EGP'
             ).toUpperCase();
 
             const isItemAdded = firstVariant && addedVariantId === firstVariant.id;
@@ -309,13 +300,11 @@ export default function BooksPage() {
             return (
               <Card
                 key={product.id}
-                className="group flex flex-col overflow-hidden transition-all duration-200 hover:shadow-md hover:border-primary/40"
-              >
+                className="group hover:border-primary/40 flex flex-col overflow-hidden transition-all duration-200 hover:shadow-md">
                 {/* Book Thumbnail */}
                 <Link
                   href={`/books/${product.id}`}
-                  className="relative aspect-[3/4] w-full bg-muted overflow-hidden flex items-center justify-center"
-                >
+                  className="bg-muted relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden">
                   {product.thumbnail ? (
                     <img
                       src={product.thumbnail}
@@ -323,51 +312,50 @@ export default function BooksPage() {
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   ) : (
-                    <div className="flex flex-col items-center gap-2 text-muted-foreground p-6 text-center">
+                    <div className="text-muted-foreground flex flex-col items-center gap-2 p-6 text-center">
                       <BookOpen className="h-12 w-12 stroke-[1.5]" />
-                      <span className="text-xs font-medium line-clamp-2">{product.title}</span>
+                      <span className="line-clamp-2 text-xs font-medium">{product.title}</span>
                     </div>
                   )}
 
                   {/* Format Badges */}
-                  <div className="absolute top-2 start-2 flex flex-col gap-1">
-                    {hasDigital && (
-                      <Badge variant="info" className="text-[10px] py-0 px-1.5 shadow-xs">
+                  <div className="absolute start-2 top-2 flex flex-col gap-1">
+                    {hasDigital ? (
+                      <Badge variant="info" className="px-1.5 py-0 text-[10px] shadow-xs">
                         {t('digitalPdf')}
                       </Badge>
-                    )}
-                    {hasPaper && (
-                      <Badge variant="secondary" className="text-[10px] py-0 px-1.5 shadow-xs">
+                    ) : null}
+                    {hasPaper ? (
+                      <Badge variant="secondary" className="px-1.5 py-0 text-[10px] shadow-xs">
                         {t('paper')}
                       </Badge>
-                    )}
+                    ) : null}
                   </div>
                 </Link>
 
                 {/* Book Info */}
-                <CardContent className="flex flex-1 flex-col justify-between p-4 gap-3">
+                <CardContent className="flex flex-1 flex-col justify-between gap-3 p-4">
                   <div className="space-y-1.5">
-                    {category && (
-                      <span className="text-[11px] font-semibold text-primary uppercase tracking-wider">
+                    {category ? (
+                      <span className="text-primary text-[11px] font-semibold tracking-wider uppercase">
                         {category}
                       </span>
-                    )}
+                    ) : null}
                     <Link
                       href={`/books/${product.id}`}
-                      className="block font-semibold text-sm line-clamp-2 hover:text-primary transition-colors"
-                      title={product.title}
-                    >
+                      className="hover:text-primary line-clamp-2 block text-sm font-semibold transition-colors"
+                      title={product.title}>
                       {product.title}
                     </Link>
-                    {author && (
-                      <p className="text-xs text-muted-foreground line-clamp-1">{author}</p>
-                    )}
+                    {author ? (
+                      <p className="text-muted-foreground line-clamp-1 text-xs">{author}</p>
+                    ) : null}
                   </div>
 
-                  <div className="pt-2 border-t flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 border-t pt-2">
                     <div>
-                      <span className="text-xs text-muted-foreground me-1">{t('from')}</span>
-                      <span className="font-bold text-base text-foreground">
+                      <span className="text-muted-foreground me-1 text-xs">{t('from')}</span>
+                      <span className="text-foreground text-base font-bold">
                         {priceAmount} {currencyCode}
                       </span>
                     </div>
@@ -377,8 +365,7 @@ export default function BooksPage() {
                       variant={isItemAdded ? 'outline' : 'default'}
                       disabled={isMutating || !firstVariant}
                       onClick={(e) => handleQuickAdd(e, product)}
-                      className="h-8 px-2.5 text-xs gap-1.5"
-                    >
+                      className="h-8 gap-1.5 px-2.5 text-xs">
                       {isItemAdded ? (
                         <>
                           <Check className="h-3.5 w-3.5 text-emerald-600" />

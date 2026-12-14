@@ -20,7 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/atoms/select';
-import { useMessageTemplates, useRenderTemplate } from '@/lib/hooks/message-template/use-message-template.hook';
+import {
+  useMessageTemplates,
+  useRenderTemplate,
+} from '@/lib/hooks/message-template/use-message-template.hook';
 
 interface SendTemplateDialogProps {
   open: boolean;
@@ -29,7 +32,12 @@ interface SendTemplateDialogProps {
   students: { _id: string; name: string }[];
 }
 
-export function SendTemplateDialog({ open, onOpenChange, groupId, students }: SendTemplateDialogProps) {
+export function SendTemplateDialog({
+  open,
+  onOpenChange,
+  groupId,
+  students,
+}: SendTemplateDialogProps) {
   const t = useTranslations('MessageTemplates');
   const templateLocale: TemplateLocale = useLocale() === 'ar' ? 'ar' : 'en';
   const { data: templates = [], isLoading } = useMessageTemplates(open);
@@ -38,7 +46,8 @@ export function SendTemplateDialog({ open, onOpenChange, groupId, students }: Se
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [selectedStudentId, setSelectedStudentId] = useState('');
 
-  const selectedTemplate = templates.find((t) => t._id === selectedTemplateId) as IMessageTemplate | undefined;
+  const selectedTemplate = templates.find((t) => t._id === selectedTemplateId) as
+    IMessageTemplate | undefined;
   const needsStudent = selectedTemplate?.context === 'STUDENT';
 
   function handlePreview() {
@@ -81,7 +90,9 @@ export function SendTemplateDialog({ open, onOpenChange, groupId, students }: Se
                   {templates.map((tpl) => (
                     <SelectItem key={tpl._id} value={tpl._id}>
                       {tpl.name}
-                      <span className="text-muted-foreground ms-2 text-xs">({t(`context.${tpl.context}`)})</span>
+                      <span className="text-muted-foreground ms-2 text-xs">
+                        ({t(`context.${tpl.context}`)})
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -89,7 +100,7 @@ export function SendTemplateDialog({ open, onOpenChange, groupId, students }: Se
             )}
           </div>
 
-          {needsStudent && (
+          {needsStudent ? (
             <div className="space-y-1.5">
               <Label>{t('sendDialog.student')}</Label>
               <Select
@@ -110,27 +121,31 @@ export function SendTemplateDialog({ open, onOpenChange, groupId, students }: Se
                 </SelectContent>
               </Select>
             </div>
-          )}
+          ) : null}
 
-          {result && (
+          {result ? (
             <div className="space-y-2">
               <Label>{t('sendDialog.preview')}</Label>
-              <pre dir="auto" className="bg-muted rounded-md p-3 whitespace-pre-wrap text-sm font-mono">
+              <pre
+                dir="auto"
+                className="bg-muted rounded-md p-3 font-mono text-sm whitespace-pre-wrap">
                 {result.text}
               </pre>
               {result.missingVariables.length > 0 && (
                 <p className="text-destructive text-xs">
                   {t('sendDialog.missingVariables')}:{' '}
-                  {result.missingVariables.map((v) => t(`variables.${v}`)).join(templateLocale === 'ar' ? '، ' : ', ')}
+                  {result.missingVariables
+                    .map((v) => t(`variables.${v}`))
+                    .join(templateLocale === 'ar' ? '، ' : ', ')}
                 </p>
               )}
-              {result.waLink && (
+              {result.waLink ? (
                 <div className="space-y-1">
-                  {result.recipient && (
+                  {result.recipient ? (
                     <p className="text-muted-foreground text-xs">
                       {t(`sendDialog.recipient.${result.recipient}`)}
                     </p>
-                  )}
+                  ) : null}
                   <a
                     href={result.waLink}
                     target="_blank"
@@ -139,9 +154,9 @@ export function SendTemplateDialog({ open, onOpenChange, groupId, students }: Se
                     {t('sendDialog.openWhatsApp')}
                   </a>
                 </div>
-              )}
+              ) : null}
             </div>
-          )}
+          ) : null}
         </div>
 
         <DialogFooter>
@@ -151,9 +166,7 @@ export function SendTemplateDialog({ open, onOpenChange, groupId, students }: Se
           <Button
             onClick={handlePreview}
             disabled={
-              render.isPending ||
-              !selectedTemplateId ||
-              (needsStudent && !selectedStudentId)
+              render.isPending || !selectedTemplateId || (needsStudent && !selectedStudentId)
             }>
             {render.isPending ? t('sendDialog.rendering') : t('sendDialog.preview')}
           </Button>

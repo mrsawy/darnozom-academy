@@ -17,9 +17,7 @@ export function LedgerTable({ entries, balances, isLoading = false }: LedgerTabl
   const locale = useLocale();
 
   if (isLoading) {
-    return (
-      <LoadingState className="bg-card h-32 rounded-lg border p-6" />
-    );
+    return <LoadingState className="bg-card h-32 rounded-lg border p-6" />;
   }
 
   if (entries.length === 0) {

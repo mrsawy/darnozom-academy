@@ -9,7 +9,9 @@ describe('academicsKeys task entries', () => {
   });
 
   it('keys my-tasks by its query, so changing the filter refetches', () => {
-    expect(academicsKeys.myTasks({ status: TaskStatus.OPEN })).not.toEqual(academicsKeys.myTasks({}));
+    expect(academicsKeys.myTasks({ status: TaskStatus.OPEN })).not.toEqual(
+      academicsKeys.myTasks({})
+    );
   });
 
   it('keys group tasks by group', () => {

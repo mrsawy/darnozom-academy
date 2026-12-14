@@ -39,7 +39,7 @@ export default function ModuleContentsPage({
         </div>
       </div>
 
-      <ModuleContentsTable orgId={orgId} courseId={courseId} moduleId={moduleId} />
+      <ModuleContentsTable orgId={orgId} moduleId={moduleId} />
     </div>
   );
 }

@@ -41,7 +41,11 @@ export async function verifyCertificatePublic(token: string) {
   return createNatsRequest<PublicCertificateVerification>('certificates.verifyPublic', { token });
 }
 
-export async function setStudentFinalResult(groupId: string, studentId: string, finalResult: FinalResult) {
+export async function setStudentFinalResult(
+  groupId: string,
+  studentId: string,
+  finalResult: FinalResult
+) {
   return createAuthorizedNatsRequest('academics.groups.setFinalResult', {
     id: groupId,
     studentId,

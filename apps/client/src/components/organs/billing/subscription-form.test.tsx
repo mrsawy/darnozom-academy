@@ -17,7 +17,10 @@ const STUDENTS = [
 describe('SubscriptionForm', () => {
   it('offers exactly the one-time and monthly subscription types', () => {
     render(<SubscriptionForm students={STUDENTS} onSubmit={vi.fn()} isSubmitting={false} />);
-    expect(Object.values(SubscriptionType)).toEqual([SubscriptionType.FULL_COURSE, SubscriptionType.MONTHLY]);
+    expect(Object.values(SubscriptionType)).toEqual([
+      SubscriptionType.FULL_COURSE,
+      SubscriptionType.MONTHLY,
+    ]);
     for (const type of Object.values(SubscriptionType)) {
       expect(screen.getByRole('option', { name: `type.${type}` })).toBeInTheDocument();
     }

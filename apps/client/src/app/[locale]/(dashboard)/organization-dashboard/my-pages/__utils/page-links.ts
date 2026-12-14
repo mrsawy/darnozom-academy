@@ -41,7 +41,7 @@ export function resolvePageLink(
 ): string {
   if (!isPageLink(value)) return value;
   const target = value.slice(PAGE_LINK_PREFIX.length);
-  const here = location ?? (typeof window === 'undefined' ? undefined : window.location);
+  const here = location ?? (globalThis.window === undefined ? undefined : globalThis.location);
   if (here && !isPlatformHostname(here.hostname)) return `/${target}`;
   const org = organizationSlug || here?.pathname.match(/\/x\/([^/]+)\//)?.[1];
   return org ? `/x/${org}/${target}` : `/${target}`;
@@ -59,7 +59,7 @@ function parseTarget(href: string): { name: string; hash: string } {
   const hashIndex = href.indexOf('#');
   const hash = hashIndex === -1 ? '' : href.slice(hashIndex);
   const path = (hashIndex === -1 ? href : href.slice(0, hashIndex)).split('?')[0];
-  const base = path.split('/').filter(Boolean).pop() ?? '';
+  const base = path.split('/').findLast(Boolean) ?? '';
   return { name: slugify(base.replace(/\.[a-z0-9]+$/i, '')), hash };
 }
 

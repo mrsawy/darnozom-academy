@@ -117,12 +117,7 @@ export class GroupStudentsService {
     return this.state.syncReadiness(group._id);
   }
 
-  async setFinalResult(
-    actor: AcademicsActor,
-    id: string,
-    studentId: string,
-    finalResult: FinalResult
-  ): Promise<GroupView> {
+  async setFinalResult(actor: AcademicsActor, id: string, studentId: string, finalResult: FinalResult): Promise<GroupView> {
     const group = await this.state.loadInOrg(actor, id);
     if (group.status !== GroupStatus.RUNNING && group.status !== GroupStatus.COMPLETED) {
       throw new BadRequestException(CertificateErrors.GROUP_NOT_COMPLETED);

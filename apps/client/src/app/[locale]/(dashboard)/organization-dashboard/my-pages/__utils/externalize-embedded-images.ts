@@ -33,7 +33,7 @@ export type UploadEmbeddedImage = (file: File) => Promise<string>;
 function base64ToFile(mime: string, base64: string, name: string): File {
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.codePointAt(i) ?? 0;
   return new File([bytes], name, { type: mime });
 }
 
@@ -59,8 +59,8 @@ export const uploadImageToGallery: UploadEmbeddedImage = async (file) => {
 /** Parts of the document that never render, so their data URIs must not be uploaded. */
 function stripNonRendered(source: string): string {
   return source
-    .replace(/<script\b[\s\S]*?<\/script\s*>/gi, '')
-    .replace(/<link\b[^>]*\brel\s*=\s*["']?[^"'>]*icon[^>]*>/gi, '');
+    .replaceAll(/<script\b[\s\S]*?<\/script\s*>/gi, '')
+    .replaceAll(/<link\b[^>]*\brel\s*=\s*["']?[^"'>]*icon[^>]*>/gi, '');
 }
 
 export async function externalizeEmbeddedImages(
@@ -69,7 +69,7 @@ export async function externalizeEmbeddedImages(
   upload: UploadEmbeddedImage = uploadImageToGallery,
   baseName = 'imported',
   /** Shared between several calls so an image used by many files is uploaded once. */
-  cache: Map<string, string> = new Map()
+  cache = new Map<string, string>()
 ): Promise<ExternalizeResult> {
   const cleanHtml = stripNonRendered(html);
   const found = new Map<string, { mime: string; base64: string }>();
@@ -82,16 +82,17 @@ export async function externalizeEmbeddedImages(
   }
   if (found.size === 0) return { html, css, count: 0 };
 
-  const safeBase = baseName.replace(/[^a-z0-9-]+/gi, '-').replace(/^-+|-+$/g, '') || 'imported';
+  const safeBase =
+    baseName.replaceAll(/[^a-z0-9-]+/gi, '-').replaceAll(/^-+|-+$/g, '') || 'imported';
   const urls = cache;
   let index = 0;
   for (const [uri, { mime, base64 }] of found) {
     index++;
     if (urls.has(uri)) continue;
-    const ext = EXTENSIONS[mime] ?? mime.split('/')[1]?.replace(/[^a-z0-9]/g, '') ?? 'img';
+    const ext = EXTENSIONS[mime] ?? mime.split('/')[1]?.replaceAll(/[^a-z0-9]/g, '') ?? 'img';
     urls.set(uri, await upload(base64ToFile(mime, base64, `${safeBase}-${index}.${ext}`)));
   }
 
-  const swap = (source: string) => source.replace(EMBEDDED_IMAGE, (uri) => urls.get(uri) ?? uri);
+  const swap = (source: string) => source.replaceAll(EMBEDDED_IMAGE, (uri) => urls.get(uri) ?? uri);
   return { html: swap(html), css: swap(css), count: found.size };
 }

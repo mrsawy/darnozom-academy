@@ -82,7 +82,11 @@ import { RoleModule } from '../role/role.module';
     BillingReadService,
     {
       provide: FAMILY_PAYMENT_METHODS,
-      useFactory: (receipt: ReceiptUploadMethod, gateway: OnlineGatewayMethod, manualTransfer: ManualTransferMethod) => [receipt, gateway, manualTransfer],
+      useFactory: (receipt: ReceiptUploadMethod, gateway: OnlineGatewayMethod, manualTransfer: ManualTransferMethod) => [
+        receipt,
+        gateway,
+        manualTransfer,
+      ],
       inject: [ReceiptUploadMethod, OnlineGatewayMethod, ManualTransferMethod],
     },
   ],

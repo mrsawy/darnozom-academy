@@ -154,7 +154,10 @@ describe('PayrollService', () => {
     it('sums one line per group into a single statement for the teacher', async () => {
       const otherGroupId = new Types.ObjectId();
       groupModel.find.mockResolvedValue([group, { _id: otherGroupId, name: 'Hifz B', students: [] }]);
-      ruleService.effectiveForMonth.mockResolvedValue([rule(), rule({ groupId: otherGroupId, model: GroupPayModel.FIXED_PER_SUBSCRIPTION, rate: 10 })]);
+      ruleService.effectiveForMonth.mockResolvedValue([
+        rule(),
+        rule({ groupId: otherGroupId, model: GroupPayModel.FIXED_PER_SUBSCRIPTION, rate: 10 }),
+      ]);
       subscriptionModel.countDocuments.mockResolvedValue(3);
 
       await service.generateStatements(orgId.toString(), '2026-10');

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles */
 import { MessageTemplateSchema } from './message-template.entity';
 
 describe('MessageTemplate schema', () => {

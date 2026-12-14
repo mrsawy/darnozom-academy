@@ -33,7 +33,10 @@ export class CohortService {
   }
 
   async findOne(actor: AcademicsActor, id: string) {
-    const cohort = await this.cohortModel.findOne(withNotDeletedFilter({ _id: oid(id), organizationId: oid(actor.organizationId) })).lean().exec();
+    const cohort = await this.cohortModel
+      .findOne(withNotDeletedFilter({ _id: oid(id), organizationId: oid(actor.organizationId) }))
+      .lean()
+      .exec();
     if (!cohort) throw new NotFoundException(AcademicsErrors.COHORT_NOT_FOUND);
     return cohort;
   }

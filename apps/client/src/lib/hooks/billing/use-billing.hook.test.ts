@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
-import { billingKeys, useApprovePayment, useAttachReceipt, useRejectPayment } from './use-billing.hook';
+import {
+  billingKeys,
+  useApprovePayment,
+  useAttachReceipt,
+  useRejectPayment,
+} from './use-billing.hook';
 
 vi.mock('next-intl', () => ({
   // eslint-disable-next-line unicorn/consistent-function-scoping -- vi.mock factories are hoisted
@@ -64,7 +69,9 @@ describe('payment review mutations invalidate academics, not just billing', () =
 
     result.current.mutate('payment-1');
 
-    await waitFor(() => expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['academics'] }));
+    await waitFor(() =>
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['academics'] })
+    );
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['billing'] });
   });
 
@@ -74,7 +81,9 @@ describe('payment review mutations invalidate academics, not just billing', () =
 
     result.current.mutate({ paymentId: 'payment-1', reason: 'blurry' });
 
-    await waitFor(() => expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['academics'] }));
+    await waitFor(() =>
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['academics'] })
+    );
   });
 
   it('useAttachReceipt invalidates academics, so the roster shows "under review" immediately', async () => {
@@ -83,6 +92,8 @@ describe('payment review mutations invalidate academics, not just billing', () =
 
     result.current.mutate({ paymentId: 'payment-1', fileKey: 'receipts/p1.png' });
 
-    await waitFor(() => expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['academics'] }));
+    await waitFor(() =>
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['academics'] })
+    );
   });
 });

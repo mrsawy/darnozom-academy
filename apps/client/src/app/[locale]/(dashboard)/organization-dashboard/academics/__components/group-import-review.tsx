@@ -17,13 +17,15 @@ export function importDates() {
 }
 
 function dateValue(value?: string) {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return Number.NaN;
   const time = Date.parse(value);
-  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value ? time : NaN;
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value
+    ? time
+    : Number.NaN;
 }
 
 function sessionCount(group: GroupImportData) {
-  if (group.sessions.length) return group.sessions.length;
+  if (group.sessions.length > 0) return group.sessions.length;
   const start = dateValue(group.startDate);
   const end = dateValue(group.estimatedEndDate);
   const days = (end - start) / 86_400_000 + 1;
@@ -65,10 +67,10 @@ function groupImportIssue(group: GroupImportData) {
     const [hour, minute] = slot.startTime.split(':').map(Number);
     const start = slot.dayOfWeek * 1440 + hour * 60 + minute;
     const end = start + slot.durationMinutes;
-    intervals.push([start, Math.min(end, 10080)]);
-    if (end > 10080) intervals.push([0, end - 10080]);
+    intervals.push([start, Math.min(end, 10_080)]);
+    if (end > 10_080) intervals.push([0, end - 10_080]);
   }
-  if (group.schedule && (group.schedule.length > 14 || !group.schedule.length))
+  if (group.schedule && (group.schedule.length > 14 || group.schedule.length === 0))
     return 'scheduleError' as const;
   intervals.sort((a, b) => a[0] - b[0]);
   if (intervals.some(([start], i) => i > 0 && start < intervals[i - 1][1]))
@@ -178,7 +180,7 @@ export function GroupImportReview({
             onClick={() =>
               onChange(
                 groups.map((item, i) =>
-                  !item.sessions.length && !excluded.includes(i) ? { ...item, ...dates } : item
+                  item.sessions.length === 0 && !excluded.includes(i) ? { ...item, ...dates } : item
                 )
               )
             }>
@@ -225,11 +227,11 @@ export function GroupImportReview({
               {t(rejected ? 'review.include' : 'review.reject')}
             </Button>
           </div>
-          {issue && (
+          {issue ? (
             <p className="text-destructive text-sm" role="alert">
               {t(`review.${issue}`)}
             </p>
-          )}
+          ) : null}
           <div className="grid gap-2 sm:grid-cols-2">
             {groupFields.map((field) => (
               <label key={field} className="grid gap-1 text-sm">
@@ -254,7 +256,7 @@ export function GroupImportReview({
               </select>
             </label>
           </div>
-          {!group.sessions.length && (
+          {group.sessions.length === 0 && (
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="grid gap-1 text-sm">
                 {t('review.startDate')}
@@ -278,7 +280,7 @@ export function GroupImportReview({
               </p>
             </div>
           )}
-          {(group.schedule || !group.sessions.length) && (
+          {group.schedule || group.sessions.length === 0 ? (
             <section className="space-y-2">
               <h4 className="text-sm font-semibold">{t('review.weekly')}</h4>
               {(group.schedule ?? []).map((slot, index) => {
@@ -351,7 +353,7 @@ export function GroupImportReview({
                 {t('review.addSlot')}
               </Button>
             </section>
-          )}
+          ) : null}
           {group.sessions.length > 0 && (
             <section className="space-y-2">
               <h4 className="text-sm font-semibold">{t('review.dated')}</h4>

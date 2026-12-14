@@ -64,8 +64,8 @@ const makeService = (duplicate = false, customFamiliesResolve?: () => Promise<Ma
   };
   const ledger = {
     postCharges: jest.fn(async () => []),
-    postSubscriptionAmountChange: jest.fn(async (_input: unknown) => undefined),
-    reverseSubscription: jest.fn(async (_input: unknown) => undefined),
+    postSubscriptionAmountChange: jest.fn(async (_input: unknown) => null),
+    reverseSubscription: jest.fn(async (_input: unknown) => null),
   };
   const service = new SubscriptionService(model as never, groupModel as never, cohortModel as never, families as never, ledger as never);
   return { service, model, ledger, created };
@@ -158,6 +158,7 @@ describe('SubscriptionService.end', () => {
 });
 
 describe('SubscriptionService.update', () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- test helper kept next to its tests
   const setup = async (type = SubscriptionType.FULL_COURSE) => {
     const made = makeService();
     await made.service.create(actor(), { ...fullCourse, type });
@@ -239,18 +240,14 @@ describe('SubscriptionService.remove', () => {
     const { service, model, ledger, created } = makeService();
     await service.create(actor(), fullCourse);
     ledger.reverseSubscription.mockRejectedValueOnce(new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS));
-    await expect(service.remove(actor(), String(created[0]._id))).rejects.toThrow(
-      new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS)
-    );
+    await expect(service.remove(actor(), String(created[0]._id))).rejects.toThrow(new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS));
     expect(model.deleteOne).not.toHaveBeenCalled();
   });
 
   it('throws not found for a subscription outside the organization', async () => {
     const { service, model, ledger } = makeService();
     model.findOne.mockReturnValueOnce({ lean: () => ({ exec: async () => null }) } as never);
-    await expect(service.remove(actor(), String(new Types.ObjectId()))).rejects.toThrow(
-      new NotFoundException(BillingErrors.SUBSCRIPTION_NOT_FOUND)
-    );
+    await expect(service.remove(actor(), String(new Types.ObjectId()))).rejects.toThrow(new NotFoundException(BillingErrors.SUBSCRIPTION_NOT_FOUND));
     expect(ledger.reverseSubscription).not.toHaveBeenCalled();
   });
 });

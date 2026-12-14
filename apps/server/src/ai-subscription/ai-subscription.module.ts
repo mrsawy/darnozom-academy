@@ -10,7 +10,12 @@ import { AiSubscriptionControllerMessage } from './controllers/message/ai-subscr
 import { AiPlanModule } from 'src/ai-plan/ai-plan.module';
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: AiSubscription.name, schema: AiSubscriptionSchema }]), AiPlanModule, forwardRef(() => AuthModule), RoleModule],
+  imports: [
+    MongooseModule.forFeature([{ name: AiSubscription.name, schema: AiSubscriptionSchema }]),
+    AiPlanModule,
+    forwardRef(() => AuthModule),
+    RoleModule,
+  ],
   controllers: [AiSubscriptionControllerMessage],
   providers: [AiSubscriptionService, AiSubscriptionLimitGuard, AiSubscriptionUsageListener],
   exports: [AiSubscriptionService, AiSubscriptionLimitGuard],

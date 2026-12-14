@@ -1,5 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles */
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { CertificateStatus } from '@darnozom/shared-types';
 import type { ICertificate } from '@darnozom/shared-types';
 import { CertificateCard } from './certificate-card';
@@ -9,6 +10,7 @@ import { GroupCertificatesCard } from './group-certificates-card';
 import type { IGroupDetail } from '@/lib/types/academics/academics';
 
 vi.mock('next-intl', () => ({
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- mock factory is hoisted by vi.mock, so it cannot reference module-level helpers
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
     values ? `${key}:${JSON.stringify(values)}` : key,
   useLocale: () => 'en',
@@ -104,13 +106,7 @@ describe('Certificate Components', () => {
 
   describe('CertificateNameReviewModal', () => {
     it('renders input fields for Arabic and English names', () => {
-      render(
-        <CertificateNameReviewModal
-          certificate={mockCert}
-          open={true}
-          onOpenChange={vi.fn()}
-        />
-      );
+      render(<CertificateNameReviewModal certificate={mockCert} open onOpenChange={vi.fn()} />);
 
       expect(screen.getByText('nameReview.title')).toBeInTheDocument();
       expect(screen.getByDisplayValue('أحمد علي')).toBeInTheDocument();
@@ -127,11 +123,11 @@ describe('Certificate Components', () => {
           levelName="Level 1"
           rules={{
             minAttendancePercent: 85,
-            minHomeworkAverage: 4.0,
+            minHomeworkAverage: 4,
             requireExamPass: true,
             requireFullyPaid: true,
           }}
-          open={true}
+          open
           onOpenChange={vi.fn()}
         />
       );
@@ -144,7 +140,7 @@ describe('Certificate Components', () => {
 
   describe('GroupCertificatesCard', () => {
     it('renders empty state when no certificates', () => {
-      render(<GroupCertificatesCard group={mockGroup} canManage={true} />);
+      render(<GroupCertificatesCard group={mockGroup} canManage />);
       expect(screen.getByText('groupTab.title')).toBeInTheDocument();
       expect(screen.getByText('groupTab.empty')).toBeInTheDocument();
     });

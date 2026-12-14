@@ -1,10 +1,4 @@
-import {
-  canonicalVariables,
-  extractVariables,
-  validateVariables,
-  renderTemplate,
-  normalizePhone,
-} from './template-render';
+import { canonicalVariables, extractVariables, validateVariables, renderTemplate, normalizePhone } from './template-render';
 
 describe('extractVariables', () => {
   it('extracts variable names from {{name}} syntax', () => {

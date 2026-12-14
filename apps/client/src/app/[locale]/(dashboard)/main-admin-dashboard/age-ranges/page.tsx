@@ -79,7 +79,9 @@ export default function AdminAgeRangesPage() {
     }
 
     if (ageRanges && ageRanges.length > 0) {
-      return <AgeRangesTable ageRanges={ageRanges} onEdit={handleEdit} onDelete={setDeletingAgeRange} />;
+      return (
+        <AgeRangesTable ageRanges={ageRanges} onEdit={handleEdit} onDelete={setDeletingAgeRange} />
+      );
     }
 
     return <p className="text-muted-foreground py-12 text-center">{t('empty')}</p>;

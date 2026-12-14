@@ -22,11 +22,7 @@ export interface MarkPaidDialogProps {
   statement: IPayStatement | null;
 }
 
-export function MarkPaidDialog({
-  open,
-  onOpenChange,
-  statement,
-}: MarkPaidDialogProps) {
+export function MarkPaidDialog({ open, onOpenChange, statement }: MarkPaidDialogProps) {
   const t = useTranslations('Payroll');
   const locale = useLocale();
   const markPaid = useMarkPayStatementPaid();
@@ -53,9 +49,9 @@ export function MarkPaidDialog({
           <DialogTitle>{t('markPaid')}</DialogTitle>
         </DialogHeader>
 
-        {statement && (
+        {statement ? (
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="rounded-md bg-muted p-3 text-sm space-y-1">
+            <div className="bg-muted space-y-1 rounded-md p-3 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t('teacher')}:</span>
                 <span className="font-mono font-medium">{statement.teacherId}</span>
@@ -64,9 +60,9 @@ export function MarkPaidDialog({
                 <span className="text-muted-foreground">{t('month')}:</span>
                 <span className="font-medium">{statement.month}</span>
               </div>
-              <div className="flex justify-between pt-1 border-t">
+              <div className="flex justify-between border-t pt-1">
                 <span className="font-medium">{t('total')}:</span>
-                <span className="font-bold text-primary">
+                <span className="text-primary font-bold">
                   {formatPayrollAmount(
                     statement.total,
                     statement.currency ?? statement.profileSnapshot?.currency,
@@ -88,11 +84,7 @@ export function MarkPaidDialog({
             </div>
 
             <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t('cancel')}
               </Button>
               <Button type="submit" disabled={markPaid.isPending}>
@@ -100,7 +92,7 @@ export function MarkPaidDialog({
               </Button>
             </DialogFooter>
           </form>
-        )}
+        ) : null}
       </DialogContent>
     </Dialog>
   );

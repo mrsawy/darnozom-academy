@@ -29,7 +29,9 @@ export default function CourseCard({ course }: { course: ICourse }) {
   const isArabic = locale === 'ar';
   const ArrowIcon = isArabic ? ArrowLeft : ArrowRight;
 
-  const ageRangeNames = (course.ageRanges ?? []).map((ageRange) => (isArabic ? ageRange.nameAr : ageRange.nameEn));
+  const ageRangeNames = (course.ageRanges ?? []).map((ageRange) =>
+    isArabic ? ageRange.nameAr : ageRange.nameEn
+  );
   const primaryCategory = course.categories?.[0]?.name;
 
   const instructorId = course.instructor?._id ?? course.instructorId;

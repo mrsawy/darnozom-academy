@@ -20,5 +20,5 @@ export async function GET(request: Request) {
     return textResponse(`User-Agent: *\nAllow: /\n\nSitemap: ${APP_URL}/sitemap.xml\n`);
   }
   const stored = await getCustomDomainSeoFile(hostname, 'robots');
-  return textResponse(stored ?? `User-Agent: *\nAllow: /\n`);
+  return textResponse(stored ?? 'User-Agent: *\nAllow: /\n');
 }

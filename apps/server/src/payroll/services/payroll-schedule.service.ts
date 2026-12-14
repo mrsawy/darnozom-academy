@@ -44,6 +44,7 @@ export class PayrollScheduleService {
 
     const rows = await this.ruleModel
       .find({ organizationId: oid(organizationId), effectiveFrom: { $lt: rangeEnd } })
+      // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
       .sort({ effectiveFrom: 1, createdAt: 1 })
       .lean<(GroupPayRule & { _id: Types.ObjectId })[]>()
       .exec();
@@ -71,7 +72,10 @@ export class PayrollScheduleService {
         if (!group) return;
 
         // The rule stands until the next one replaces it or it is withdrawn, whichever comes first.
-        const ends = [versions[index + 1]?.effectiveFrom, row.endedAt].filter((d): d is Date => Boolean(d));
+        const ends: Date[] = [];
+        const nextVersionStart = versions[index + 1]?.effectiveFrom;
+        if (nextVersionStart) ends.push(nextVersionStart);
+        if (row.endedAt) ends.push(row.endedAt);
         const until = ends.length > 0 ? day(new Date(Math.min(...ends.map((d) => d.getTime())))) : null;
 
         for (const payment of monthlyPayments({
@@ -106,6 +110,6 @@ export class PayrollScheduleService {
 
     return items
       .map((item) => ({ ...item, teacherName: nameOf(item.teacherId) }))
-      .sort((a, b) => a.payDate.localeCompare(b.payDate) || a.teacherName.localeCompare(b.teacherName));
+      .toSorted((a, b) => a.payDate.localeCompare(b.payDate) || a.teacherName.localeCompare(b.teacherName));
   }
 }

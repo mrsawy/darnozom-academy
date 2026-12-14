@@ -17,7 +17,10 @@ import {
 } from '@/components/atoms/table';
 import { SessionJoinButton } from '@/components/organs/academics/session-join-button';
 import { SessionStatusBadge } from '@/components/organs/academics/session-status-badge';
-import { ROUTE_STUDENT_MY_GROUPS, ROUTE_STUDENT_SESSION_CALL } from '@/lib/data/constants/routes.constants';
+import {
+  ROUTE_STUDENT_MY_GROUPS,
+  ROUTE_STUDENT_SESSION_CALL,
+} from '@/lib/data/constants/routes.constants';
 import { isJoinable } from '@/lib/utils/academics/join-window';
 import { useGroup, useSessions } from '@/lib/hooks/academics/use-academics.hook';
 import { useNow } from '@/lib/hooks/use-now';
@@ -48,10 +51,7 @@ export default function StudentGroupDetailPage() {
   const { data: user } = useAuthUser();
   const now = useNow();
   const { data: group, isLoading: groupLoading } = useGroup(id);
-  const { data: sessions = [], isLoading: sessionsLoading } = useSessions(
-    { groupId: id },
-    !!id
-  );
+  const { data: sessions = [], isLoading: sessionsLoading } = useSessions({ groupId: id }, !!id);
 
   if (groupLoading || !group) {
     return <LoadingState fullPage />;
@@ -82,9 +82,7 @@ export default function StudentGroupDetailPage() {
       {/* Title + status */}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">{group.name}</h1>
-        <Badge variant={STATUS_VARIANT[group.status]}>
-          {t(`groups.statuses.${group.status}`)}
-        </Badge>
+        <Badge variant={STATUS_VARIANT[group.status]}>{t(`groups.statuses.${group.status}`)}</Badge>
       </div>
 
       {/* Info cards row */}
@@ -92,7 +90,7 @@ export default function StudentGroupDetailPage() {
         {/* Schedule card */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-muted-foreground text-sm font-medium">
               {t('form.schedule')}
             </CardTitle>
           </CardHeader>
@@ -105,21 +103,19 @@ export default function StudentGroupDetailPage() {
         {/* Teacher card */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-muted-foreground text-sm font-medium">
               {t('groups.teacher')}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm font-medium">
-              {teacherName ?? t('groups.noTeacher')}
-            </p>
+            <p className="text-sm font-medium">{teacherName ?? t('groups.noTeacher')}</p>
           </CardContent>
         </Card>
 
         {/* Progress card */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-muted-foreground text-sm font-medium">
               {t('sessions.title')}
             </CardTitle>
           </CardHeader>
@@ -147,7 +143,7 @@ export default function StudentGroupDetailPage() {
             href={whatsappHref}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-md border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted">
+            className="hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-4 py-2 text-sm font-medium transition-colors">
             {t('form.whatsappGroupLink')} ↗
           </a>
         </div>

@@ -11,6 +11,7 @@ describe('Custom domain routing helpers', () => {
     expect(isPlatformHostname('127.0.0.1:3065')).toBe(true);
     expect(isPlatformHostname('0.0.0.0')).toBe(true);
     expect(isPlatformHostname('nozom.darnozom.com')).toBe(true);
+    expect(isPlatformHostname('app.islamleadersacademy.com')).toBe(true);
     expect(isPlatformHostname('darnozom.com')).toBe(true);
     expect(isPlatformHostname('api.darnozomlms.com')).toBe(true);
   });

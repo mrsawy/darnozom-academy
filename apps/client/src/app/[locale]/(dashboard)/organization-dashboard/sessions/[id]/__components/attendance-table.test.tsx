@@ -91,10 +91,27 @@ describe('AttendanceTable', () => {
         roster={['a', 'b']}
         people={people}
         attendance={[
-          { studentId: 'a', status: AttendanceStatus.PRESENT, markedAt: '2026-10-12T14:03:00Z', source: AttendanceSource.AUTO },
-          { studentId: 'b', status: AttendanceStatus.LATE, markedAt: '2026-10-12T14:20:00Z', source: AttendanceSource.MANUAL },
+          {
+            studentId: 'a',
+            status: AttendanceStatus.PRESENT,
+            markedAt: '2026-10-12T14:03:00Z',
+            source: AttendanceSource.AUTO,
+          },
+          {
+            studentId: 'b',
+            status: AttendanceStatus.LATE,
+            markedAt: '2026-10-12T14:20:00Z',
+            source: AttendanceSource.MANUAL,
+          },
         ]}
-        presence={[{ userId: 'a', role: PresenceRole.STUDENT, firstJoinedAt: '2026-10-12T14:03:00Z', totalSeconds: 2700 }]}
+        presence={[
+          {
+            userId: 'a',
+            role: PresenceRole.STUDENT,
+            firstJoinedAt: '2026-10-12T14:03:00Z',
+            totalSeconds: 2700,
+          },
+        ]}
         disabled={false}
         pending={false}
         onSave={vi.fn()}
@@ -113,8 +130,22 @@ describe('AttendanceTable', () => {
       <AttendanceTable
         roster={['a']}
         people={people}
-        attendance={[{ studentId: 'a', status: AttendanceStatus.PRESENT, markedAt: '2026-10-12T14:03:00Z', source: AttendanceSource.AUTO }]}
-        presence={[{ userId: 'a', role: PresenceRole.STUDENT, firstJoinedAt: '2026-10-12T14:03:00Z', totalSeconds: 0 }]}
+        attendance={[
+          {
+            studentId: 'a',
+            status: AttendanceStatus.PRESENT,
+            markedAt: '2026-10-12T14:03:00Z',
+            source: AttendanceSource.AUTO,
+          },
+        ]}
+        presence={[
+          {
+            userId: 'a',
+            role: PresenceRole.STUDENT,
+            firstJoinedAt: '2026-10-12T14:03:00Z',
+            totalSeconds: 0,
+          },
+        ]}
         disabled={false}
         pending={false}
         onSave={vi.fn()}

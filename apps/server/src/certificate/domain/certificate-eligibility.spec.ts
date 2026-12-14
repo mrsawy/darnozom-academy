@@ -1,9 +1,5 @@
 import { FinalResult } from '@darnozom/shared-types';
-import {
-  calculateAttendancePercent,
-  calculateHomeworkAverage,
-  evaluateEligibility,
-} from './certificate-eligibility';
+import { calculateAttendancePercent, calculateHomeworkAverage, evaluateEligibility } from './certificate-eligibility';
 
 describe('certificate-eligibility domain rules', () => {
   describe('calculateAttendancePercent', () => {
@@ -71,7 +67,7 @@ describe('certificate-eligibility domain rules', () => {
     });
 
     it('enforces minHomeworkAverage rule', () => {
-      const rules = { minHomeworkAverage: 4.0 };
+      const rules = { minHomeworkAverage: 4 };
 
       const pass = evaluateEligibility(rules, {
         completedSessionsCount: 10,
@@ -158,7 +154,7 @@ describe('certificate-eligibility domain rules', () => {
     it('evaluates multiple combined rules and lists all failures', () => {
       const rules = {
         minAttendancePercent: 85,
-        minHomeworkAverage: 4.0,
+        minHomeworkAverage: 4,
         requireExamPass: true,
         requireFullyPaid: true,
       };

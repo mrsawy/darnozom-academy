@@ -7,9 +7,12 @@ const ACTOR = new Types.ObjectId();
 
 const actor = () => ({ _id: String(ACTOR), organizationId: String(ORG), roleName: Roles.ACCOUNTANT, additionalRoles: [] as Roles[] });
 
-const oid = (id: string | Types.ObjectId) => (Types.ObjectId.isValid(String(id)) ? new Types.ObjectId(String(id)) : (id as unknown as Types.ObjectId));
+const oid = (id: string | Types.ObjectId) =>
+  Types.ObjectId.isValid(String(id)) ? new Types.ObjectId(String(id)) : (id as unknown as Types.ObjectId);
 
-const makeService = (org: Record<string, unknown> = { enabledFamilyPaymentMethods: ['RECEIPT_UPLOAD'], academyFeeGatewayProvider: null }) => {
+const DEFAULT_ORG: Record<string, unknown> = { enabledFamilyPaymentMethods: ['RECEIPT_UPLOAD'], academyFeeGatewayProvider: null };
+
+const makeService = (org: Record<string, unknown> = DEFAULT_ORG) => {
   const orgModel = {
     findOne: jest.fn(() => ({ lean: () => ({ exec: async () => org }) })),
     updateOne: jest.fn(() => ({ exec: async () => ({ modifiedCount: 1 }) })),

@@ -1,11 +1,4 @@
-import {
-  IsEnum,
-  IsMongoId,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from 'class-validator';
+import { IsEnum, IsMongoId, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { CertificateStatus } from '@darnozom/shared-types';
 
 export class EvaluateGroupCertificatesPayload {

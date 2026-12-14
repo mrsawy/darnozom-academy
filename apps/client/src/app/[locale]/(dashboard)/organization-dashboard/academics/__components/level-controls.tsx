@@ -33,9 +33,11 @@ import { AgeRangeSelect } from '../programs/[id]/__components/age-range-select';
 import { ConfirmButton } from '../programs/[id]/__components/confirm-button';
 import { EditFieldsDialog } from '../programs/[id]/__components/edit-fields-dialog/edit-fields-dialog';
 
+const NO_COURSES: ICourseOption[] = [];
+
 export function CreateLevelDialog({
   courseId,
-  courses = [],
+  courses = NO_COURSES,
   levels,
 }: {
   courseId?: string;
@@ -50,13 +52,13 @@ export function CreateLevelDialog({
   const [name, setName] = useState('');
   const [order, setOrder] = useState('');
   const [ageRangeId, setAgeRangeId] = useState<string | null>(null);
-  const nextOrder = (targetCourse: string) =>
-    String(
-      levels.reduce(
-        (max, level) => (level.courseId === targetCourse ? Math.max(max, level.order) : max),
-        0
-      ) + 1
-    );
+  const nextOrder = (targetCourse: string) => {
+    let max = 0;
+    for (const level of levels) {
+      if (level.courseId === targetCourse) max = Math.max(max, level.order);
+    }
+    return String(max + 1);
+  };
 
   return (
     <Dialog
@@ -73,7 +75,7 @@ export function CreateLevelDialog({
         setOpen(next);
       }}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" disabled={!courseId && !courses.length}>
+        <Button size="sm" variant="outline" disabled={!courseId && courses.length === 0}>
           <Plus className="size-4" />
           {t('programs.newLevel')}
         </Button>
@@ -196,7 +198,7 @@ export function LevelActions({
 
   return (
     <div className="flex flex-wrap items-center gap-1">
-      {canUpdate && (
+      {canUpdate ? (
         <>
           <EditFieldsDialog
             triggerLabel={t('programs.editLevel')}
@@ -224,8 +226,8 @@ export function LevelActions({
             <span className="hidden sm:inline">{tCert('rules.button')}</span>
           </Button>
         </>
-      )}
-      {canDelete && (
+      ) : null}
+      {canDelete ? (
         <ConfirmButton
           variant="ghost"
           size="sm"
@@ -235,8 +237,8 @@ export function LevelActions({
           <Trash2 className="size-4" />
           <span className="sr-only">{t('delete')}</span>
         </ConfirmButton>
-      )}
-      {rulesOpen && (
+      ) : null}
+      {rulesOpen ? (
         <LevelCertificateRulesModal
           levelId={level._id}
           levelName={level.name}
@@ -244,7 +246,7 @@ export function LevelActions({
           open={rulesOpen}
           onOpenChange={setRulesOpen}
         />
-      )}
+      ) : null}
     </div>
   );
 }

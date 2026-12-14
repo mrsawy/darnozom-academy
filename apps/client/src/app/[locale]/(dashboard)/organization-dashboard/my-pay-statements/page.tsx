@@ -15,13 +15,13 @@ export default function MyPayStatementsPage() {
   });
 
   return (
-    <div className="space-y-6 p-4 md:p-6 max-w-7xl mx-auto">
+    <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{t('myPayStatements')}</h1>
         <p className="text-muted-foreground text-sm">{t('myPayStatementsSubtitle')}</p>
       </div>
 
-      <div className="flex items-center gap-3 bg-card p-4 rounded-lg border shadow-sm">
+      <div className="bg-card flex items-center gap-3 rounded-lg border p-4 shadow-sm">
         <span className="text-sm font-medium">{t('month')}:</span>
         <Input
           type="month"
@@ -29,22 +29,17 @@ export default function MyPayStatementsPage() {
           onChange={(e) => setSelectedMonth(e.target.value)}
           className="w-40"
         />
-        {selectedMonth && (
+        {selectedMonth ? (
           <button
             type="button"
             onClick={() => setSelectedMonth('')}
-            className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
-          >
+            className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-2">
             Clear
           </button>
-        )}
+        ) : null}
       </div>
 
-      <PayStatementsTable
-        statements={statements ?? []}
-        isLoading={isLoading}
-        isInstructorView
-      />
+      <PayStatementsTable statements={statements ?? []} isLoading={isLoading} isInstructorView />
     </div>
   );
 }

@@ -37,6 +37,7 @@ export class ContentVersionService {
   async record(input: RecordVersionInput): Promise<ContentVersionLean> {
     const highest = await this.versionModel
       .findOne({ contentId: oid(input.contentId) })
+      // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
       .sort({ version: -1 })
       .lean<{ version: number } | null>()
       .exec();
@@ -59,11 +60,14 @@ export class ContentVersionService {
 
   /** Newest first — the history drawer reads most-recent-first. */
   async listForContent(organizationId: string, contentId: string): Promise<ContentVersionLean[]> {
-    return this.versionModel
-      .find({ organizationId: oid(organizationId), contentId: oid(contentId) })
-      .sort({ version: -1 })
-      .lean<ContentVersionLean[]>()
-      .exec();
+    return (
+      this.versionModel
+        .find({ organizationId: oid(organizationId), contentId: oid(contentId) })
+        // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
+        .sort({ version: -1 })
+        .lean<ContentVersionLean[]>()
+        .exec()
+    );
   }
 
   async findVersion(organizationId: string, contentId: string, version: number): Promise<ContentVersionLean | null> {
@@ -85,7 +89,7 @@ export class ContentVersionService {
             reviewedAt: new Date(),
             reviewedBy: null,
           },
-        },
+        }
       )
       .exec();
     return result.modifiedCount;
@@ -99,12 +103,12 @@ export class ContentVersionService {
     versionId: Types.ObjectId | string,
     status: ShariaStatus,
     reviewerId: Types.ObjectId | string,
-    comment: string | null,
+    comment: string | null
   ): Promise<boolean> {
     const result = await this.versionModel
       .updateOne(
         { _id: oid(versionId), shariaStatus: ShariaStatus.PENDING },
-        { $set: { shariaStatus: status, reviewedBy: oid(reviewerId), reviewedAt: new Date(), reviewComment: comment } },
+        { $set: { shariaStatus: status, reviewedBy: oid(reviewerId), reviewedAt: new Date(), reviewComment: comment } }
       )
       .exec();
     return result.modifiedCount === 1;

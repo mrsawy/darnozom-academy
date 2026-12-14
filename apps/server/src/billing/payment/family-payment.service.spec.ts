@@ -29,11 +29,7 @@ const payment = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const makeService = (
-  found: Record<string, unknown> | null = payment(),
-  claimWins = true,
-  subscriptions: Record<string, unknown>[] = []
-) => {
+const makeService = (found: Record<string, unknown> | null = payment(), claimWins = true, subscriptions: Record<string, unknown>[] = []) => {
   const paymentModel = {
     findOne: jest.fn(() => ({ lean: () => ({ exec: async () => found }) })),
     find: jest.fn(() => ({ sort: () => ({ lean: () => ({ exec: async () => (found ? [found] : []) }) }) })),
@@ -152,9 +148,9 @@ describe('FamilyPaymentService.initiate', () => {
     const { service, families } = makeService();
     families.resolveOrganizationId.mockResolvedValueOnce(null);
     const orgLessActor = { ...actor(FAMILY, Roles.PARENT), organizationId: '' };
-    await expect(
-      service.initiate(orgLessActor, { method: 'RECEIPT_UPLOAD', amountMinor: 10_000, currency: Currency.EGP })
-    ).rejects.toThrow(new BadRequestException(BillingErrors.PAYMENT_METHOD_DISABLED));
+    await expect(service.initiate(orgLessActor, { method: 'RECEIPT_UPLOAD', amountMinor: 10_000, currency: Currency.EGP })).rejects.toThrow(
+      new BadRequestException(BillingErrors.PAYMENT_METHOD_DISABLED)
+    );
   });
 
   it('pays into the caller’s own family, not one they name', async () => {
@@ -211,16 +207,10 @@ describe('FamilyPaymentService.reviewQueue filters', () => {
   it('scopes the queue to families with an active subscription in the given group', async () => {
     const GROUP = new Types.ObjectId();
     const OTHER_FAMILY = new Types.ObjectId();
-    const { service, paymentModel } = makeService(payment(), true, [
-      { familyId: FAMILY, items: [{ groupId: GROUP }] },
-    ]);
+    const { service, paymentModel } = makeService(payment(), true, [{ familyId: FAMILY, items: [{ groupId: GROUP }] }]);
     await service.reviewQueue(actor(ACCOUNTANT, Roles.ACCOUNTANT), { groupId: String(GROUP) });
-    expect(paymentModel.find).toHaveBeenCalledWith(
-      expect.objectContaining({ familyId: { $in: [FAMILY] } })
-    );
-    expect(paymentModel.find).not.toHaveBeenCalledWith(
-      expect.objectContaining({ familyId: { $in: [OTHER_FAMILY] } })
-    );
+    expect(paymentModel.find).toHaveBeenCalledWith(expect.objectContaining({ familyId: { $in: [FAMILY] } }));
+    expect(paymentModel.find).not.toHaveBeenCalledWith(expect.objectContaining({ familyId: { $in: [OTHER_FAMILY] } }));
   });
 
   it('returns nothing for a group with no subscribed families', async () => {
@@ -364,7 +354,7 @@ describe('FamilyPaymentService.approve', () => {
     );
   });
 
-  it('passes the payment\'s own subscriptionId through, so allocation never settles a different subscription\'s charge', async () => {
+  it("passes the payment's own subscriptionId through, so allocation never settles a different subscription's charge", async () => {
     const subscriptionId = new Types.ObjectId();
     const { service, ledger } = makeService(payment({ subscriptionId }));
     await service.approve(actor(ACCOUNTANT, Roles.ACCOUNTANT), String(PAYMENT));

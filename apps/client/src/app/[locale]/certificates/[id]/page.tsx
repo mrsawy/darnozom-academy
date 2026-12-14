@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingState } from '@/components/atoms/loading-state';
-import { use, useEffect } from 'react';
+import { use } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { IconArrowLeft, IconCheck, IconPrinter, IconShare } from '@tabler/icons-react';
@@ -12,20 +12,20 @@ interface CertificatePageProps {
   params: Promise<{ id: string; locale: string }>;
 }
 
+const handlePrint = () => {
+  if (globalThis.window !== undefined) {
+    globalThis.print();
+  }
+};
+
 export default function CertificatePage({ params }: CertificatePageProps) {
   const { id } = use(params);
   const t = useTranslations('Certificates');
   const { data: cert, isLoading, isError } = useCertificate(id);
 
-  const handlePrint = () => {
-    if (typeof window !== 'undefined') {
-      window.print();
-    }
-  };
-
   const handleCopyLink = () => {
-    if (typeof window !== 'undefined' && cert?.verificationToken) {
-      const verifyUrl = `${window.location.origin}/verify/${cert.verificationToken}`;
+    if (globalThis.window !== undefined && cert?.verificationToken) {
+      const verifyUrl = `${globalThis.location.origin}/verify/${cert.verificationToken}`;
       navigator.clipboard.writeText(verifyUrl);
       alert(t('printable.linkCopied'));
     }
@@ -33,7 +33,7 @@ export default function CertificatePage({ params }: CertificatePageProps) {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted/20">
+      <div className="bg-muted/20 flex min-h-screen items-center justify-center">
         <LoadingState fullPage />
       </div>
     );
@@ -41,7 +41,7 @@ export default function CertificatePage({ params }: CertificatePageProps) {
 
   if (isError || !cert) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-muted/20 p-4">
+      <div className="bg-muted/20 flex min-h-screen flex-col items-center justify-center gap-4 p-4">
         <p className="text-destructive font-medium">{t('printable.notFound')}</p>
         <Button asChild variant="outline">
           <Link href="/organization-dashboard/my-certificates">{t('printable.back')}</Link>
@@ -82,7 +82,10 @@ export default function CertificatePage({ params }: CertificatePageProps) {
             <IconShare className="size-4" />
             {t('printable.shareVerification')}
           </Button>
-          <Button size="sm" onClick={handlePrint} className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700">
+          <Button
+            size="sm"
+            onClick={handlePrint}
+            className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700">
             <IconPrinter className="size-4" />
             {t('printable.printPdf')}
           </Button>
@@ -96,11 +99,11 @@ export default function CertificatePage({ params }: CertificatePageProps) {
           <div className="pointer-events-none absolute top-2 left-2 size-12 border-t-2 border-l-2 border-amber-700" />
           <div className="pointer-events-none absolute top-2 right-2 size-12 border-t-2 border-r-2 border-amber-700" />
           <div className="pointer-events-none absolute bottom-2 left-2 size-12 border-b-2 border-l-2 border-amber-700" />
-          <div className="pointer-events-none absolute bottom-2 right-2 size-12 border-b-2 border-r-2 border-amber-700" />
+          <div className="pointer-events-none absolute right-2 bottom-2 size-12 border-r-2 border-b-2 border-amber-700" />
 
           {/* Header */}
-          <div className="text-center space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-4 py-1 text-xs font-semibold tracking-wider text-amber-800 uppercase border border-amber-200 print:bg-transparent">
+          <div className="space-y-2 text-center">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-4 py-1 text-xs font-semibold tracking-wider text-amber-800 uppercase print:bg-transparent">
               {t('printable.institutionHeader')}
             </div>
             <h1 className="font-serif text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
@@ -112,16 +115,16 @@ export default function CertificatePage({ params }: CertificatePageProps) {
           </div>
 
           {/* Statement */}
-          <div className="my-8 text-center space-y-3">
-            <p className="text-slate-600 text-sm">{t('printable.certifyThat')}</p>
+          <div className="my-8 space-y-3 text-center">
+            <p className="text-sm text-slate-600">{t('printable.certifyThat')}</p>
 
             <div className="py-2">
               <h2 className="font-serif text-2xl font-extrabold text-emerald-800 sm:text-3xl">
                 {cert.nameAr || cert.nameEn}
               </h2>
-              {cert.nameEn && cert.nameAr && (
-                <p className="text-slate-500 font-sans text-sm tracking-wide mt-1">{cert.nameEn}</p>
-              )}
+              {cert.nameEn && cert.nameAr ? (
+                <p className="mt-1 font-sans text-sm tracking-wide text-slate-500">{cert.nameEn}</p>
+              ) : null}
             </div>
 
             <p className="mx-auto max-w-2xl text-sm leading-relaxed text-slate-700">
@@ -130,53 +133,53 @@ export default function CertificatePage({ params }: CertificatePageProps) {
           </div>
 
           {/* Achievements Summary */}
-          {cert.eligibility && (
+          {cert.eligibility ? (
             <div className="my-6 flex flex-wrap justify-center gap-4 text-xs">
               <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-center">
-                <span className="text-slate-500 block">{t('card.attendance')}</span>
-                <span className="font-bold text-slate-800 text-sm">
+                <span className="block text-slate-500">{t('card.attendance')}</span>
+                <span className="text-sm font-bold text-slate-800">
                   {cert.eligibility.attendancePercent}%
                 </span>
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-center">
-                <span className="text-slate-500 block">{t('card.homework')}</span>
-                <span className="font-bold text-slate-800 text-sm">
+                <span className="block text-slate-500">{t('card.homework')}</span>
+                <span className="text-sm font-bold text-slate-800">
                   {cert.eligibility.homeworkAverage}/5
                 </span>
               </div>
-              {cert.eligibility.examPassed && (
+              {cert.eligibility.examPassed ? (
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-center text-emerald-800">
                   <span className="block">{t('table.exam')}</span>
-                  <span className="font-bold text-sm">✓ {t('table.examPassed')}</span>
+                  <span className="text-sm font-bold">✓ {t('table.examPassed')}</span>
                 </div>
-              )}
+              ) : null}
             </div>
-          )}
+          ) : null}
 
           {/* Footer with Serial, Signatures, and QR Code */}
           <div className="mt-10 grid grid-cols-3 items-end gap-4 border-t border-slate-200 pt-6">
             {/* Left: Issue Date & Serial */}
             <div className="space-y-1.5 text-xs">
               <div>
-                <span className="text-slate-500 block">{t('printable.issueDate')}</span>
+                <span className="block text-slate-500">{t('printable.issueDate')}</span>
                 <span className="font-semibold text-slate-800">{issueDateFormatted}</span>
-                <span className="text-slate-400 block text-[10px]">{issueDateEn}</span>
+                <span className="block text-[10px] text-slate-400">{issueDateEn}</span>
               </div>
               <div className="pt-1">
-                <span className="text-slate-500 block">{t('printable.serialNumber')}</span>
+                <span className="block text-slate-500">{t('printable.serialNumber')}</span>
                 <span className="font-mono font-bold text-slate-900">{cert.serial}</span>
               </div>
             </div>
 
             {/* Middle: Official Stamp / Seal */}
             <div className="flex flex-col items-center justify-center text-center">
-              <div className="size-20 rounded-full border-4 border-double border-amber-600/60 flex items-center justify-center p-2 text-amber-800 font-serif text-[10px] uppercase tracking-tighter">
+              <div className="flex size-20 items-center justify-center rounded-full border-4 border-double border-amber-600/60 p-2 font-serif text-[10px] tracking-tighter text-amber-800 uppercase">
                 <div className="text-center">
-                  <IconCheck className="size-6 mx-auto text-emerald-600 mb-0.5" />
+                  <IconCheck className="mx-auto mb-0.5 size-6 text-emerald-600" />
                   <span>{t('printable.verifiedSeal')}</span>
                 </div>
               </div>
-              <span className="mt-2 text-[10px] text-slate-400 uppercase tracking-widest">
+              <span className="mt-2 text-[10px] tracking-widest text-slate-400 uppercase">
                 {t('printable.officialCertification')}
               </span>
             </div>
@@ -187,10 +190,10 @@ export default function CertificatePage({ params }: CertificatePageProps) {
                 <img
                   src={cert.qrCodeDataUrl}
                   alt="Certificate Verification QR Code"
-                  className="size-24 border border-slate-200 p-1 rounded bg-white shadow-sm"
+                  className="size-24 rounded border border-slate-200 bg-white p-1 shadow-sm"
                 />
               ) : null}
-              <span className="mt-1 text-[10px] text-slate-500 text-right">
+              <span className="mt-1 text-right text-[10px] text-slate-500">
                 {t('printable.scanToVerify')}
               </span>
             </div>
@@ -199,6 +202,7 @@ export default function CertificatePage({ params }: CertificatePageProps) {
       </div>
 
       {/* Print media query styling */}
+      {/* eslint-disable-next-line react/no-unknown-property -- styled-jsx attributes */}
       <style jsx global>{`
         @media print {
           @page {

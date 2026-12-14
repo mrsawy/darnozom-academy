@@ -87,7 +87,9 @@ describe('academic group file format', () => {
     ].join('\r\n');
     const file = { name: 'timetable.csv', text: async () => text } as File;
     expect(await readGroupImportFile(file)).toMatchObject({
-      data: [{ name: 'Group A', startDate: '2026-12-12', estimatedEndDate: '2026-12-19', sessions: [] }],
+      data: [
+        { name: 'Group A', startDate: '2026-12-12', estimatedEndDate: '2026-12-19', sessions: [] },
+      ],
     });
   });
 

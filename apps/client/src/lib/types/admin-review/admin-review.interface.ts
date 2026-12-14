@@ -232,8 +232,7 @@ export interface IAdminContent {
 export interface IAdminEnrollment {
   _id: string;
   userId?:
-    | { _id: string; firstName: string; lastName: string; email: string; username: string }
-    | string;
+    { _id: string; firstName: string; lastName: string; email: string; username: string } | string;
   courseId?: { _id: string; name: string } | string;
   organizationId: string;
   accessType: string;

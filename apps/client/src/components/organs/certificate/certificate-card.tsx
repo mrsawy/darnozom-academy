@@ -36,78 +36,78 @@ export function CertificateCard({ certificate }: { certificate: ICertificate }) 
             </Badge>
           )}
 
-          {certificate.serial && (
-            <span className="font-mono text-xs text-muted-foreground">{certificate.serial}</span>
-          )}
+          {certificate.serial ? (
+            <span className="text-muted-foreground font-mono text-xs">{certificate.serial}</span>
+          ) : null}
         </div>
 
         <CardTitle className="text-lg">
           {certificate.nameAr || certificate.nameEn || t('card.unnamed')}
         </CardTitle>
-        {certificate.nameAr && certificate.nameEn && (
-          <p className="text-xs text-muted-foreground">{certificate.nameEn}</p>
-        )}
+        {certificate.nameAr && certificate.nameEn ? (
+          <p className="text-muted-foreground text-xs">{certificate.nameEn}</p>
+        ) : null}
       </CardHeader>
 
       <CardContent className="space-y-3 text-sm">
-        <div className="rounded-md bg-muted/40 p-3 space-y-1.5">
+        <div className="bg-muted/40 space-y-1.5 rounded-md p-3">
           <div className="flex justify-between text-xs">
             <span className="text-muted-foreground">{t('card.attendance')}:</span>
             <span className="font-medium">
-              {certificate.eligibility?.attendancePercent != null
-                ? `${certificate.eligibility.attendancePercent}%`
-                : '-'}
+              {certificate.eligibility?.attendancePercent == null
+                ? '-'
+                : `${certificate.eligibility.attendancePercent}%`}
             </span>
           </div>
           <div className="flex justify-between text-xs">
             <span className="text-muted-foreground">{t('card.homework')}:</span>
             <span className="font-medium">
-              {certificate.eligibility?.homeworkAverage != null
-                ? `${certificate.eligibility.homeworkAverage}/5`
-                : '-'}
+              {certificate.eligibility?.homeworkAverage == null
+                ? '-'
+                : `${certificate.eligibility.homeworkAverage}/5`}
             </span>
           </div>
         </div>
 
-        {isNameReview && !isConfirmed && (
+        {isNameReview && !isConfirmed ? (
           <div className="rounded-md border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
             <p className="font-semibold">{t('card.nameActionRequired')}</p>
             <p className="mt-0.5">{t('card.nameActionRequiredDesc')}</p>
           </div>
-        )}
+        ) : null}
 
-        {isIssued && certificate.issuedAt && (
-          <div className="text-xs text-muted-foreground">
+        {isIssued && certificate.issuedAt ? (
+          <div className="text-muted-foreground text-xs">
             {t('card.issuedOn', { date: new Date(certificate.issuedAt).toLocaleDateString() })}
           </div>
-        )}
+        ) : null}
       </CardContent>
 
-      <CardFooter className="pt-2 flex items-center justify-between gap-2 border-t bg-muted/10">
-        {isNameReview && (
+      <CardFooter className="bg-muted/10 flex items-center justify-between gap-2 border-t pt-2">
+        {isNameReview ? (
           <Button
             size="sm"
             variant={isConfirmed ? 'outline' : 'default'}
-            className={!isConfirmed ? 'bg-amber-600 text-white hover:bg-amber-700' : ''}
+            className={isConfirmed ? '' : 'bg-amber-600 text-white hover:bg-amber-700'}
             onClick={() => setReviewModalOpen(true)}>
             {isConfirmed ? t('card.editName') : t('card.confirmName')}
           </Button>
-        )}
+        ) : null}
 
-        {isIssued && (
+        {isIssued ? (
           <Button asChild size="sm" className="w-full">
             <Link href={`/certificates/${certificate._id}`} target="_blank">
               {t('card.viewCertificate')}
             </Link>
           </Button>
-        )}
+        ) : null}
       </CardFooter>
 
       <CertificateNameReviewModal
         certificate={certificate}
         open={reviewModalOpen}
         onOpenChange={setReviewModalOpen}
-        canConfirm={true}
+        canConfirm
       />
     </Card>
   );

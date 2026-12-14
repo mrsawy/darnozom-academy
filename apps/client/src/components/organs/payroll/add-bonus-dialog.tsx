@@ -21,11 +21,7 @@ export interface AddBonusDialogProps {
   statement: IPayStatement | null;
 }
 
-export function AddBonusDialog({
-  open,
-  onOpenChange,
-  statement,
-}: AddBonusDialogProps) {
+export function AddBonusDialog({ open, onOpenChange, statement }: AddBonusDialogProps) {
   const t = useTranslations('Payroll');
   const addBonus = useAddBonus();
 
@@ -54,9 +50,9 @@ export function AddBonusDialog({
           <DialogTitle>{t('addBonus')}</DialogTitle>
         </DialogHeader>
 
-        {statement && (
+        {statement ? (
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="rounded-md bg-muted p-3 text-sm">
+            <div className="bg-muted rounded-md p-3 text-sm">
               <span className="text-muted-foreground">{t('teacher')}: </span>
               <span className="font-mono font-medium">{statement.teacherId}</span>
               <span className="mx-2">|</span>
@@ -72,7 +68,7 @@ export function AddBonusDialog({
                 step="0.01"
                 min="0.01"
                 value={amount || ''}
-                onChange={(e) => setAmount(parseFloat(e.target.value) || 0)}
+                onChange={(e) => setAmount(Number.parseFloat(e.target.value) || 0)}
                 placeholder="0.00"
                 required
               />
@@ -91,22 +87,15 @@ export function AddBonusDialog({
             </div>
 
             <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t('cancel')}
               </Button>
-              <Button
-                type="submit"
-                disabled={addBonus.isPending || amount <= 0 || !reason.trim()}
-              >
+              <Button type="submit" disabled={addBonus.isPending || amount <= 0 || !reason.trim()}>
                 {t('save')}
               </Button>
             </DialogFooter>
           </form>
-        )}
+        ) : null}
       </DialogContent>
     </Dialog>
   );

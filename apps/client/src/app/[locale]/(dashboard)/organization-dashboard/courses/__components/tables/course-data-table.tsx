@@ -270,8 +270,7 @@ function CourseDataTable() {
 
           // Show the first available price in the pricing object, or '-' if not available
           const priceEntry: [string, PricingDetails] | undefined = Object.entries(pricing)[0] as
-            | [string, PricingDetails]
-            | undefined;
+            [string, PricingDetails] | undefined;
           if (priceEntry) {
             const [_key, value] = priceEntry;
             const typedValue = value;

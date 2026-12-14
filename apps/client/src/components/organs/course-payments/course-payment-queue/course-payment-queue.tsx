@@ -51,14 +51,21 @@ function CoursePaymentRow({
         </p>
         <div className="flex items-center gap-2">
           <span className="font-mono text-lg font-bold">
-            {new Intl.NumberFormat(locale, { style: 'currency', currency: payment.currency }).format(payment.amount)}
+            {new Intl.NumberFormat(locale, {
+              style: 'currency',
+              currency: payment.currency,
+            }).format(payment.amount)}
           </span>
           <span className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-xs">
             {payment.methodSnapshot?.label}
           </span>
-          <span className="bg-muted rounded px-2 py-0.5 text-xs">{t(`status.${payment.status}`)}</span>
+          <span className="bg-muted rounded px-2 py-0.5 text-xs">
+            {t(`status.${payment.status}`)}
+          </span>
         </div>
-        <p className="text-muted-foreground text-xs">{new Date(payment.createdAt).toLocaleString(locale)}</p>
+        <p className="text-muted-foreground text-xs">
+          {new Date(payment.createdAt).toLocaleString(locale)}
+        </p>
         {payment.receiptUrl ? (
           <a
             href={payment.receiptUrl}
@@ -69,7 +76,9 @@ function CoursePaymentRow({
           </a>
         ) : null}
         {payment.status === 'REJECTED' && payment.rejectReason ? (
-          <p className="text-destructive text-xs">{t('rejectedReason', { reason: payment.rejectReason })}</p>
+          <p className="text-destructive text-xs">
+            {t('rejectedReason', { reason: payment.rejectReason })}
+          </p>
         ) : null}
       </div>
 
@@ -87,7 +96,11 @@ function CoursePaymentRow({
               }}
               className="bg-background rounded-md border px-3 py-1.5 text-sm"
             />
-            <Button type="button" variant="outline" className="border-destructive text-destructive" onClick={handleReject}>
+            <Button
+              type="button"
+              variant="outline"
+              className="border-destructive text-destructive"
+              onClick={handleReject}>
               {t('reject')}
             </Button>
             <Button type="button" onClick={() => onApprove(payment._id)}>
@@ -139,7 +152,12 @@ export function CoursePaymentQueue({
         )
       ) : (
         payments.map((payment) => (
-          <CoursePaymentRow key={payment._id} payment={payment} onApprove={onApprove} onReject={onReject} />
+          <CoursePaymentRow
+            key={payment._id}
+            payment={payment}
+            onApprove={onApprove}
+            onReject={onReject}
+          />
         ))
       )}
     </div>

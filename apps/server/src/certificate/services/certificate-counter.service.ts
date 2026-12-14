@@ -17,11 +17,7 @@ export class CertificateCounterService {
   async getNextSequence(organizationId: string | Types.ObjectId, year: number | string): Promise<number> {
     const key = `certificate-${year}`;
     const result = await this.counterModel
-      .findOneAndUpdate(
-        { organizationId: oid(organizationId), key },
-        { $inc: { sequence: 1 } },
-        { new: true, upsert: true }
-      )
+      .findOneAndUpdate({ organizationId: oid(organizationId), key }, { $inc: { sequence: 1 } }, { new: true, upsert: true })
       .exec();
     return result.sequence;
   }

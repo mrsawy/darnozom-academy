@@ -48,6 +48,7 @@ export class UserService {
     const pageSize = 200;
     const users = await this.userModel
       .find(withNotDeletedUserFilter({ organizationId, ...(cursor ? { _id: { $gt: new Types.ObjectId(cursor) } } : {}) }))
+      // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
       .sort({ _id: 1 })
       .limit(pageSize + 1)
       .select('firstName lastName username email phone roleName status profile preferences parentUserId childUsersIds categoriesIds ageRangesIds')
@@ -67,7 +68,7 @@ export class UserService {
         country: user.profile?.address?.country,
         availability: availabilityByTeacher.get(String(user._id)),
       })),
-      nextCursor: hasMore ? String(page[page.length - 1]._id) : null,
+      nextCursor: hasMore ? String(page.at(-1)?._id) : null,
     };
   }
 
@@ -75,17 +76,23 @@ export class UserService {
     const { roleName, parentUserId, childUsersIds } = user;
     if (parentUserId == null && childUsersIds == null) return;
     const ids = parentUserId == null ? (childUsersIds ?? []) : [parentUserId];
-    if (!ids.length) return;
-    if ((parentUserId != null && roleName !== Roles.STUDENT) ||
-        (childUsersIds?.length && roleName !== Roles.PARENT) ||
-        ids.some((id) => !mongoose.isObjectIdOrHexString(id))) {
+    if (ids.length === 0) return;
+    if (
+      (parentUserId != null && roleName !== Roles.STUDENT) ||
+      (childUsersIds?.length && roleName !== Roles.PARENT) ||
+      ids.some((id) => !mongoose.isObjectIdOrHexString(id))
+    ) {
       throw new BadRequestException('csvInvalidRelationships');
     }
-    const count = await this.userModel.countDocuments(withNotDeletedUserFilter({
-      _id: { $in: ids },
-      organizationId,
-      roleName: roleName === Roles.STUDENT ? Roles.PARENT : Roles.STUDENT,
-    })).session(session);
+    const count = await this.userModel
+      .countDocuments(
+        withNotDeletedUserFilter({
+          _id: { $in: ids },
+          organizationId,
+          roleName: roleName === Roles.STUDENT ? Roles.PARENT : Roles.STUDENT,
+        })
+      )
+      .session(session);
     if (count !== new Set(ids.map((id) => String(id).toLowerCase())).size) {
       throw new BadRequestException('csvInvalidRelationships');
     }
@@ -123,7 +130,10 @@ export class UserService {
 
   notifyCreated(user: Pick<User, '_id' | 'roleName' | 'categoriesIds'>) {
     if (user.roleName === Roles.INSTRUCTOR && user.categoriesIds?.length) {
-      this.eventEmitter.emit(INSTRUCTOR_CATEGORY_CHANGED_EVENT, new InstructorCategoryChangedEvent(user.categoriesIds.map(String), [], String(user._id)));
+      this.eventEmitter.emit(
+        INSTRUCTOR_CATEGORY_CHANGED_EVENT,
+        new InstructorCategoryChangedEvent(user.categoriesIds.map(String), [], String(user._id))
+      );
     }
     this.eventEmitter.emit(USER_CREATED_FOR_AI_EVENT, new UserCreatedForAiEvent(String(user._id)));
   }

@@ -34,7 +34,7 @@ export function useWishlist(
   const shouldFetch = user ? enabled : true;
 
   return useInfiniteQuery<Paginated<IWishlist>, Error, InfiniteData<Paginated<IWishlist>>>({
-    queryKey: wishlistKeys.list(options),
+    queryKey: [...wishlistKeys.list(options), limit],
     enabled: shouldFetch,
     queryFn: async ({ pageParam = 1 }) => {
       const page = typeof pageParam === 'number' ? pageParam : 1;

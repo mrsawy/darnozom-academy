@@ -20,7 +20,10 @@ export async function getMyCoursePayments() {
   return createAuthorizedNatsRequest<ICoursePayment[]>('coursePayment.listMine', {});
 }
 
-export async function getOrgCoursePayments(filter?: { status?: CoursePaymentStatus; courseId?: string }) {
+export async function getOrgCoursePayments(filter?: {
+  status?: CoursePaymentStatus;
+  courseId?: string;
+}) {
   return createAuthorizedNatsRequest<ICoursePayment[]>('coursePayment.listForOrg', filter ?? {});
 }
 
@@ -29,5 +32,8 @@ export async function approveCoursePayment(paymentId: string) {
 }
 
 export async function rejectCoursePayment(paymentId: string, reason: string) {
-  return createAuthorizedNatsRequest<{ success: boolean }>('coursePayment.reject', { paymentId, reason });
+  return createAuthorizedNatsRequest<{ success: boolean }>('coursePayment.reject', {
+    paymentId,
+    reason,
+  });
 }

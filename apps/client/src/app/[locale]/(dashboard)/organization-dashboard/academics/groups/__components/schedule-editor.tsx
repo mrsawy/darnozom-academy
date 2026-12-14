@@ -140,11 +140,8 @@ export function ScheduleEditor({
         size="sm"
         className="w-full border-dashed sm:w-auto"
         onClick={() => {
-          const last = value[value.length - 1];
-          onChange([
-            ...value,
-            last ? { ...last, dayOfWeek: (last.dayOfWeek + 1) % 7 } : NEW_SLOT,
-          ]);
+          const last = value.at(-1);
+          onChange([...value, last ? { ...last, dayOfWeek: (last.dayOfWeek + 1) % 7 } : NEW_SLOT]);
         }}>
         <Plus className="size-4" />
         {t('form.addSlot')}

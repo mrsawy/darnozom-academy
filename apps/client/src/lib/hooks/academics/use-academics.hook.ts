@@ -191,7 +191,10 @@ export const useSaveTeacherAvailability = () =>
   );
 
 /** Shared mutation behaviour: success toast, refresh every academics query, translated error toast. */
-export function useAcademicsMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, showSuccessToast = true) {
+export function useAcademicsMutation<TVars, TResult>(
+  fn: (vars: TVars) => Promise<TResult>,
+  showSuccessToast = true
+) {
   const queryClient = useQueryClient();
   const t = useTranslations('Academics');
   const tErrors = useTranslations('errors');
@@ -218,7 +221,9 @@ export const useUpdateProgram = () =>
 export const useDeleteProgram = () =>
   useAcademicsMutation(async (id: string) => unwrap(await programsApi.deleteProgram(id)));
 export const useCreateTrainingCourse = () =>
-  useAcademicsMutation(async (name: string) => unwrap(await programsApi.createTrainingCourse(name)));
+  useAcademicsMutation(async (name: string) =>
+    unwrap(await programsApi.createTrainingCourse(name))
+  );
 export const useUpdateTrainingCourse = () =>
   useAcademicsMutation(async (v: { id: string; name: string }) =>
     unwrap(await programsApi.updateTrainingCourse(v.id, v.name))
@@ -234,8 +239,14 @@ export const useUnlinkCourse = () =>
     unwrap(await programsApi.unlinkCourse(courseId))
   );
 export const useCreateLevel = () =>
-  useAcademicsMutation(async (v: { courseId: string; name: string; order: number; ageRangeId?: string; certificateRules?: import('@darnozom/shared-types').ICertificateRules }) =>
-    unwrap(await structureApi.createLevel(v))
+  useAcademicsMutation(
+    async (v: {
+      courseId: string;
+      name: string;
+      order: number;
+      ageRangeId?: string;
+      certificateRules?: import('@darnozom/shared-types').ICertificateRules;
+    }) => unwrap(await structureApi.createLevel(v))
   );
 export const useUpdateLevel = () =>
   useAcademicsMutation(
@@ -269,29 +280,44 @@ export const useQuickCreateGroup = () =>
   useAcademicsMutation(async (values: Parameters<typeof groupsApi.quickCreateGroup>[0]) =>
     unwrap(await groupsApi.quickCreateGroup(values))
   );
-export const useImportAcademicWorkbook = (onProgress?: (progress: import('@darnozom/shared-types').WorkbookImportProgress) => void) =>
-  useAcademicsMutation(async ({ resume, ...values }: Parameters<typeof groupsApi.importAcademicWorkbook>[0] & { resume?: boolean }) => {
-    const requestId = resume ? values.requestId : unwrap(await groupsApi.importAcademicWorkbook(values)).requestId;
-    let failedChecks = 0;
-    for (;;) {
-      await new Promise<void>((resolve) => setTimeout(resolve, 2000));
-      let status;
-      try {
-        status = unwrap(await groupsApi.getAcademicWorkbookStatus(requestId));
-      } catch (error) {
-        if (++failedChecks >= 3) throw error;
-        continue;
+export const useImportAcademicWorkbook = (
+  onProgress?: (progress: import('@darnozom/shared-types').WorkbookImportProgress) => void
+) =>
+  useAcademicsMutation(
+    async ({
+      resume,
+      ...values
+    }: Parameters<typeof groupsApi.importAcademicWorkbook>[0] & { resume?: boolean }) => {
+      const requestId = resume
+        ? values.requestId
+        : unwrap(await groupsApi.importAcademicWorkbook(values)).requestId;
+      let failedChecks = 0;
+      for (;;) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 2000));
+        let status;
+        try {
+          status = unwrap(await groupsApi.getAcademicWorkbookStatus(requestId));
+        } catch (error) {
+          if (++failedChecks >= 3) throw error;
+          continue;
+        }
+        failedChecks = 0;
+        if (status.state === 'failed') {
+          const error = status.error || 'groupImportJobFailed';
+          onProgress?.({
+            ...status.progress,
+            phase: 'failed',
+            error,
+            outcomes: status.progress?.outcomes ?? [],
+          });
+          throw new Error(error);
+        }
+        if (status.progress) onProgress?.(status.progress);
+        if (status.state === 'completed') return status.result;
       }
-      failedChecks = 0;
-      if (status.state === 'failed') {
-        const error = status.error || 'groupImportJobFailed';
-        onProgress?.({ ...status.progress, phase: 'failed', error, outcomes: status.progress?.outcomes ?? [] });
-        throw new Error(error);
-      }
-      if (status.progress) onProgress?.(status.progress);
-      if (status.state === 'completed') return status.result;
-    }
-  }, false);
+    },
+    false
+  );
 export const useUpdateGroup = () =>
   useAcademicsMutation(
     async (v: {
@@ -363,8 +389,9 @@ export const useFollowUps = (groupId: string, enabled = true) =>
 export const useStartGroup = () =>
   useAcademicsMutation(async (id: string) => unwrap(await sessionsApi.startGroup(id)));
 export const useCreateSession = () =>
-  useAcademicsMutation(async (v: { groupId: string; startsAt: string; endsAt: string; teacherId?: string }) =>
-    unwrap(await sessionsApi.createSession(v))
+  useAcademicsMutation(
+    async (v: { groupId: string; startsAt: string; endsAt: string; teacherId?: string }) =>
+      unwrap(await sessionsApi.createSession(v))
   );
 export const useRescheduleSession = () =>
   useAcademicsMutation(async (v: { id: string; startsAt: string; endsAt: string }) =>

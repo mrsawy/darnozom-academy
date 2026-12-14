@@ -1,4 +1,9 @@
-import { Currency, GroupPayModel, PayStatementStatus, TeacherPayModel } from '@darnozom/shared-types';
+import {
+  Currency,
+  GroupPayModel,
+  PayStatementStatus,
+  TeacherPayModel,
+} from '@darnozom/shared-types';
 
 export interface ITeacherPayProfile {
   _id: string;

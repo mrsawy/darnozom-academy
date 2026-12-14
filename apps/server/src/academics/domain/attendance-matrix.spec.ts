@@ -21,7 +21,12 @@ describe('buildAttendanceMatrix', () => {
   it('puts each student status in the cell of its session and null where nothing was recorded', () => {
     const result = buildAttendanceMatrix(
       [
-        session(1, { attendance: [{ studentId: 'a', status: AttendanceStatus.PRESENT }, { studentId: 'b', status: AttendanceStatus.ABSENT }] }),
+        session(1, {
+          attendance: [
+            { studentId: 'a', status: AttendanceStatus.PRESENT },
+            { studentId: 'b', status: AttendanceStatus.ABSENT },
+          ],
+        }),
         session(2, { attendance: [{ studentId: 'a', status: AttendanceStatus.LATE }] }),
       ],
       students,
@@ -48,7 +53,12 @@ describe('buildAttendanceMatrix', () => {
   });
 
   it('has no rate when no session has been held yet, and rates the teacher the same way', () => {
-    const future = session(1, { status: SessionStatus.SCHEDULED, startsAt: new Date('2026-12-01T10:00:00Z'), endsAt: new Date('2026-12-01T11:00:00Z'), teacherAttendance: null });
+    const future = session(1, {
+      status: SessionStatus.SCHEDULED,
+      startsAt: new Date('2026-12-01T10:00:00Z'),
+      endsAt: new Date('2026-12-01T11:00:00Z'),
+      teacherAttendance: null,
+    });
     expect(buildAttendanceMatrix([future], students, now).students[0].attendedRate).toBeNull();
     expect(buildAttendanceMatrix([future], students, now).teacherAttendedRate).toBeNull();
 

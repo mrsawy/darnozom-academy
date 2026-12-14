@@ -31,7 +31,7 @@ export const useMessageTemplates = (enabled = true) =>
 
 function useTemplateMutation<TVars, TResult>(
   fn: (vars: TVars) => Promise<TResult>,
-  successMessageKey: string,
+  successMessageKey: string
 ) {
   const queryClient = useQueryClient();
   const t = useTranslations('MessageTemplates');
@@ -51,20 +51,20 @@ function useTemplateMutation<TVars, TResult>(
 export const useCreateTemplate = () =>
   useTemplateMutation(
     async (data: CreateMessageTemplateDto) => unwrap(await templateApi.createMessageTemplate(data)),
-    'created',
+    'created'
   );
 
 export const useUpdateTemplate = () =>
   useTemplateMutation(
     async ({ id, data }: { id: string; data: UpdateMessageTemplateDto }) =>
       unwrap(await templateApi.updateMessageTemplate(id, data)),
-    'updated',
+    'updated'
   );
 
 export const useDeleteTemplate = () =>
   useTemplateMutation(
     async (id: string) => unwrap(await templateApi.deleteMessageTemplate(id)),
-    'deleted',
+    'deleted'
   );
 
 export function useRenderTemplate() {
@@ -76,8 +76,7 @@ export function useRenderTemplate() {
     }: {
       id: string;
       data: RenderMessageTemplateDto;
-    }): Promise<RenderTemplateResult> =>
-      unwrap(await templateApi.renderMessageTemplate(id, data)),
+    }): Promise<RenderTemplateResult> => unwrap(await templateApi.renderMessageTemplate(id, data)),
     onError: (error: Error) => {
       toast.error(translateApiMessage(error.message, tErrors));
     },

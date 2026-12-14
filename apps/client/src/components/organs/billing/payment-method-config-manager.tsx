@@ -9,7 +9,11 @@ import {
   useSetPaymentMethodConfigEnabled,
   useUpsertPaymentMethodConfigFields,
 } from '@/lib/hooks/billing/use-billing.hook';
-import type { IPaymentMethodConfig, IPaymentMethodField, PaymentMethodFieldType } from '@/lib/types/billing/payment-method-config';
+import type {
+  IPaymentMethodConfig,
+  IPaymentMethodField,
+  PaymentMethodFieldType,
+} from '@/lib/types/billing/payment-method-config';
 
 const FIELD_TYPES: PaymentMethodFieldType[] = ['TEXT', 'IMAGE', 'LINK'];
 
@@ -27,7 +31,10 @@ function FieldEditor({ config }: { config: IPaymentMethodConfig }) {
   };
 
   const addField = () => {
-    setFields((prev) => [...prev, { key: `field_${prev.length}`, label: '', type: 'TEXT', value: '', order: prev.length }]);
+    setFields((prev) => [
+      ...prev,
+      { key: `field_${prev.length}`, label: '', type: 'TEXT', value: '', order: prev.length },
+    ]);
   };
 
   const save = () => {
@@ -51,7 +58,9 @@ function FieldEditor({ config }: { config: IPaymentMethodConfig }) {
             aria-label="fieldType"
             className="bg-background rounded-md border px-2 py-1 text-sm"
             value={field.type}
-            onChange={(e) => updateField(index, { type: e.target.value as PaymentMethodFieldType })}>
+            onChange={(e) =>
+              updateField(index, { type: e.target.value as PaymentMethodFieldType })
+            }>
             {FIELD_TYPES.map((type) => (
               <option key={type} value={type}>
                 {type}
@@ -64,13 +73,19 @@ function FieldEditor({ config }: { config: IPaymentMethodConfig }) {
             value={field.value}
             onChange={(e) => updateField(index, { value: e.target.value })}
           />
-          <button type="button" onClick={() => removeField(index)} className="text-destructive text-xs">
+          <button
+            type="button"
+            onClick={() => removeField(index)}
+            className="text-destructive text-xs">
             {t('remove')}
           </button>
         </div>
       ))}
       <div className="flex gap-2">
-        <button type="button" onClick={addField} className="bg-muted rounded-md px-3 py-1.5 text-sm">
+        <button
+          type="button"
+          onClick={addField}
+          className="bg-muted rounded-md px-3 py-1.5 text-sm">
           {t('addField')}
         </button>
         <button
@@ -101,7 +116,10 @@ function MethodRow({ config }: { config: IPaymentMethodConfig }) {
           />
           {config.label}
         </label>
-        <button type="button" onClick={() => setExpanded((prev) => !prev)} className="text-primary text-xs underline">
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          className="text-primary text-xs underline">
           {t('editFields')}
         </button>
       </div>
@@ -118,7 +136,10 @@ function AddMethodForm() {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="bg-muted rounded-md px-3 py-1.5 text-sm">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="bg-muted rounded-md px-3 py-1.5 text-sm">
         {t('addMethod')}
       </button>
     );

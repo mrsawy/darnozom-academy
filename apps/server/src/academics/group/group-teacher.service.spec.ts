@@ -13,8 +13,14 @@ const cohortId = new Types.ObjectId('64b000000000000000000022');
 const WINTER = new Date('2027-01-04T00:00:00Z');
 
 const group = (over: Record<string, unknown> = {}) => ({
-  _id: groupId, cohortId, status: GroupStatus.FORMING, teacherId: null, timezone: 'UTC', students: [],
-  schedule: [{ dayOfWeek: 1, startTime: '10:00', durationMinutes: 60 }], ...over,
+  _id: groupId,
+  cohortId,
+  status: GroupStatus.FORMING,
+  teacherId: null,
+  timezone: 'UTC',
+  students: [],
+  schedule: [{ dayOfWeek: 1, startTime: '10:00', durationMinutes: 60 }],
+  ...over,
 });
 const instructor = { _id: teacherId, firstName: 'Amina', lastName: 'K', roleName: Roles.INSTRUCTOR, additionalRoles: [] };
 const mondayMorning = { timezone: 'UTC', slots: [{ dayOfWeek: 1, startTime: '09:00', endTime: '12:00' }] };
@@ -34,7 +40,9 @@ describe('GroupTeacherService', () => {
     const { service, state, userModel } = setup();
     state.loadForWrite.mockResolvedValue(group());
     userModel.findOne.mockReturnValue(mockQuery(null));
-    await expect(service.assign(staff, String(groupId), String(teacherId))).rejects.toThrow(new NotFoundException(AcademicsErrors.TEACHER_NOT_FOUND_IN_ORGANIZATION));
+    await expect(service.assign(staff, String(groupId), String(teacherId))).rejects.toThrow(
+      new NotFoundException(AcademicsErrors.TEACHER_NOT_FOUND_IN_ORGANIZATION)
+    );
     expect(String(userModel.findOne.mock.calls[0][0].organizationId)).toBe(ORG);
   });
 
@@ -45,7 +53,9 @@ describe('GroupTeacherService', () => {
     availabilityModel.findOne.mockReturnValue(mockQuery(null));
     groupModel.find.mockReturnValue(mockQuery([]));
     cohortModel.findOne.mockReturnValue(mockQuery({ startDate: WINTER }));
-    await expect(service.assign(staff, String(groupId), String(teacherId))).rejects.toThrow(new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE));
+    await expect(service.assign(staff, String(groupId), String(teacherId))).rejects.toThrow(
+      new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE)
+    );
     expect(groupModel.updateOne).not.toHaveBeenCalled();
   });
 
@@ -69,7 +79,9 @@ describe('GroupTeacherService', () => {
     const { service, state, userModel, availabilityModel, groupModel, cohortModel } = setup();
     state.loadInOrg.mockResolvedValue(group());
     const secondId = new Types.ObjectId();
-    userModel.find.mockReturnValue(mockQuery([instructor, { _id: secondId, firstName: 'Omar', lastName: 'S', roleName: Roles.SUPERVISOR, additionalRoles: [Roles.INSTRUCTOR] }]));
+    userModel.find.mockReturnValue(
+      mockQuery([instructor, { _id: secondId, firstName: 'Omar', lastName: 'S', roleName: Roles.SUPERVISOR, additionalRoles: [Roles.INSTRUCTOR] }])
+    );
     cohortModel.findOne.mockReturnValue(mockQuery({ startDate: WINTER }));
     availabilityModel.findOne.mockImplementation((filter) => mockQuery(String(filter.teacherId) === String(teacherId) ? mondayMorning : null));
     groupModel.find.mockReturnValue(mockQuery([]));
@@ -90,7 +102,10 @@ describe('GroupTeacherService', () => {
     groupModel.find.mockReturnValue(mockQuery([]));
     cohortModel.findOne.mockReturnValue(mockQuery({ startDate: WINTER }));
     await expect(
-      service.assertScheduleChangeFits(staff, group({ teacherId }) as never, { schedule: [{ dayOfWeek: 2, startTime: '10:00', durationMinutes: 60 }], timezone: 'UTC' })
+      service.assertScheduleChangeFits(staff, group({ teacherId }) as never, {
+        schedule: [{ dayOfWeek: 2, startTime: '10:00', durationMinutes: 60 }],
+        timezone: 'UTC',
+      })
     ).rejects.toThrow(new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE));
   });
 
@@ -104,11 +119,17 @@ describe('GroupTeacherService', () => {
     const { service, userModel, availabilityModel, groupModel } = setup();
     // Group Sun 11:00 Riyadh = 08:00 UTC; teacher Sun 09:00–12:00 London: fits in summer, not in winter.
     groupModel.find
-      .mockReturnValueOnce(mockQuery([group({ teacherId, timezone: 'Asia/Riyadh', schedule: [{ dayOfWeek: 0, startTime: '11:00', durationMinutes: 60 }] })]))
+      .mockReturnValueOnce(
+        mockQuery([group({ teacherId, timezone: 'Asia/Riyadh', schedule: [{ dayOfWeek: 0, startTime: '11:00', durationMinutes: 60 }] })])
+      )
       .mockReturnValue(mockQuery([]));
     userModel.findOne.mockReturnValue(mockQuery(instructor));
-    availabilityModel.findOne.mockReturnValue(mockQuery({ timezone: 'Europe/London', slots: [{ dayOfWeek: 0, startTime: '09:00', endTime: '12:00' }] }));
-    await expect(service.assertCohortStartDateFits(staff, cohortId, WINTER)).rejects.toThrow(new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE));
+    availabilityModel.findOne.mockReturnValue(
+      mockQuery({ timezone: 'Europe/London', slots: [{ dayOfWeek: 0, startTime: '09:00', endTime: '12:00' }] })
+    );
+    await expect(service.assertCohortStartDateFits(staff, cohortId, WINTER)).rejects.toThrow(
+      new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE)
+    );
   });
 });
 
@@ -116,7 +137,9 @@ describe('GroupTeacherService while the group is RUNNING', () => {
   it('refuses to assign or unassign a teacher', async () => {
     const { service, state } = setup();
     state.loadForWrite.mockResolvedValue(group({ status: GroupStatus.RUNNING, teacherId }));
-    await expect(service.assign(staff, String(groupId), String(teacherId))).rejects.toThrow(new ConflictException(AcademicsErrors.GROUP_RUNNING_TEACHER_LOCKED));
+    await expect(service.assign(staff, String(groupId), String(teacherId))).rejects.toThrow(
+      new ConflictException(AcademicsErrors.GROUP_RUNNING_TEACHER_LOCKED)
+    );
     await expect(service.unassign(staff, String(groupId))).rejects.toThrow(new ConflictException(AcademicsErrors.GROUP_RUNNING_TEACHER_LOCKED));
   });
 });

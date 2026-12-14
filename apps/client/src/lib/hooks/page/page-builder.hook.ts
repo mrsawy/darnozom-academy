@@ -30,7 +30,7 @@ interface PresignedAssetUploadResponse {
 
 export function usePageAssets(kind?: PageAssetKind, options?: PaginationOptions) {
   return useQuery({
-    queryKey: pageBuilderKeys.assets(kind),
+    queryKey: [...pageBuilderKeys.assets(kind), options],
     queryFn: async () => {
       return throwIfNatsError(
         await createAuthorizedNatsRequest<Paginated<IPageAssetItem>>(
@@ -117,11 +117,7 @@ export function useDeletePageAsset() {
   return useMutation({
     mutationFn: async (id: string) => {
       return throwIfNatsError(
-        await createAuthorizedNatsRequest<{ success: boolean }>(
-          'pages.assets.delete',
-          { id },
-          true
-        )
+        await createAuthorizedNatsRequest<{ success: boolean }>('pages.assets.delete', { id }, true)
       );
     },
     onSuccess: () => {

@@ -16,7 +16,12 @@ function safeHref(value: string): string | null {
   }
 }
 
-const BUILT_IN_FIELD_KEYS = new Set(['transferNumber', 'accountName', 'qrCodeImage', 'instructions']);
+const BUILT_IN_FIELD_KEYS = new Set([
+  'transferNumber',
+  'accountName',
+  'qrCodeImage',
+  'instructions',
+]);
 
 export interface ManualTransferPayPanelProps {
   config: IPaymentMethodConfig;
@@ -53,7 +58,10 @@ export function ManualTransferPayPanel({
           method: PAYMENT_METHOD_MANUAL_TRANSFER,
           amountMinor,
           currency,
-          meta: { paymentMethodConfigId: config._id, ...(subscriptionId ? { subscriptionId } : {}) },
+          meta: {
+            paymentMethodConfigId: config._id,
+            ...(subscriptionId ? { subscriptionId } : {}),
+          },
         });
         paymentId = (result as { paymentId: string }).paymentId;
       }
@@ -71,15 +79,25 @@ export function ManualTransferPayPanel({
         {config.fields
           .filter((field) => field.value?.trim())
           .map((field) => {
-            const label = BUILT_IN_FIELD_KEYS.has(field.key) ? t(`field.${field.key}`) : field.label;
+            const label = BUILT_IN_FIELD_KEYS.has(field.key)
+              ? t(`field.${field.key}`)
+              : field.label;
             return (
               <div key={field.key} className="text-sm">
                 <span className="text-muted-foreground">{label}: </span>
                 {field.type === 'IMAGE' && safeHref(field.value) ? (
                   // eslint-disable-next-line @next/next/no-img-element -- arbitrary admin-provided image, not optimized asset
-                  <img src={safeHref(field.value)!} alt={label} className="mt-1 max-w-[160px] rounded-md border" />
+                  <img
+                    src={safeHref(field.value)!}
+                    alt={label}
+                    className="mt-1 max-w-[160px] rounded-md border"
+                  />
                 ) : field.type === 'LINK' && safeHref(field.value) ? (
-                  <a href={safeHref(field.value)!} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                  <a
+                    href={safeHref(field.value)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary underline">
                     {field.value}
                   </a>
                 ) : (

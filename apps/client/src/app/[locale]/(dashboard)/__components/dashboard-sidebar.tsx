@@ -6,11 +6,11 @@ import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { IUser } from '@/types/user/user.interface';
 
-export type DashboardNavItem = {
+export interface DashboardNavItem {
   href: string;
   icon: LucideIcon;
   labelKey: string;
-};
+}
 
 export function DashboardSidebar({
   user,
@@ -25,7 +25,7 @@ export function DashboardSidebar({
   const pathname = usePathname();
 
   return (
-    <aside className="flex h-svh w-64 shrink-0 flex-col border-e bg-sidebar text-sidebar-foreground">
+    <aside className="bg-sidebar text-sidebar-foreground flex h-svh w-64 shrink-0 flex-col border-e">
       <div className="flex h-14 items-center border-b px-4 font-bold">{t('brand')}</div>
       <nav className="flex-1 space-y-1 p-3">
         {items.map(({ href, icon: Icon, labelKey }) => {
@@ -35,7 +35,7 @@ export function DashboardSidebar({
               key={href}
               href={href}
               className={cn(
-                'flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors',
                 isActive && 'bg-sidebar-accent text-sidebar-accent-foreground'
               )}>
               <Icon className="h-4 w-4" />
@@ -45,7 +45,7 @@ export function DashboardSidebar({
         })}
       </nav>
       {user ? (
-        <div className="border-t p-3 text-xs text-muted-foreground">
+        <div className="text-muted-foreground border-t p-3 text-xs">
           {user.firstName} {user.lastName}
         </div>
       ) : null}

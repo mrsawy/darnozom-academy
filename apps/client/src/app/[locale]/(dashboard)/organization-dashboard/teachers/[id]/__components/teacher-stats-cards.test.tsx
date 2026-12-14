@@ -5,7 +5,8 @@ import { TeacherStatsCards } from './teacher-stats-cards';
 
 vi.mock('next-intl', () => ({
   // eslint-disable-next-line unicorn/consistent-function-scoping -- hoisted vi.mock factory
-  useTranslations: () => (key: string, values?: Record<string, unknown>) => (values ? `${key}:${JSON.stringify(values)}` : key),
+  useTranslations: () => (key: string, values?: Record<string, unknown>) =>
+    values ? `${key}:${JSON.stringify(values)}` : key,
 }));
 
 const stats: ITeacherOverview['stats'] = {
@@ -18,7 +19,9 @@ const stats: ITeacherOverview['stats'] = {
   avgReportDelayHours: 1.25,
 };
 
-const card = (label: string) => within(screen.getByText(label).closest('[data-stat]') as HTMLElement);
+const card = (label: string) =>
+  // eslint-disable-next-line testing-library/no-node-access -- asserting on structure that has no accessible role/label
+  within(screen.getByText(label).closest('[data-stat]') as HTMLElement);
 
 describe('TeacherStatsCards', () => {
   it('shows the session counts and the missing reports', () => {
@@ -37,12 +40,20 @@ describe('TeacherStatsCards', () => {
 
   it('rounds the join delay to whole minutes and the report delay to one decimal hour', () => {
     render(<TeacherStatsCards stats={stats} />);
-    expect(card('teacherPage.stats.avgJoinDelay').getByText('teacherPage.minutes:{"count":4}')).toBeInTheDocument();
-    expect(card('teacherPage.stats.avgReportDelay').getByText('teacherPage.hours:{"count":1.3}')).toBeInTheDocument();
+    expect(
+      card('teacherPage.stats.avgJoinDelay').getByText('teacherPage.minutes:{"count":4}')
+    ).toBeInTheDocument();
+    expect(
+      card('teacherPage.stats.avgReportDelay').getByText('teacherPage.hours:{"count":1.3}')
+    ).toBeInTheDocument();
   });
 
   it('shows a dash, not zero, when there is no join or report data', () => {
-    render(<TeacherStatsCards stats={{ ...stats, avgJoinDelayMinutes: null, avgReportDelayHours: null }} />);
+    render(
+      <TeacherStatsCards
+        stats={{ ...stats, avgJoinDelayMinutes: null, avgReportDelayHours: null }}
+      />
+    );
     expect(card('teacherPage.stats.avgJoinDelay').getByText('—')).toBeInTheDocument();
     expect(card('teacherPage.stats.avgReportDelay').getByText('—')).toBeInTheDocument();
   });

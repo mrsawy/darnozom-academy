@@ -47,7 +47,7 @@ export function ErrorPage({ className }: ErrorPageProps) {
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Button type="button" onClick={() => window.location.reload()} className="gap-2">
+          <Button type="button" onClick={() => globalThis.location.reload()} className="gap-2">
             <RotateCcw className="size-4" aria-hidden />
             {t('tryAgain')}
           </Button>

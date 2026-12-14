@@ -51,7 +51,9 @@ describe('PaymentMethodConfigManager', () => {
   it('creates a custom method with a label and no fields', () => {
     render(<PaymentMethodConfigManager />);
     fireEvent.click(screen.getByRole('button', { name: 'addMethod' }));
-    fireEvent.change(screen.getByLabelText('newMethodLabel'), { target: { value: 'Western Union' } });
+    fireEvent.change(screen.getByLabelText('newMethodLabel'), {
+      target: { value: 'Western Union' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'createMethod' }));
     expect(createCustomMutate).toHaveBeenCalledWith({ label: 'Western Union', fields: [] });
   });

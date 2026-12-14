@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SessionStatus } from '@darnozom/shared-types';
 import { SessionDisputeModal } from './session-dispute-modal';
 import type { ISession } from '@/lib/types/academics/academics';
@@ -19,6 +19,7 @@ vi.mock('@/lib/hooks/payroll/use-payroll.hook', () => ({
 }));
 
 vi.mock('next-intl', () => ({
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- mock factory is hoisted by vi.mock, so it cannot reference module-level helpers
   useTranslations: () => (key: string) => key,
   useLocale: () => 'en',
 }));
@@ -58,9 +59,7 @@ describe('SessionDisputeModal', () => {
     const onOpenChange = vi.fn();
     mockDisputeMutateAsync.mockResolvedValue({});
 
-    render(
-      <SessionDisputeModal open onOpenChange={onOpenChange} session={COMPLETED_SESSION} />
-    );
+    render(<SessionDisputeModal open onOpenChange={onOpenChange} session={COMPLETED_SESSION} />);
 
     expect(screen.getByText('disputeTitle')).toBeInTheDocument();
     expect(screen.getByText('disputeReason')).toBeInTheDocument();
@@ -69,23 +68,21 @@ describe('SessionDisputeModal', () => {
     fireEvent.change(textarea, { target: { value: 'Late start' } });
 
     const submitBtn = screen.getByRole('button', { name: 'dispute' });
-    await act(async () => {
-      fireEvent.click(submitBtn);
-    });
+    fireEvent.click(submitBtn);
 
-    expect(mockDisputeMutateAsync).toHaveBeenCalledWith({
-      sessionId: 'sess-1',
-      reason: 'Late start',
-    });
+    await waitFor(() =>
+      expect(mockDisputeMutateAsync).toHaveBeenCalledWith({
+        sessionId: 'sess-1',
+        reason: 'Late start',
+      })
+    );
   });
 
   it('renders dispute reason and resolve button when session is disputed', () => {
     const onOpenChange = vi.fn();
     mockResolveMutateAsync.mockResolvedValue({});
 
-    render(
-      <SessionDisputeModal open onOpenChange={onOpenChange} session={DISPUTED_SESSION} />
-    );
+    render(<SessionDisputeModal open onOpenChange={onOpenChange} session={DISPUTED_SESSION} />);
 
     expect(screen.getByText('disputedBadge')).toBeInTheDocument();
     expect(screen.getByText('Teacher absent without notice')).toBeInTheDocument();

@@ -20,7 +20,7 @@ export default function StudentCertificatesPage() {
         <LoadingState />
       ) : certificates.length === 0 ? (
         <div className="flex min-h-[300px] flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center">
-          <h3 className="font-semibold text-lg">{t('myCertificates.emptyTitle')}</h3>
+          <h3 className="text-lg font-semibold">{t('myCertificates.emptyTitle')}</h3>
           <p className="text-muted-foreground mt-1 max-w-sm text-sm">
             {t('myCertificates.emptyDescription')}
           </p>

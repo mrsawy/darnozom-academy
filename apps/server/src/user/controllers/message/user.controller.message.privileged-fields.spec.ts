@@ -64,19 +64,21 @@ describe('organization CSV import', () => {
     );
     const context = { userPayload: { _id: USER_ID, organizationId: ORG_ID } } as unknown as IUserContext;
 
-    await expect(controller.organizationImportCsvRow(context, {
-      user: {
-        username: 'sara',
-        firstName: 'Sara',
-        lastName: 'Ahmed',
-        email: 'sara@example.com',
-        phone: '+201234567890',
-        password: 'Example123',
-        country: Country.Egypt,
-        roleName: Roles.STUDENT,
-        preferredCurrency: Currency.EGP,
-      },
-    })).resolves.toEqual({ status: 'duplicate', field: 'email' });
+    await expect(
+      controller.organizationImportCsvRow(context, {
+        user: {
+          username: 'sara',
+          firstName: 'Sara',
+          lastName: 'Ahmed',
+          email: 'sara@example.com',
+          phone: '+201234567890',
+          password: 'Example123',
+          country: Country.Egypt,
+          roleName: Roles.STUDENT,
+          preferredCurrency: Currency.EGP,
+        },
+      })
+    ).resolves.toEqual({ status: 'duplicate', field: 'email' });
     expect(session.abortTransaction).toHaveBeenCalledTimes(1);
     expect(session.endSession).toHaveBeenCalledTimes(1);
     expect(walletService.create).not.toHaveBeenCalled();

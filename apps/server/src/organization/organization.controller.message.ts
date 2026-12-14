@@ -76,15 +76,8 @@ export class OrganizationControllerMessage {
 
   @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.SETTING })
   @MessagePattern('organization.domain.setHomePage')
-  setDomainHomePage(
-    @Payload(new RpcValidationPipe()) payload: SetCustomDomainHomePageDto,
-    @Ctx() context: IUserContext
-  ) {
-    return this.customDomainService.setHomePageSlug(
-      actorFromContext(context).organizationId,
-      payload.hostname,
-      payload.homePageSlug
-    );
+  setDomainHomePage(@Payload(new RpcValidationPipe()) payload: SetCustomDomainHomePageDto, @Ctx() context: IUserContext) {
+    return this.customDomainService.setHomePageSlug(actorFromContext(context).organizationId, payload.hostname, payload.homePageSlug);
   }
 
   @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.SETTING })

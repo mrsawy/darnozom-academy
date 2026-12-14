@@ -14,9 +14,10 @@ import { Input } from '@/components/atoms/input';
 import { Label } from '@/components/atoms/label';
 import type { ISession } from '@/lib/types/academics/academics';
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
 function toLocalDateTimeString(dateStr: string | Date): string {
   const date = new Date(dateStr);
-  const pad = (n: number) => String(n).padStart(2, '0');
   const year = date.getFullYear();
   const month = pad(date.getMonth() + 1);
   const day = pad(date.getDate());

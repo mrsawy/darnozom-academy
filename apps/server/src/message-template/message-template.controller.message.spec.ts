@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles */
 import { MessageTemplateControllerMessage } from './message-template.controller.message';
 
 describe('MessageTemplateControllerMessage', () => {
