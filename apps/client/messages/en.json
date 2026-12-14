@@ -6441,6 +6441,18 @@
     "steadyPerformanceIncrease": "Steady performance increase",
     "meetsGrowthProjections": "Meets growth projections"
   },
+  "VideoPicker": {
+    "close": "Close",
+    "upload": "Upload video",
+    "replace": "Replace video",
+    "uploading": "Uploading video…",
+    "remove": "Remove video",
+    "uploaded": "Video uploaded",
+    "notVideo": "Please choose an MP4, WebM or MOV video file",
+    "tooLarge": "The video is larger than 1.5 GB",
+    "urlPlaceholder": "https://… (video file or YouTube/Vimeo embed URL)",
+    "hint": "MP4 is recommended for the best browser support."
+  },
   "GalleryPicker": {
     "selectedAlt": "Selected",
     "changeImage": "Change Image",
@@ -8445,6 +8457,14 @@
     "multiCreating": "Creating pages…",
     "multiDone": "{count} pages created",
     "multiCreate": "Create {count} pages",
-    "multiSlugTaken": "Could not create page \"{slug}\""
+    "multiSlugTaken": "Could not create page \"{slug}\"",
+    "multiFolder": "Choose site folder",
+    "multiMedia": "{count} images & videos",
+    "multiWillUpdate": "Update",
+    "multiWillCreate": "New",
+    "multiUploadingMedia": "Uploading media {done}/{total}…",
+    "multiSavingPage": "Saving {slug}…",
+    "multiMediaFailed": "Could not upload \"{name}\"",
+    "multiHintNew": "Choose the site folder: every HTML page is created, or updated when a page with the same slug already exists, and the images and videos it uses are uploaded and linked."
   }
 }

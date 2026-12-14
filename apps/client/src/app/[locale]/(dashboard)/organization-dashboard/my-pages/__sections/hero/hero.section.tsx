@@ -13,9 +13,11 @@ import {
   alignmentField,
   animationField,
   linkField,
+  videoField,
 } from '../utils';
 import type { HeroSectionProps, HeroWithVideoProps } from './types';
 import { useTranslations } from 'next-intl';
+import { isDirectVideoUrl, videoMimeFromUrl } from '@/lib/utils/video-url';
 
 const alignMap = {
   left: 'text-left items-start',
@@ -260,7 +262,7 @@ export const HeroWithVideo = () => {
         { label: 'Medium', value: 'text-lg md:text-xl' },
         { label: 'Large', value: 'text-xl md:text-2xl' },
       ]),
-      videoUrl: linkField(),
+      videoUrl: videoField,
       ...buttonFields,
       ...secondaryButtonFields,
       overlayOpacity: numberField(0, 1),
@@ -341,7 +343,7 @@ export const HeroWithVideo = () => {
               muted
               playsInline
               className="absolute inset-0 h-full w-full object-cover">
-              <source src={videoUrl} type="video/mp4" />
+              <source src={videoUrl} type={videoMimeFromUrl(videoUrl ?? '')} />
             </video>
             <div className="absolute inset-0 bg-black" style={{ opacity: overlayOpacity ?? 0.5 }} />
             <div className="relative z-10 mx-auto max-w-4xl px-6 text-center">
@@ -426,6 +428,15 @@ export const HeroWithVideo = () => {
               <div className="relative">
                 <div
                   className={`relative overflow-hidden rounded-2xl shadow-2xl ring-1 ring-white/10 ${videoAspectRatio ?? 'aspect-video'}`}>
+                  {isDirectVideoUrl(videoUrl) ? (
+                    <video
+                      className="absolute inset-0 h-full w-full bg-black object-cover"
+                      controls
+                      playsInline
+                      preload="metadata">
+                      <source src={videoUrl} type={videoMimeFromUrl(videoUrl ?? '')} />
+                    </video>
+                  ) : (
                   <iframe
                     className="absolute inset-0 h-full w-full"
                     src={videoUrl}
@@ -434,6 +445,7 @@ export const HeroWithVideo = () => {
                     allowFullScreen
                     sandbox="allow-scripts allow-presentation"
                   />
+                  )}
                 </div>
                 {showPlayBadge === 'yes' && (
                   <div

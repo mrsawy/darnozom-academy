@@ -54,7 +54,8 @@ export class PageControllerMessage {
       filters: {
         organizationId: new Types.ObjectId(context.userPayload.organizationId),
       },
-      options: payload.options,
+      // The list never needs the (large) Puck document; sending it for every page exceeds the NATS payload limit.
+      options: { ...payload.options, select: '-pageData' },
     });
   }
 

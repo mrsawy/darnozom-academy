@@ -8,6 +8,8 @@ import { expandLegacyHtmlPage } from './expand-legacy-html-page';
 import { appendHtmlSections, importHtmlSections } from './import-html-sections';
 import { renderHtmlFields, type ImportedHtmlContent } from './imported-html-fields';
 
+vi.mock('@/components/molecules/video-player/magic-player', () => ({ VideoModal: () => null }));
+
 vi.hoisted(() => {
   vi.stubGlobal(
     'ResizeObserver',
@@ -68,7 +70,10 @@ describe('section-based HTML import', () => {
 
     const preview = screen.getByTitle('البرامج');
     const srcDoc = preview.getAttribute('srcdoc') ?? '';
-    expect(preview).toHaveAttribute('sandbox', 'allow-scripts allow-popups allow-top-navigation-by-user-activation');
+    expect(preview).toHaveAttribute(
+      'sandbox',
+      'allow-scripts allow-popups allow-top-navigation-by-user-activation'
+    );
     expect(srcDoc).toContain('<html lang="ar" dir="rtl">');
     expect(srcDoc).toContain('.website { color: #333; }');
     expect(srcDoc).toContain('Course card');
@@ -216,5 +221,55 @@ describe('section-based HTML import', () => {
     expect(html).toContain('href="#new"');
     expect(html).toContain('src="new.png" alt="New photo"');
     expect(html).toContain('class="intro"');
+  });
+});
+
+describe('floating actions', () => {
+  const html = `<!doctype html><html><head><style>.wa-float{position:fixed}</style></head><body>
+    <section><h2>Hi</h2></section>
+    <a class="wa-float" href="https://wa.me/1?text=a" target="_blank"><svg viewBox="0 0 1 1"></svg>Ask us</a>
+    <div class="mbar"><a class="btn" href="https://wa.me/1">Book</a><a class="btn-ask" href="https://wa.me/2"><svg></svg>Ask</a></div>
+  </body></html>`;
+
+  it('lifts the WhatsApp pill and mobile bar into root props', () => {
+    const { root } = importHtmlSections(html, '', 'Home');
+    expect(root.props.floatingActions).toEqual({
+      whatsapp: { href: 'https://wa.me/1?text=a', label: 'Ask us' },
+      bar: [
+        { href: 'https://wa.me/1', label: 'Book' },
+        { href: 'https://wa.me/2', label: 'Ask', whatsapp: true },
+      ],
+    });
+  });
+
+  it('turns click-to-play videos into editable video fields', () => {
+    const { content } = importHtmlSections(
+      '<body><section><button data-video="media/a.mp4" aria-label="Play"><b>Clip</b></button></section></body>',
+      '',
+      'Home'
+    );
+    const props = content[0].props as unknown as {
+      editFields: { kind?: string }[];
+      media: Record<string, string>;
+    };
+    expect(props.editFields.some((field) => field.kind === 'video')).toBe(true);
+    expect(Object.values(props.media)).toContain('media/a.mp4');
+  });
+});
+
+describe('floating actions rendering', () => {
+  const actions = {
+    whatsapp: { href: 'https://wa.me/1', label: 'Ask us' },
+    bar: [{ href: 'https://wa.me/2', label: 'Book' }],
+  };
+
+  it('draws the WhatsApp pill and mobile bar on the live page', () => {
+    render(
+      <ImportedHtmlRoot floatingActions={actions}>
+        <div />
+      </ImportedHtmlRoot>
+    );
+    expect(screen.getByLabelText('Ask us').getAttribute('href')).toBe('https://wa.me/1');
+    expect(screen.getByText('Book').getAttribute('href')).toBe('https://wa.me/2');
   });
 });

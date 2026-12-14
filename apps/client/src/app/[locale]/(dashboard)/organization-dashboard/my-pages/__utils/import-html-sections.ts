@@ -8,7 +8,14 @@ export interface ImportedHtmlStyles {
   dir: string;
 }
 
+/** Page-level floating widgets lifted out of the imported sections (which cannot float). */
+export interface FloatingActions {
+  whatsapp?: { href: string; label: string };
+  bar?: { href: string; label: string; whatsapp?: boolean }[];
+}
+
 export interface HtmlImportRootProps {
+  floatingActions?: FloatingActions;
   title?: string;
   importedHtmlStyles?: ImportedHtmlStyles;
   importedHtmlStylesById?: Record<string, ImportedHtmlStyles>;
@@ -60,7 +67,8 @@ function overlapsPreviousSection(nodes: ChildNode[], selectors: string[]): boole
 function mergeOverlappingParts(parts: ChildNode[][], selectors: string[]): ChildNode[][] {
   const merged: ChildNode[][] = [];
   for (const part of parts) {
-    if (merged.length && overlapsPreviousSection(part, selectors)) merged[merged.length - 1].push(...part);
+    if (merged.length && overlapsPreviousSection(part, selectors))
+      merged[merged.length - 1].push(...part);
     else merged.push(part);
   }
   return merged;
@@ -151,6 +159,26 @@ function getNativeBlock(fragment: HTMLElement, id: string): ComponentData | unde
   };
 }
 
+const SAFE_ACTION_HREF = /^(https?:\/\/|tel:|mailto:)/i;
+
+/** The WhatsApp pill (`.wa-float`) and mobile action bar (`.mbar`) that a page pins to the screen. */
+function extractFloatingActions(doc: Document): FloatingActions | undefined {
+  const link = (element: Element) => ({
+    href: element.getAttribute('href') ?? '',
+    label: (element.textContent ?? '').replaceAll(/\s+/g, ' ').trim(),
+  });
+  const pill = doc.querySelector('a.wa-float');
+  const whatsapp = pill && SAFE_ACTION_HREF.test(link(pill).href) ? link(pill) : undefined;
+  const bar = Array.from(doc.querySelectorAll('.mbar a[href]'))
+    .map((anchor) => ({
+      ...link(anchor),
+      ...(anchor.querySelector('svg') ? { whatsapp: true } : {}),
+    }))
+    .filter((item) => item.label && SAFE_ACTION_HREF.test(item.href));
+  if (!whatsapp && bar.length === 0) return undefined;
+  return { ...(whatsapp ? { whatsapp } : {}), ...(bar.length > 0 ? { bar } : {}) };
+}
+
 export function importHtmlSections(html: string, css: string, title: string) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const sharedStyles: ImportedHtmlStyles = {
@@ -163,6 +191,8 @@ export function importHtmlSections(html: string, css: string, title: string) {
     lang: doc.documentElement.lang,
     dir: doc.documentElement.dir || doc.body.dir,
   };
+
+  const floatingActions = extractFloatingActions(doc);
 
   doc
     .querySelectorAll('script, style, link, meta, base, template, noscript, title')
@@ -177,40 +207,51 @@ export function importHtmlSections(html: string, css: string, title: string) {
     !sharedStyles.dir &&
     !doc.body.hasAttributes();
 
-  const content = splitContainer(doc.body, negativeTopMarginSelectors(sharedStyles.css)).map((nodes, index): ComponentData => {
-    const fragment = doc.createElement('div');
-    fragment.append(...nodes);
-    const id = `imported-${index + 1}`;
-    if (canUseNative) {
-      const block = getNativeBlock(fragment, id);
-      if (block) return block;
+  const content = splitContainer(doc.body, negativeTopMarginSelectors(sharedStyles.css)).map(
+    (nodes, index): ComponentData => {
+      const fragment = doc.createElement('div');
+      fragment.append(...nodes);
+      const id = `imported-${index + 1}`;
+      if (canUseNative) {
+        const block = getNativeBlock(fragment, id);
+        if (block) return block;
+      }
+
+      const section = fragment.querySelector('header, nav, section, article, aside, footer');
+      const label =
+        fragment.querySelector('h1, h2, h3')?.textContent?.trim() ||
+        section?.getAttribute('aria-label') ||
+        section?.id ||
+        section?.localName ||
+        `${title} ${index + 1}`;
+
+      return {
+        type: 'ImportedHtml',
+        props: {
+          id,
+          label,
+          ...makeHtmlFields(fragment),
+          bodyClass: doc.body.className,
+          bodyId: index === 0 ? doc.body.id : '',
+          anchors: [
+            ...(index === 0 && doc.body.id ? [doc.body.id] : []),
+            ...Array.from(fragment.querySelectorAll('[id]'), (element) => element.id),
+          ],
+        },
+      };
     }
+  );
 
-    const section = fragment.querySelector('header, nav, section, article, aside, footer');
-    const label =
-      fragment.querySelector('h1, h2, h3')?.textContent?.trim() ||
-      section?.getAttribute('aria-label') ||
-      section?.id ||
-      section?.localName ||
-      `${title} ${index + 1}`;
-
-    return {
-      type: 'ImportedHtml',
+  return {
+    root: {
       props: {
-        id,
-        label,
-        ...makeHtmlFields(fragment),
-        bodyClass: doc.body.className,
-        bodyId: index === 0 ? doc.body.id : '',
-        anchors: [
-          ...(index === 0 && doc.body.id ? [doc.body.id] : []),
-          ...Array.from(fragment.querySelectorAll('[id]'), (element) => element.id),
-        ],
+        title,
+        importedHtmlStyles: sharedStyles,
+        ...(floatingActions ? { floatingActions } : {}),
       },
-    };
-  });
-
-  return { root: { props: { title, importedHtmlStyles: sharedStyles } }, content };
+    },
+    content,
+  };
 }
 
 export function appendHtmlSections(data: Data, html: string, label: string): Data {

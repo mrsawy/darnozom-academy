@@ -18,6 +18,8 @@ const ALLOWED_MIME_TYPES = [
   'image/gif',
   'image/webp',
   'video/mp4',
+  'video/webm',
+  'video/quicktime',
   'video/mkv',
   'application/zip',
   // PowerPoint

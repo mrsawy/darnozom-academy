@@ -198,7 +198,7 @@ function DomainCard({
 export function DomainsManager() {
   const t = useTranslations('CustomDomainSettings');
   const { data: settings, isLoading } = useCustomDomainSettings();
-  const { data: pagesData } = usePagesByOrganization();
+  const { data: pagesData } = usePagesByOrganization({ limit: 500 });
   const addMutation = useAddCustomDomain();
   const [hostnameInput, setHostnameInput] = useState('');
 
