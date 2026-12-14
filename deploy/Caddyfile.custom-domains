@@ -1,11 +1,11 @@
 # Darnozom Academy — On-Demand TLS Caddyfile for Custom Academy Domains
 #
 # Automatically issues & renews Let's Encrypt HTTPS certificates on the first
-# request for `nozom.darnozom.com` AND any academy custom domain whose DNS
+# request for `app.islamleadersacademy.com` (and the legacy `nozom.darnozom.com`) AND any academy custom domain whose DNS
 # verification status is `VERIFIED` in MongoDB.
 #
 # The `ask` endpoint is restricted to loopback/internal IPs and returns 200 OK
-# only for `nozom.darnozom.com` or verified custom domains.
+# only for the platform hosts or verified custom domains.
 
 {
     on_demand_tls {

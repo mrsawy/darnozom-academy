@@ -114,9 +114,18 @@ describe('CustomDomainService', () => {
     expect(() => service.normalizeAndValidateHostname('nozom.darnozom.com')).toThrow(
       new BadRequestException(OrganizationErrors.CUSTOM_DOMAIN_RESERVED)
     );
+    expect(() => service.normalizeAndValidateHostname('app.islamleadersacademy.com')).toThrow(
+      new BadRequestException(OrganizationErrors.CUSTOM_DOMAIN_RESERVED)
+    );
     expect(() => service.normalizeAndValidateHostname('192.168.1.1')).toThrow(
       new BadRequestException(OrganizationErrors.INVALID_CUSTOM_DOMAIN)
     );
+  });
+
+  it('uses the new platform host as CNAME target and still accepts the legacy one', () => {
+    const { service } = createHarness();
+    expect(service.getCnameTarget()).toBe('app.islamleadersacademy.com');
+    expect(service.getAcceptedCnameTargets()).toEqual(['app.islamleadersacademy.com', 'nozom.darnozom.com']);
   });
 
   it('prevents two organizations from claiming the same domain', async () => {

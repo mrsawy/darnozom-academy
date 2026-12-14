@@ -65,8 +65,22 @@ export class CustomDomainService implements OnModuleInit {
   getCnameTarget(): string {
     return (
       this.configService.get<string>('CUSTOM_DOMAIN_CNAME_TARGET')?.trim().toLowerCase() ||
-      'nozom.darnozom.com'
+      'app.islamleadersacademy.com'
     );
+  }
+
+  /**
+   * CNAME targets accepted when verifying routing: the current target plus legacy ones, so academy
+   * domains that still point at the previous platform host keep verifying after a relocation.
+   * Override with CUSTOM_DOMAIN_LEGACY_CNAME_TARGETS (comma separated; empty string disables).
+   */
+  getAcceptedCnameTargets(): string[] {
+    const raw = this.configService.get<string>('CUSTOM_DOMAIN_LEGACY_CNAME_TARGETS') ?? 'nozom.darnozom.com';
+    const legacy = raw
+      .split(',')
+      .map((t) => t.trim().toLowerCase().replace(/\.+$/, ''))
+      .filter(Boolean);
+    return Array.from(new Set([this.getCnameTarget(), ...legacy]));
   }
 
   getTargetIp(): string | null {
@@ -306,6 +320,7 @@ export class CustomDomainService implements OnModuleInit {
 
     const txtHost = `_darnozom-verify.${hostname}`;
     const cnameTarget = this.getCnameTarget();
+    const acceptedCnameTargets = this.getAcceptedCnameTargets();
     const configuredTargetIp = this.getTargetIp();
 
     let txtVerified = false;
@@ -320,8 +335,8 @@ export class CustomDomainService implements OnModuleInit {
     let routingVerified = false;
     try {
       const cnames = await this.dnsAdapter.resolveCname(hostname);
-      routingVerified = cnames.some(
-        (record) => record.replace(/\.+$/, '').toLowerCase() === cnameTarget
+      routingVerified = cnames.some((record) =>
+        acceptedCnameTargets.includes(record.replace(/\.+$/, '').toLowerCase())
       );
     } catch {
       routingVerified = false;
@@ -526,7 +541,7 @@ export class CustomDomainService implements OnModuleInit {
       .replace(/\.+$/, '');
 
     if (!hostname) return false;
-    if (hostname === this.getCnameTarget()) return true;
+    if (this.getAcceptedCnameTargets().includes(hostname)) return true;
 
     const resolved = await this.resolveByHostname(hostname);
     return resolved !== null;

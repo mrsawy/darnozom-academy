@@ -4,12 +4,16 @@
 # Never touches the other sites' configs; the new config only goes live if `nginx -t` passes.
 set -euo pipefail
 
-WEB=nozom.darnozom.com
+WEB=app.islamleadersacademy.com
+# Previous platform host. Keeps serving the app until $WEB has a certificate, then 308-redirects to it
+# (custom academy domains have their own vhosts, so they are unaffected). Set LEGACY_WEB= to drop it.
+LEGACY_WEB=nozom.darnozom.com
 CONF=/etc/nginx/sites-available/darnozom-academy
 LINK=/etc/nginx/sites-enabled/darnozom-academy
 CLIENT_PORT=3065   # 127.0.0.1 -> client container
 SERVER_PORT=5065   # 127.0.0.1 -> server container
 CERT=/etc/letsencrypt/live/$WEB/fullchain.pem
+LEGACY_CERT=/etc/letsencrypt/live/$LEGACY_WEB/fullchain.pem
 
 http_block() {
 cat <<CONF
@@ -37,6 +41,54 @@ cat <<CONF
         proxy_send_timeout 300s;
         client_max_body_size 50m;
 CONF
+}
+
+legacy_block() {  # only when the legacy host still has a certificate
+  [ -n "$LEGACY_WEB" ] && [ -f "$LEGACY_CERT" ] || return 0
+  cat <<CONF
+server {
+    listen 80;
+    listen [::]:80;
+    server_name $LEGACY_WEB;
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 301 https://\$host\$request_uri; }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name $LEGACY_WEB;
+    ssl_certificate     /etc/letsencrypt/live/$LEGACY_WEB/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/$LEGACY_WEB/privkey.pem;
+    include             /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam         /etc/letsencrypt/ssl-dhparams.pem;
+CONF
+  if [ -f "$CERT" ]; then
+    # New host is live: redirect (308 keeps the method) everything except ACME challenges.
+    cat <<CONF
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 308 https://$WEB\$request_uri; }
+}
+
+CONF
+  else
+    # New host has no certificate yet (DNS not ready): keep serving the app from the old host.
+    cat <<CONF
+    location ~ ^/(socket\.io|auth|ai)(/|\$) {
+$(proxy_block $SERVER_PORT)
+    }
+
+    location ^~ /payment/webhook/ {
+$(proxy_block $SERVER_PORT)
+    }
+
+    location / {
+$(proxy_block $CLIENT_PORT)
+    }
+}
+
+CONF
+  fi
 }
 
 write_conf() {
@@ -77,9 +129,10 @@ $(proxy_block $CLIENT_PORT)
 }
 
 CONF
+      legacy_block
     } > "$CONF.new"
   else
-    { http_block; echo '    location / { return 503; }'; echo '}'; } > "$CONF.new"
+    { http_block; echo '    location / { return 503; }'; echo '}'; echo; legacy_block; } > "$CONF.new"
   fi
 }
 

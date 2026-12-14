@@ -2,7 +2,7 @@ export function getPlatformBaseOrigin(): string {
   return (
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
     process.env.APP_BASE_URL?.trim() ||
-    'https://nozom.darnozom.com'
+    'https://app.islamleadersacademy.com'
   ).replace(/\/+$/, '');
 }
 
