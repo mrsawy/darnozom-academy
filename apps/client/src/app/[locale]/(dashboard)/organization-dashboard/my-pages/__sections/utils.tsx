@@ -1,4 +1,5 @@
 import { GalleryPicker } from '../../../../../../components/molecules/gallery-picker';
+import { VideoPicker } from '../../../../../../components/molecules/video-picker/video-picker';
 
 // ============ COMPOSITION FIELDS ============
 // Reusable field definitions with contentEditable enabled
@@ -13,6 +14,15 @@ export const imageField = {
   type: 'custom',
   render: ({ value, onChange }: ImageFieldRenderProps) => (
     <GalleryPicker value={value} onChange={onChange} />
+  ),
+};
+
+// Video field: upload an MP4/WebM/MOV to the academy's assets, or paste a file / embed URL.
+export const videoField = {
+  type: 'custom',
+  label: 'Video',
+  render: ({ value, onChange }: ImageFieldRenderProps) => (
+    <VideoPicker value={value} onChange={onChange} />
   ),
 };
 

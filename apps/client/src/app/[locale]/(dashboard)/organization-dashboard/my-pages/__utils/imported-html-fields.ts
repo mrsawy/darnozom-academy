@@ -6,8 +6,8 @@ export interface ImportedHtmlField {
   key: string;
   group: FieldGroup;
   label: string;
-  /** 'url' marks a media source that can be picked from the gallery. */
-  kind?: 'url';
+  /** 'url' is an image picked from the gallery; 'video' is a video file uploaded or pasted. */
+  kind?: 'url' | 'video';
 }
 
 export interface ImportedHtmlContent {
@@ -25,7 +25,7 @@ export function makeHtmlFields(fragment: Element) {
     media: {},
   };
 
-  function bind(group: FieldGroup, label: string, value: string, kind?: 'url') {
+  function bind(group: FieldGroup, label: string, value: string, kind?: 'url' | 'video') {
     const key = `field${editFields.length + 1}`;
     editFields.push({ key, group, label, ...(kind ? { kind } : {}) });
     values[group][key] = value;
@@ -35,7 +35,7 @@ export function makeHtmlFields(fragment: Element) {
   // Remember each link's visible text before it is replaced by field markers.
   const linkText = new Map<Element, string>();
   for (const link of fragment.querySelectorAll('a[href]')) {
-    linkText.set(link, (link.textContent ?? '').replace(/\s+/g, ' ').trim());
+    linkText.set(link, (link.textContent ?? '').replaceAll(/\s+/g, ' ').trim());
   }
 
   const textElements =
@@ -64,10 +64,41 @@ export function makeHtmlFields(fragment: Element) {
     );
   }
 
+  // Click-to-play videos (`<button data-video="file.mp4">`) open in a lightbox owned by the page.
+  for (const element of fragment.querySelectorAll('[data-video]')) {
+    const label = (
+      element.getAttribute('aria-label') ||
+      element.querySelector('b')?.textContent ||
+      'video'
+    ).trim();
+    const source = (element as HTMLElement).dataset.video ?? '';
+    (element as HTMLElement).dataset.video = bind(
+      'media',
+      `${label.slice(0, 55)} · Video`,
+      source,
+      'video'
+    );
+  }
+  for (const element of fragment.querySelectorAll('video[poster]')) {
+    element.setAttribute(
+      'poster',
+      bind('media', 'Video poster · URL', element.getAttribute('poster') ?? '', 'url')
+    );
+  }
+
   for (const element of fragment.querySelectorAll('img, video[src], audio[src], source[src]')) {
     const src = element.getAttribute('src') ?? '';
     const label = element.getAttribute('alt') || element.localName;
-    element.setAttribute('src', bind('media', `${label.slice(0, 55)} · URL`, src, 'url'));
+    const isVideo = element.matches('video, video source');
+    element.setAttribute(
+      'src',
+      bind(
+        'media',
+        `${label.slice(0, 55)} · ${isVideo ? 'Video' : 'URL'}`,
+        src,
+        isVideo ? 'video' : 'url'
+      )
+    );
     if (element.matches('img')) {
       element.setAttribute(
         'alt',
@@ -82,7 +113,7 @@ export function makeHtmlFields(fragment: Element) {
 export function renderHtmlFields(html: string, content: ImportedHtmlContent): string {
   if (!content.editFields?.length) return html;
   const fields = new Map(content.editFields.map((field) => [field.key, field.group]));
-  return html.replace(/\{\{puck-import:(field\d+)\}\}/g, (marker, key: string) => {
+  return html.replaceAll(/\{\{puck-import:(field\d+)\}\}/g, (marker, key: string) => {
     const group = fields.get(key);
     return group ? escapeHtmlText(content[group]?.[key] ?? '') : marker;
   });

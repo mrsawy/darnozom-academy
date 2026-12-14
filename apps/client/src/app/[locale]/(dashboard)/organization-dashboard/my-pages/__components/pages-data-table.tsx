@@ -57,7 +57,7 @@ function PageDataTable({ organization }: { organization: Organization }) {
   const tDomain = useTranslations('CustomDomainSettings');
   const tSync = useTranslations('PageLinkSync');
   const router = useRouter();
-  const { data: pages } = usePagesByOrganization();
+  const { data: pages } = usePagesByOrganization({ limit: 500 });
   const { data: domainSettings } = useCustomDomainSettings();
   const setHomePageMutation = useSetDomainHomePage();
   // With several domains, links and "home" actions use the first verified one.

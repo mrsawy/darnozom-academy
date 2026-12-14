@@ -6446,6 +6446,18 @@
     "steadyPerformanceIncrease": "تحسّن مستقر في الأداء",
     "meetsGrowthProjections": "يحقق توقعات النمو"
   },
+  "VideoPicker": {
+    "close": "إغلاق",
+    "upload": "رفع فيديو",
+    "replace": "استبدال الفيديو",
+    "uploading": "جارٍ رفع الفيديو…",
+    "remove": "حذف الفيديو",
+    "uploaded": "تم رفع الفيديو",
+    "notVideo": "اختر ملف فيديو بصيغة MP4 أو WebM أو MOV",
+    "tooLarge": "حجم الفيديو أكبر من 1.5 جيجابايت",
+    "urlPlaceholder": "https://… (ملف فيديو أو رابط تضمين YouTube/Vimeo)",
+    "hint": "يُفضّل MP4 لأفضل توافق مع المتصفحات."
+  },
   "GalleryPicker": {
     "selectedAlt": "الصورة المحددة",
     "changeImage": "تغيير الصورة",
@@ -8503,6 +8515,14 @@
     "multiCreating": "جارٍ إنشاء الصفحات…",
     "multiDone": "تم إنشاء {count} صفحات",
     "multiCreate": "إنشاء {count} صفحات",
-    "multiSlugTaken": "تعذر إنشاء الصفحة \"{slug}\""
+    "multiSlugTaken": "تعذر إنشاء الصفحة \"{slug}\"",
+    "multiFolder": "اختيار مجلد الموقع",
+    "multiMedia": "{count} صور وفيديوهات",
+    "multiWillUpdate": "تحديث",
+    "multiWillCreate": "جديدة",
+    "multiUploadingMedia": "جارٍ رفع الوسائط {done}/{total}…",
+    "multiSavingPage": "جارٍ حفظ {slug}…",
+    "multiMediaFailed": "تعذر رفع \"{name}\"",
+    "multiHintNew": "اختر مجلد الموقع: تُنشأ كل صفحة HTML أو تُحدَّث إن وُجدت صفحة بنفس الرابط، وتُرفع الصور والفيديوهات المستخدمة وتُربط بها."
   }
 }

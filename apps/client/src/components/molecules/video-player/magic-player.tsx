@@ -99,6 +99,81 @@ function isDirectMediaUrl(src: string): boolean {
   );
 }
 
+interface VideoModalProps {
+  videoSrc: string;
+  open: boolean;
+  onClose: () => void;
+  animationStyle?: AnimationStyle;
+}
+
+/** The trailer player: a blurred backdrop with the video (file or embed) in a rounded frame. */
+export function VideoModal({
+  videoSrc,
+  open,
+  onClose,
+  animationStyle = 'from-center',
+}: VideoModalProps) {
+  const t = useTranslations('VideoPlayer');
+  const selectedAnimation = animationVariants[animationStyle];
+  const useNativeVideo = useMemo(() => isDirectMediaUrl(videoSrc), [videoSrc]);
+
+  return (
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+              onClose();
+            }
+          }}
+          onClick={() => onClose()}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-9000 flex items-center justify-center bg-black/50 backdrop-blur-md">
+          <motion.div
+            {...selectedAnimation}
+            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+            className="relative mx-4 aspect-video w-full max-w-4xl md:mx-0"
+            onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              aria-label={t('closeVideo')}
+              className="absolute -top-16 right-0 rounded-full bg-neutral-900/50 p-2 text-xl text-white ring-1 backdrop-blur-md dark:bg-neutral-100/50 dark:text-black"
+              onClick={() => onClose()}>
+              <XIcon className="size-5" />
+            </button>
+            <div className="relative isolate z-[1] size-full overflow-hidden rounded-2xl border-2 border-white bg-black">
+              {useNativeVideo ? (
+                <video
+                  src={videoSrc}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="size-full rounded-2xl object-contain"
+                  title={t('heroVideoTitle')}>
+                  <track kind="captions" />
+                </video>
+              ) : (
+                <iframe
+                  src={videoSrc}
+                  title={t('heroVideoTitle')}
+                  className="size-full rounded-2xl"
+                  allowFullScreen
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  sandbox="allow-scripts allow-presentation allow-popups"
+                />
+              )}
+            </div>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
+  );
+}
+
 export function HeroVideoDialog({
   animationStyle = 'from-center',
   videoSrc,
@@ -108,8 +183,6 @@ export function HeroVideoDialog({
 }: HeroVideoProps) {
   const t = useTranslations('VideoPlayer');
   const [isVideoOpen, setIsVideoOpen] = useState(false);
-  const selectedAnimation = animationVariants[animationStyle];
-  const useNativeVideo = useMemo(() => isDirectMediaUrl(videoSrc), [videoSrc]);
 
   return (
     <div className={cn('relative h-full w-full', className)}>
@@ -139,59 +212,12 @@ export function HeroVideoDialog({
           </div>
         </div>
       </button>
-      <AnimatePresence>
-        {isVideoOpen ? (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
-                setIsVideoOpen(false);
-              }
-            }}
-            onClick={() => setIsVideoOpen(false)}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-9000 flex items-center justify-center bg-black/50 backdrop-blur-md">
-            <motion.div
-              {...selectedAnimation}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="relative mx-4 aspect-video w-full max-w-4xl md:mx-0"
-              onClick={(e) => e.stopPropagation()}>
-              <button
-                type="button"
-                aria-label={t('closeVideo')}
-                className="absolute -top-16 right-0 rounded-full bg-neutral-900/50 p-2 text-xl text-white ring-1 backdrop-blur-md dark:bg-neutral-100/50 dark:text-black"
-                onClick={() => setIsVideoOpen(false)}>
-                <XIcon className="size-5" />
-              </button>
-              <div className="relative isolate z-[1] size-full overflow-hidden rounded-2xl border-2 border-white bg-black">
-                {useNativeVideo ? (
-                  <video
-                    src={videoSrc}
-                    controls
-                    autoPlay
-                    playsInline
-                    className="size-full rounded-2xl object-contain"
-                    title={t('heroVideoTitle')}>
-                    <track kind="captions" />
-                  </video>
-                ) : (
-                  <iframe
-                    src={videoSrc}
-                    title={t('heroVideoTitle')}
-                    className="size-full rounded-2xl"
-                    allowFullScreen
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    sandbox="allow-scripts allow-presentation allow-popups"
-                  />
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      <VideoModal
+        videoSrc={videoSrc}
+        open={isVideoOpen}
+        onClose={() => setIsVideoOpen(false)}
+        animationStyle={animationStyle}
+      />
     </div>
   );
 }

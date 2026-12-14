@@ -191,11 +191,15 @@ export default async function proxy(request: NextRequest & { user?: IUser }) {
         });
       }
 
-      const targetPageSlug = resolveCustomDomainTargetSlug(
-        cleanPath,
-        resolvedDomain.organizationSlug,
-        resolvedDomain.homePageSlug
-      );
+      // `/en` is also the platform's English locale prefix, but on an academy's own domain it is
+      // the English home page (slug `en`) that the academy's sitemap and language switcher link to.
+      const targetPageSlug = /^\/en\/?$/.test(pathname)
+        ? 'en'
+        : resolveCustomDomainTargetSlug(
+            cleanPath,
+            resolvedDomain.organizationSlug,
+            resolvedDomain.homePageSlug
+          );
 
       if (!targetPageSlug) {
         return new NextResponse('No published homepage configured for this domain yet.', {

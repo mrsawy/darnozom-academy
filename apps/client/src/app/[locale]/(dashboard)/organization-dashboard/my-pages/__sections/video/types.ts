@@ -5,6 +5,7 @@ export interface VideoSectionProps extends StyleProps {
   subtitle?: string;
   eyebrow?: string;
   videoUrl?: string;
+  posterUrl?: string;
   aspectRatio?: string;
   maxWidth?: string;
   borderRadius?: string;

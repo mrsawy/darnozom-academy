@@ -44,58 +44,63 @@ export function usePageAssets(kind?: PageAssetKind, options?: PaginationOptions)
   });
 }
 
+/** Uploads one file to the academy's page assets (S3) and registers it. Usable outside React. */
+export async function uploadPageAsset(file: File): Promise<IPageAssetItem> {
+  const mimeType =
+    file.type ||
+    (file.name.endsWith('.html') || file.name.endsWith('.htm')
+      ? 'text/html'
+      : file.name.endsWith('.css')
+        ? 'text/css'
+        : file.name.endsWith('.mp4')
+          ? 'video/mp4'
+          : file.name.endsWith('.webm')
+            ? 'video/webm'
+            : 'application/octet-stream');
+
+  const presigned = throwIfNatsError(
+    await createAuthorizedNatsRequest<PresignedAssetUploadResponse>(
+      'pages.assets.uploadUrl',
+      {
+        fileName: file.name,
+        mimeType,
+        sizeBytes: Math.max(file.size, 1),
+      },
+      true
+    )
+  );
+
+  const putResp = await fetch(presigned.uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': mimeType },
+    body: file,
+  });
+
+  if (!putResp.ok) {
+    throw new Error(`Upload failed (${putResp.status})`);
+  }
+
+  return throwIfNatsError(
+    await createAuthorizedNatsRequest<IPageAssetItem>(
+      'pages.assets.register',
+      {
+        fileName: file.name,
+        mimeType,
+        sizeBytes: Math.max(file.size, 1),
+        s3Key: presigned.s3Key,
+        kind: presigned.kind,
+      },
+      true
+    )
+  );
+}
+
 export function useUploadPageAsset() {
   const queryClient = useQueryClient();
   const tErrors = useTranslations('errors');
 
   return useMutation({
-    mutationFn: async (file: File) => {
-      const mimeType =
-        file.type ||
-        (file.name.endsWith('.html') || file.name.endsWith('.htm')
-          ? 'text/html'
-          : file.name.endsWith('.css')
-            ? 'text/css'
-            : 'application/octet-stream');
-
-      const presigned = throwIfNatsError(
-        await createAuthorizedNatsRequest<PresignedAssetUploadResponse>(
-          'pages.assets.uploadUrl',
-          {
-            fileName: file.name,
-            mimeType,
-            sizeBytes: Math.max(file.size, 1),
-          },
-          true
-        )
-      );
-
-      const putResp = await fetch(presigned.uploadUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': mimeType },
-        body: file,
-      });
-
-      if (!putResp.ok) {
-        throw new Error(`Upload failed (${putResp.status})`);
-      }
-
-      const registered = throwIfNatsError(
-        await createAuthorizedNatsRequest<IPageAssetItem>(
-          'pages.assets.register',
-          {
-            fileName: file.name,
-            mimeType,
-            sizeBytes: Math.max(file.size, 1),
-            s3Key: presigned.s3Key,
-            kind: presigned.kind,
-          },
-          true
-        )
-      );
-
-      return registered;
-    },
+    mutationFn: uploadPageAsset,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['pages', 'assets'] });
     },

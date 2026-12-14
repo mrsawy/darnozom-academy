@@ -8,10 +8,12 @@ import {
   colorFields,
   radioField,
   selectField,
-  linkField,
+  imageField,
+  videoField,
 } from '../utils';
 import type { VideoSectionProps } from './types';
 import { useTranslations } from 'next-intl';
+import { isDirectVideoUrl, videoMimeFromUrl } from '@/lib/utils/video-url';
 
 const VideoSection = () => {
   return {
@@ -20,7 +22,8 @@ const VideoSection = () => {
       title: textField(true),
       subtitle: textareaField(true),
       eyebrow: textField(true),
-      videoUrl: linkField(),
+      videoUrl: videoField,
+      posterUrl: imageField,
       ...colorFields,
       accentColor: colorField(),
       aspectRatio: selectField([
@@ -84,6 +87,7 @@ const VideoSection = () => {
       subtitle,
       eyebrow,
       videoUrl,
+      posterUrl,
       backgroundColor,
       textColor,
       accentColor,
@@ -136,7 +140,17 @@ const VideoSection = () => {
               <div
                 className={`relative overflow-hidden ${aspectRatio ?? 'aspect-video'} ${borderRadius ?? 'rounded-2xl'} ${shadow ?? 'shadow-2xl'}`}
                 style={border === 'yes' ? { border: `2px solid ${primary}30` } : {}}>
-                {videoUrl ? (
+                {videoUrl && isDirectVideoUrl(videoUrl) ? (
+                  // eslint-disable-next-line jsx-a11y/media-has-caption -- uploaded marketing video
+                  <video
+                    className="absolute inset-0 h-full w-full bg-black object-cover"
+                    controls
+                    playsInline
+                    preload="metadata"
+                    poster={posterUrl || undefined}>
+                    <source src={videoUrl} type={videoMimeFromUrl(videoUrl)} />
+                  </video>
+                ) : videoUrl ? (
                   <iframe
                     className="absolute inset-0 h-full w-full"
                     src={videoUrl}

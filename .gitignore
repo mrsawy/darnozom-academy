@@ -18,6 +18,8 @@ dist/
 */.next/
 out/
 build/
+content
+
 
 # === Environment Variables ===
 .env

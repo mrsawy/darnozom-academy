@@ -5,6 +5,9 @@ import type { ComponentConfig } from '@puckeditor/core';
 import { escapeHtmlText, sanitizeCssString } from '@darnozom/shared-types';
 import type { HtmlImportRootProps, ImportedHtmlStyles } from '../../__utils/import-html-sections';
 import { GalleryPicker } from '@/components/molecules/gallery-picker';
+import { VideoPicker } from '@/components/molecules/video-picker/video-picker';
+import { VideoLightbox } from './video-lightbox';
+import { FloatingActionsView } from './floating-actions';
 import { isPageLink, resolvePageLink } from '../../__utils/page-links';
 import { renderHtmlFields, type ImportedHtmlContent } from '../../__utils/imported-html-fields';
 
@@ -14,7 +17,19 @@ export function ImportedHtmlRoot({
   children,
   ...styleProps
 }: HtmlImportRootProps & { children: ReactNode }) {
-  return <StylesContext.Provider value={styleProps}>{children}</StylesContext.Provider>;
+  const inEditor =
+    typeof window !== 'undefined' && window.location.pathname.includes('/organization-dashboard');
+  return (
+    <StylesContext.Provider value={styleProps}>
+      {children}
+      {styleProps.floatingActions && !inEditor ? (
+        <FloatingActionsView
+          actions={styleProps.floatingActions}
+          dir={styleProps.importedHtmlStyles?.dir}
+        />
+      ) : null}
+    </StylesContext.Provider>
+  );
 }
 
 interface ImportedHtmlProps extends ImportedHtmlContent {
@@ -42,6 +57,13 @@ const FRAME_SCRIPT = `(() => {
     if (event.source === parent && event.data === 'puck-import-measure') reportHeight();
   });
   addEventListener('click', (event) => {
+    const trigger = event.target?.closest?.('[data-video]');
+    const video = trigger?.getAttribute('data-video');
+    if (video) {
+      event.preventDefault();
+      parent.postMessage({ type: 'puck-import-video', src: video }, '*');
+      return;
+    }
     const link = event.target?.closest?.('a[href]');
     const href = link?.getAttribute('href');
     if (!href?.startsWith('#') || href === '#') return;
@@ -50,24 +72,25 @@ const FRAME_SCRIPT = `(() => {
   });
 })();`;
 const FRAME_POLICY =
-  "default-src 'none'; script-src 'sha256-g6RTIzmlMNDppPORUTf/S8QqmRzGyVqIhlMm4wK0Z44='; style-src 'unsafe-inline' https:; img-src https: http: data:; font-src https: data:; media-src https: http: data:; form-action 'none'; base-uri 'none'";
+  "default-src 'none'; script-src 'sha256-RD8/f8PJ3JuOl74MjRaWeBNgZxyGBKZErp0mcJKnM8U='; style-src 'unsafe-inline' https:; img-src https: http: data:; font-src https: data:; media-src https: http: data:; form-action 'none'; base-uri 'none'";
 
 /** Resolves `page:<slug>` links; on the live site they navigate the whole tab, in the editor a new tab. */
 function resolveLinks(props: ImportedHtmlProps, organizationSlug?: string) {
   const links = props.links;
   if (!links || !Object.values(links).some(isPageLink)) return props;
   const inEditor =
-    typeof window !== 'undefined' && window.location.pathname.includes('/organization-dashboard');
+    globalThis.window !== undefined &&
+    globalThis.location.pathname.includes('/organization-dashboard');
   const pageKeys = new Set(
     Object.entries(links)
       .filter(([, value]) => isPageLink(value))
       .map(([key]) => key)
   );
-  const html = (props.html ?? '').replace(
+  const html = (props.html ?? '').replaceAll(
     /<a\b([^>]*?)href="\{\{puck-import:(field\d+)\}\}"([^>]*)>/g,
     (match, before: string, key: string, after: string) => {
       if (!pageKeys.has(key)) return match;
-      const attrs = `${before} ${after}`.replace(/\btarget="[^"]*"/g, '');
+      const attrs = `${before} ${after}`.replaceAll(/\btarget="[^"]*"/g, '');
       return `<a${attrs} href="{{puck-import:${key}}}" target="${inEditor ? '_blank' : '_top'}">`;
     }
   );
@@ -83,7 +106,8 @@ function resolveLinks(props: ImportedHtmlProps, organizationSlug?: string) {
 function sectionDocument(
   rawProps: ImportedHtmlProps,
   styles?: ImportedHtmlStyles,
-  organizationSlug?: string
+  organizationSlug?: string,
+  hideFloating = false
 ) {
   const props = resolveLinks(rawProps, organizationSlug);
   const { html = '', css = '', bodyClass = '', bodyId = '' } = props;
@@ -92,7 +116,7 @@ function sectionDocument(
     .filter((href) => /^https:\/\//i.test(href))
     .map((href) => `<link rel="stylesheet" href="${escapeHtmlText(href)}">`)
     .join('');
-  const sectionCss = sanitizeCssString(`${styles?.css ?? ''}\n${css}`).replace(
+  const sectionCss = sanitizeCssString(`${styles?.css ?? ''}\n${css}`).replaceAll(
     /\bposition(\s*:\s*)fixed\b/gi,
     'position$1relative'
   );
@@ -105,7 +129,7 @@ function sectionDocument(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <base target="_blank">
 ${links}
-<style>body{margin:0;display:flow-root} ${sectionCss}</style>
+<style>body{margin:0;display:flow-root} ${sectionCss}${hideFloating ? '\n.wa-float,.mbar{display:none!important}' : ''}</style>
 </head>
 <body class="${escapeHtmlText(bodyClass)}" id="${escapeHtmlText(bodyId)}">
 ${renderHtmlFields(html, props)}
@@ -115,12 +139,13 @@ ${renderHtmlFields(html, props)}
 }
 
 function ImportedHtmlPreview(props: ImportedHtmlProps) {
-  const { importedHtmlStyles, importedHtmlStylesById, organizationSlug } =
+  const { importedHtmlStyles, importedHtmlStylesById, organizationSlug, floatingActions } =
     useContext(StylesContext);
   const { stylesKey } = props;
   const styles = stylesKey ? importedHtmlStylesById?.[stylesKey] : importedHtmlStyles;
   const iframe = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(160);
+  const [video, setVideo] = useState<string | null>(null);
 
   useEffect(() => {
     const frame = iframe.current;
@@ -137,12 +162,19 @@ function ImportedHtmlPreview(props: ImportedHtmlProps) {
       ) {
         setHeight(Math.max(24, event.data.height));
       }
+      if (
+        event.data.type === 'puck-import-video' &&
+        typeof event.data.src === 'string' &&
+        (/^(https?:)?\/\//i.test(event.data.src) || event.data.src.startsWith('/'))
+      ) {
+        setVideo(event.data.src);
+      }
       if (event.data.type === 'puck-import-anchor' && typeof event.data.target === 'string') {
         const target = event.data.target;
         const anchors = frame?.ownerDocument.querySelectorAll<HTMLElement>(
           '[data-puck-import-anchor]'
         );
-        Array.from(anchors ?? [])
+        [...(anchors ?? [])]
           .find(
             (anchor) =>
               anchor.dataset.puckImportAnchor === target &&
@@ -192,8 +224,9 @@ function ImportedHtmlPreview(props: ImportedHtmlProps) {
         onLoad={(event) =>
           event.currentTarget.contentWindow?.postMessage('puck-import-measure', '*')
         }
-        srcDoc={sectionDocument(props, styles, organizationSlug)}
+        srcDoc={sectionDocument(props, styles, organizationSlug, Boolean(floatingActions))}
       />
+      {video ? <VideoLightbox src={video} onClose={() => setVideo(null)} /> : null}
     </div>
   );
 }
@@ -217,7 +250,7 @@ export default function ImportedHtmlSection(): ComponentConfig<ImportedHtmlProps
 
       for (const [group, label] of groups) {
         const items = props.editFields?.filter((field) => field.group === group) ?? [];
-        if (!items.length) continue;
+        if (items.length === 0) continue;
         contentFields[group] = {
           type: 'object',
           label,
@@ -225,7 +258,7 @@ export default function ImportedHtmlSection(): ComponentConfig<ImportedHtmlProps
             items.map((field) => [
               field.key,
               {
-                ...(group === 'media' && (field.kind === 'url' || /· URL$/.test(field.label))
+                ...(group === 'media' && field.kind === 'video'
                   ? {
                       type: 'custom' as const,
                       label: field.label,
@@ -235,26 +268,38 @@ export default function ImportedHtmlSection(): ComponentConfig<ImportedHtmlProps
                       }: {
                         value: string;
                         onChange: (value: string) => void;
-                      }) => (
-                        <div className="space-y-2">
-                          <GalleryPicker value={value} onChange={onChange} />
-                          <input
-                            type="text"
-                            value={value ?? ''}
-                            onChange={(event) => onChange(event.target.value)}
-                            placeholder="https://"
-                            className="w-full rounded-md border px-2 py-1 text-xs"
-                          />
-                        </div>
-                      ),
+                      }) => <VideoPicker value={value} onChange={onChange} />,
                     }
-                  : {
-                      type:
-                        group === 'text' && (props.text?.[field.key]?.length ?? 0) > 80
-                          ? ('textarea' as const)
-                          : ('text' as const),
-                      label: field.label,
-                    }),
+                  : group === 'media' && (field.kind === 'url' || field.label.endsWith('· URL'))
+                    ? {
+                        type: 'custom' as const,
+                        label: field.label,
+                        render: ({
+                          value,
+                          onChange,
+                        }: {
+                          value: string;
+                          onChange: (value: string) => void;
+                        }) => (
+                          <div className="space-y-2">
+                            <GalleryPicker value={value} onChange={onChange} />
+                            <input
+                              type="text"
+                              value={value ?? ''}
+                              onChange={(event) => onChange(event.target.value)}
+                              placeholder="https://"
+                              className="w-full rounded-md border px-2 py-1 text-xs"
+                            />
+                          </div>
+                        ),
+                      }
+                    : {
+                        type:
+                          group === 'text' && (props.text?.[field.key]?.length ?? 0) > 80
+                            ? ('textarea' as const)
+                            : ('text' as const),
+                        label: field.label,
+                      }),
               },
             ])
           ),
