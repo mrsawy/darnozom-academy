@@ -8370,7 +8370,7 @@
       "portrait": "عمودي",
       "background": "صورة الخلفية",
       "backgroundHint": "PNG أو JPG أو WebP بأبعاد A4.",
-      "layoutHint": "لكل حقل: اليسار %، الأعلى %، الحجم %، اللون، المحاذاة.",
+      "layoutHint": "لكل عنصر: اليسار %، الأعلى %، الحجم %، اللون، الخط، المحاذاة.",
       "fieldName": "الاسم",
       "fieldDate": "التاريخ",
       "fieldSerial": "الرقم التسلسلي",
@@ -8384,7 +8384,64 @@
       "align": "المحاذاة",
       "alignStart": "بداية",
       "alignCenter": "وسط",
-      "alignEnd": "نهاية"
+      "alignEnd": "نهاية",
+      "look": "المظهر",
+      "pageColor": "لون الصفحة",
+      "borderStyle": "الإطار",
+      "borderColor": "لون الإطار",
+      "borderWidth": "السُّمك",
+      "borderInset": "الهامش",
+      "removeBackground": "إزالة صورة الخلفية",
+      "fields": "الاسم والتاريخ والرموز",
+      "texts": "أماكن الكتابة",
+      "textsHint": "أضف أي نص وضعه في أي مكان. تُملأ هذه القيم لكل طالب: '{{'name'}}'، '{{'date'}}'، '{{'program'}}'، '{{'level'}}'، '{{'group'}}'، '{{'organization'}}'، '{{'serial'}}'.",
+      "addText": "إضافة نص",
+      "text": "النص",
+      "removeText": "حذف النص",
+      "signatures": "التوقيعات",
+      "addSignature": "رفع توقيع",
+      "signaturesHint": "ارفع صورة توقيع أو ختم (PNG شفاف أفضل) وحدّد مكانها واكتب اسم الموقّع تحتها. حتى 4.",
+      "caption": "الاسم والصفة تحته",
+      "signature": "التوقيع",
+      "removeSignature": "حذف التوقيع",
+      "font": "الخط",
+      "bold": "عريض",
+      "fonts": {
+        "default": "الافتراضي",
+        "NASKH": "نسخ",
+        "KUFI": "كوفي",
+        "CALLIGRAPHY": "خط مزخرف",
+        "SANS": "عصري",
+        "SERIF": "كلاسيكي",
+        "SCRIPT": "رقعة"
+      },
+      "borders": {
+        "NONE": "بدون إطار",
+        "SOLID": "خط متصل",
+        "DOUBLE": "مزدوج",
+        "DASHED": "متقطع",
+        "DOTTED": "منقّط",
+        "ORNATE": "إطار مزخرف"
+      },
+      "themes": {
+        "emerald": "زمردي وذهبي",
+        "royal": "أزرق ملكي",
+        "burgundy": "عنابي",
+        "classic": "أبيض وأسود",
+        "sand": "رملي",
+        "sky": "سماوي"
+      },
+      "starter": {
+        "title": "شهادة إتمام",
+        "intro": "تشهد '{{'organization'}}' بأن",
+        "achievement": "قد أتم بنجاح '{{'program'}}' - '{{'level'}}' ('{{'group'}}')"
+      },
+      "samples": {
+        "program": "البرنامج",
+        "level": "المستوى",
+        "group": "المجموعة",
+        "organization": "الأكاديمية"
+      }
     }
   },
   "MessageTemplates": {

@@ -15,7 +15,8 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { CertificateOrientation, CertificateTemplateScope } from '@darnozom/shared-types';
+import { ArrayMaxSize, IsBoolean, IsArray } from 'class-validator';
+import { CertificateBorderStyle, CertificateFont, CertificateOrientation, CertificateTemplateScope } from '@darnozom/shared-types';
 
 export class CertificateFieldLayoutDto {
   @IsNumber()
@@ -38,6 +39,76 @@ export class CertificateFieldLayoutDto {
 
   @IsIn(['start', 'center', 'end'])
   align!: 'start' | 'center' | 'end';
+
+  @IsOptional()
+  @IsEnum(CertificateFont)
+  font?: CertificateFont;
+
+  @IsOptional()
+  @IsBoolean()
+  bold?: boolean;
+}
+
+export class CertificateTextLayoutDto extends CertificateFieldLayoutDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(300)
+  text!: string;
+}
+
+export class CertificateBorderLayoutDto {
+  @IsEnum(CertificateBorderStyle)
+  style!: CertificateBorderStyle;
+
+  @Matches(/^#[\da-f]{6}$/i)
+  color!: string;
+
+  @IsNumber()
+  @Min(0.2)
+  @Max(3)
+  width!: number;
+
+  @IsNumber()
+  @Min(0)
+  @Max(15)
+  inset!: number;
+}
+
+export class CertificateSignatureLayoutDto {
+  @IsString()
+  @MaxLength(500)
+  @Matches(/^(?!.*\.\.)[\w\-./]+$/, { message: 'fileKey must be a plain storage key' })
+  fileKey!: string;
+
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  x!: number;
+
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  y!: number;
+
+  @IsNumber()
+  @Min(4)
+  @Max(40)
+  size!: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  caption?: string;
+
+  @IsOptional()
+  @Matches(/^#[\da-f]{6}$/i)
+  captionColor?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0.5)
+  @Max(10)
+  captionSize?: number;
 }
 
 export class CertificateQrLayoutDto {
@@ -79,6 +150,30 @@ export class CertificateTemplateLayoutDto {
   @ValidateNested()
   @Type(() => CertificateQrLayoutDto)
   qr?: CertificateQrLayoutDto | null;
+
+  @IsOptional()
+  @Matches(/^#[\da-f]{6}$/i)
+  backgroundColor?: string | null;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => CertificateBorderLayoutDto)
+  border?: CertificateBorderLayoutDto | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @ValidateNested({ each: true })
+  @Type(() => CertificateTextLayoutDto)
+  texts?: CertificateTextLayoutDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(4)
+  @ValidateNested({ each: true })
+  @Type(() => CertificateSignatureLayoutDto)
+  signatures?: CertificateSignatureLayoutDto[];
 }
 
 /** Sets the template of a scope, replacing the current one. */

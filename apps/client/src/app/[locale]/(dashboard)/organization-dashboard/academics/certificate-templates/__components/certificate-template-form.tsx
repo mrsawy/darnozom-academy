@@ -14,6 +14,9 @@ import {
   SelectValue,
 } from '@/components/atoms/select';
 import { CertificateSheet } from '@/components/organs/certificate/certificate-sheet';
+import { Plus, Trash2 } from 'lucide-react';
+import { FieldInputs } from './template-field-inputs';
+import { THEMES, layoutFromTheme, type TemplateTheme } from './template-themes';
 import { uploadFileToS3 } from '@/lib/actions/file/uploadFile';
 import { useSetCertificateTemplate } from '@/lib/hooks/certificate/use-certificate.hook';
 import {
@@ -21,9 +24,10 @@ import {
   CertificateStatus,
   CertificateTemplateScope,
   CertificateType,
-  type ICertificateFieldLayout,
+  CertificateBorderStyle,
+  type ICertificateSignatureLayout,
+  type ICertificateTextLayout,
   type ICertificatePrintData,
-  type ICertificateTemplateLayout,
 } from '@/lib/types/certificate/certificate';
 
 interface Option {
@@ -38,60 +42,8 @@ const SCOPES = [
   CertificateTemplateScope.GROUP,
 ] as const;
 
-const DEFAULT_LAYOUT: ICertificateTemplateLayout = {
-  name: { x: 50, y: 48, size: 6, color: '#0f172a', align: 'center' },
-  date: { x: 25, y: 82, size: 3, color: '#334155', align: 'center' },
-  serial: { x: 75, y: 82, size: 2.5, color: '#334155', align: 'center' },
-  qr: { x: 50, y: 82, size: 12 },
-};
-
-function FieldInputs({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: ICertificateFieldLayout;
-  onChange: (next: ICertificateFieldLayout) => void;
-}) {
-  const t = useTranslations('Certificates.templates');
-  const num = (key: 'x' | 'y' | 'size', step = 1) => (
-    <Input
-      type="number"
-      step={step}
-      className="w-20"
-      aria-label={`${label} ${t(key)}`}
-      value={value[key]}
-      onChange={(e) => onChange({ ...value, [key]: Number(e.target.value) })}
-    />
-  );
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="w-20 text-sm font-medium">{label}</span>
-      {num('x')}
-      {num('y')}
-      {num('size', 0.5)}
-      <Input
-        type="color"
-        className="w-12 p-1"
-        aria-label={`${label} ${t('color')}`}
-        value={value.color}
-        onChange={(e) => onChange({ ...value, color: e.target.value })}
-      />
-      <Select
-        value={value.align}
-        onValueChange={(v) => onChange({ ...value, align: v as ICertificateFieldLayout['align'] })}>
-        <SelectTrigger className="w-28" aria-label={`${label} ${t('align')}`}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="start">{t('alignStart')}</SelectItem>
-          <SelectItem value="center">{t('alignCenter')}</SelectItem>
-          <SelectItem value="end">{t('alignEnd')}</SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
-  );
+interface SignatureDraft extends ICertificateSignatureLayout {
+  previewUrl: string;
 }
 
 export function CertificateTemplateForm({
@@ -108,13 +60,20 @@ export function CertificateTemplateForm({
   const t = useTranslations('Certificates');
   const id = useId();
   const save = useSetCertificateTemplate();
+  const starter = {
+    title: t('templates.starter.title'),
+    intro: t('templates.starter.intro'),
+    achievement: t('templates.starter.achievement'),
+  };
   const [scope, setScope] = useState<(typeof SCOPES)[number]>(
     CertificateTemplateScope.ORGANIZATION
   );
   const [targetId, setTargetId] = useState('');
   const [name, setName] = useState('');
   const [orientation, setOrientation] = useState(CertificateOrientation.LANDSCAPE);
-  const [layout, setLayout] = useState(DEFAULT_LAYOUT);
+  const [theme, setTheme] = useState<TemplateTheme>(THEMES[0]);
+  const [layout, setLayout] = useState(() => layoutFromTheme(THEMES[0], starter));
+  const [signatures, setSignatures] = useState<SignatureDraft[]>([]);
   const [fileKey, setFileKey] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -130,6 +89,40 @@ export function CertificateTemplateForm({
           : [];
   const needsTarget = scope !== CertificateTemplateScope.ORGANIZATION;
   const ready = name.trim() && (!needsTarget || targetId) && !uploading;
+  const texts = layout.texts ?? [];
+  const border = layout.border ?? {
+    style: CertificateBorderStyle.NONE,
+    color: '#000000',
+    width: 0.6,
+    inset: 3,
+  };
+
+  const upload = async (file: File, folder: string) => {
+    setUploading(true);
+    setUploadError('');
+    try {
+      const key = await uploadFileToS3({ file, customPath: folder });
+      return { key, url: URL.createObjectURL(file) };
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : String(error));
+      return null;
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const patchText = (index: number, patch: Partial<ICertificateTextLayout>) =>
+    setLayout({
+      ...layout,
+      texts: texts.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    });
+  const patchSignature = (index: number, patch: Partial<SignatureDraft>) =>
+    setSignatures(signatures.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+
+  const layoutToSave = {
+    ...layout,
+    signatures: signatures.map(({ previewUrl: _preview, ...signature }) => signature),
+  };
 
   const preview: ICertificatePrintData = {
     certificate: {
@@ -159,13 +152,14 @@ export function CertificateTemplateForm({
       name,
       fileKey,
       orientation,
-      layout,
+      layout: layoutToSave,
     },
     templateFileUrl: previewUrl,
-    programName: '',
-    levelName: '',
-    groupName: '',
-    organizationName: '',
+    signatureFileUrls: signatures.map((signature) => signature.previewUrl),
+    programName: t('templates.samples.program'),
+    levelName: t('templates.samples.level'),
+    groupName: t('templates.samples.group'),
+    organizationName: t('templates.samples.organization'),
   };
 
   return (
@@ -176,7 +170,7 @@ export function CertificateTemplateForm({
       </CardHeader>
       <CardContent>
         <form
-          className="space-y-5"
+          className="space-y-6"
           onSubmit={(event) => {
             event.preventDefault();
             if (!ready) return;
@@ -189,7 +183,7 @@ export function CertificateTemplateForm({
                 name: name.trim(),
                 fileKey,
                 orientation,
-                layout,
+                layout: layoutToSave,
               },
               { onSuccess: onSaved }
             );
@@ -260,7 +254,98 @@ export function CertificateTemplateForm({
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-2 sm:col-span-2">
+          </div>
+
+          <section className="space-y-3">
+            <h3 className="font-semibold">{t('templates.look')}</h3>
+            <div className="flex flex-wrap gap-2">
+              {THEMES.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-pressed={theme.key === item.key}
+                  className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${theme.key === item.key ? 'border-primary ring-primary/30 ring-2' : ''}`}
+                  onClick={() => {
+                    setTheme(item);
+                    setLayout(layoutFromTheme(item, starter, layout));
+                  }}>
+                  <span
+                    className="size-5 rounded-full border-2"
+                    style={{ background: item.backgroundColor, borderColor: item.border }}
+                  />
+                  <span className="size-3 rounded-full" style={{ background: item.ink }} />
+                  {t(`templates.themes.${item.key}`)}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Label className="flex items-center gap-2">
+                {t('templates.pageColor')}
+                <Input
+                  type="color"
+                  className="w-12 p-1"
+                  value={layout.backgroundColor ?? '#ffffff'}
+                  onChange={(e) => setLayout({ ...layout, backgroundColor: e.target.value })}
+                />
+              </Label>
+              <Select
+                value={border.style}
+                onValueChange={(v) =>
+                  setLayout({
+                    ...layout,
+                    border: { ...border, style: v as CertificateBorderStyle },
+                  })
+                }>
+                <SelectTrigger className="w-40" aria-label={t('templates.borderStyle')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.values(CertificateBorderStyle).map((style) => (
+                    <SelectItem key={style} value={style}>
+                      {t(`templates.borders.${style}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input
+                type="color"
+                className="w-12 p-1"
+                aria-label={t('templates.borderColor')}
+                value={border.color}
+                onChange={(e) =>
+                  setLayout({ ...layout, border: { ...border, color: e.target.value } })
+                }
+              />
+              <Label className="flex items-center gap-1 text-xs">
+                {t('templates.borderWidth')}
+                <Input
+                  type="number"
+                  step={0.1}
+                  min={0.2}
+                  max={3}
+                  className="w-20"
+                  value={border.width}
+                  onChange={(e) =>
+                    setLayout({ ...layout, border: { ...border, width: Number(e.target.value) } })
+                  }
+                />
+              </Label>
+              <Label className="flex items-center gap-1 text-xs">
+                {t('templates.borderInset')}
+                <Input
+                  type="number"
+                  step={0.5}
+                  min={0}
+                  max={15}
+                  className="w-20"
+                  value={border.inset}
+                  onChange={(e) =>
+                    setLayout({ ...layout, border: { ...border, inset: Number(e.target.value) } })
+                  }
+                />
+              </Label>
+            </div>
+            <div className="grid gap-2">
               <Label htmlFor={`${id}-file`}>{t('templates.background')}</Label>
               <Input
                 id={`${id}-file`}
@@ -270,40 +355,49 @@ export function CertificateTemplateForm({
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
-                  setUploading(true);
-                  setUploadError('');
-                  try {
-                    setFileKey(await uploadFileToS3({ file, customPath: 'certificate-templates' }));
-                    setPreviewUrl(URL.createObjectURL(file));
-                  } catch (error) {
-                    setUploadError(error instanceof Error ? error.message : String(error));
-                  } finally {
-                    setUploading(false);
+                  const uploaded = await upload(file, 'certificate-templates');
+                  if (uploaded) {
+                    setFileKey(uploaded.key);
+                    setPreviewUrl(uploaded.url);
                   }
                 }}
               />
               <p className="text-muted-foreground text-xs">{t('templates.backgroundHint')}</p>
+              {fileKey ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="w-fit"
+                  onClick={() => {
+                    setFileKey(null);
+                    setPreviewUrl(null);
+                  }}>
+                  {t('templates.removeBackground')}
+                </Button>
+              ) : null}
               {uploadError ? <p className="text-destructive text-xs">{uploadError}</p> : null}
             </div>
-          </div>
+          </section>
 
-          <div className="space-y-3">
+          <section className="space-y-3">
+            <h3 className="font-semibold">{t('templates.fields')}</h3>
             <p className="text-muted-foreground text-xs">{t('templates.layoutHint')}</p>
             <FieldInputs
               label={t('templates.fieldName')}
               value={layout.name}
-              onChange={(name_) => setLayout({ ...layout, name: name_ })}
+              onChange={(next) => setLayout({ ...layout, name: next })}
             />
             <FieldInputs
               label={t('templates.fieldDate')}
               value={layout.date}
-              onChange={(date) => setLayout({ ...layout, date })}
+              onChange={(next) => setLayout({ ...layout, date: next })}
             />
             {layout.serial ? (
               <FieldInputs
                 label={t('templates.fieldSerial')}
                 value={layout.serial}
-                onChange={(serial) => setLayout({ ...layout, serial })}
+                onChange={(next) => setLayout({ ...layout, serial: next })}
               />
             ) : null}
             <label className="flex items-center gap-2 text-sm">
@@ -311,7 +405,10 @@ export function CertificateTemplateForm({
                 type="checkbox"
                 checked={Boolean(layout.serial)}
                 onChange={(e) =>
-                  setLayout({ ...layout, serial: e.target.checked ? DEFAULT_LAYOUT.serial : null })
+                  setLayout({
+                    ...layout,
+                    serial: e.target.checked ? layoutFromTheme(theme, starter).serial : null,
+                  })
                 }
               />
               {t('templates.fieldSerial')}
@@ -321,12 +418,147 @@ export function CertificateTemplateForm({
                 type="checkbox"
                 checked={Boolean(layout.qr)}
                 onChange={(e) =>
-                  setLayout({ ...layout, qr: e.target.checked ? DEFAULT_LAYOUT.qr : null })
+                  setLayout({
+                    ...layout,
+                    qr: e.target.checked ? layoutFromTheme(theme, starter).qr : null,
+                  })
                 }
               />
               {t('templates.fieldQr')}
             </label>
-          </div>
+          </section>
+
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-semibold">{t('templates.texts')}</h3>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={texts.length >= 12}
+                onClick={() =>
+                  setLayout({
+                    ...layout,
+                    texts: [
+                      ...texts,
+                      {
+                        text: '',
+                        x: 50,
+                        y: 70,
+                        size: 3,
+                        color: theme.ink,
+                        align: 'center',
+                        font: theme.font,
+                      },
+                    ],
+                  })
+                }>
+                <Plus className="size-4" />
+                {t('templates.addText')}
+              </Button>
+            </div>
+            <p className="text-muted-foreground text-xs">{t('templates.textsHint')}</p>
+            {texts.map((block, index) => (
+              <div key={index} className="space-y-2 rounded-md border p-3">
+                <div className="flex gap-2">
+                  <Input
+                    aria-label={t('templates.text')}
+                    value={block.text}
+                    maxLength={300}
+                    onChange={(e) => patchText(index, { text: e.target.value })}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t('templates.removeText')}
+                    onClick={() =>
+                      setLayout({ ...layout, texts: texts.filter((_, i) => i !== index) })
+                    }>
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
+                <FieldInputs
+                  label={`#${index + 1}`}
+                  value={block}
+                  onChange={(next) => patchText(index, { ...next })}
+                />
+              </div>
+            ))}
+          </section>
+
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-semibold">{t('templates.signatures')}</h3>
+              <Label
+                className={`border-input inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border px-3 text-sm ${signatures.length >= 4 || uploading ? 'pointer-events-none opacity-50' : ''}`}>
+                <Plus className="size-4" />
+                {t('templates.addSignature')}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="sr-only"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    const uploaded = await upload(file, 'certificate-signatures');
+                    if (!uploaded) return;
+                    setSignatures([
+                      ...signatures,
+                      {
+                        fileKey: uploaded.key,
+                        previewUrl: uploaded.url,
+                        x: signatures.length % 2 === 0 ? 25 : 75,
+                        y: 72,
+                        size: 10,
+                        caption: '',
+                      },
+                    ]);
+                  }}
+                />
+              </Label>
+            </div>
+            <p className="text-muted-foreground text-xs">{t('templates.signaturesHint')}</p>
+            {signatures.map((signature, index) => (
+              <div
+                key={signature.fileKey}
+                className="flex flex-wrap items-center gap-2 rounded-md border p-3">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the uploaded signature */}
+                <img
+                  src={signature.previewUrl}
+                  alt=""
+                  className="h-10 w-auto rounded border bg-white"
+                />
+                <Input
+                  className="w-56"
+                  aria-label={t('templates.caption')}
+                  placeholder={t('templates.caption')}
+                  value={signature.caption ?? ''}
+                  maxLength={120}
+                  onChange={(e) => patchSignature(index, { caption: e.target.value })}
+                />
+                {(['x', 'y', 'size'] as const).map((key) => (
+                  <Input
+                    key={key}
+                    type="number"
+                    className="w-20"
+                    aria-label={`${t('templates.signature')} ${t(`templates.${key}`)}`}
+                    value={signature[key]}
+                    onChange={(e) => patchSignature(index, { [key]: Number(e.target.value) })}
+                  />
+                ))}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('templates.removeSignature')}
+                  onClick={() => setSignatures(signatures.filter((_, i) => i !== index))}>
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+            ))}
+          </section>
 
           <CertificateSheet data={preview} />
 

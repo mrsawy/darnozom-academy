@@ -1,6 +1,11 @@
 export {
   CertificateStatus,
   CertificateType,
+  CertificateFont,
+  CertificateBorderStyle,
+  type ICertificateTextLayout,
+  type ICertificateBorderLayout,
+  type ICertificateSignatureLayout,
   CertificateTemplateScope,
   CertificateOrientation,
   type ICertificateTemplate,

@@ -1,7 +1,16 @@
 import type { Metadata, Viewport } from 'next';
 import { redirect } from 'next/navigation';
 import { routing } from '@/i18n/routing';
-import { Geist, Geist_Mono, IBM_Plex_Sans_Arabic, Noto_Naskh_Arabic } from 'next/font/google';
+import {
+  Amiri,
+  Aref_Ruqaa,
+  Geist,
+  Geist_Mono,
+  IBM_Plex_Sans_Arabic,
+  Noto_Naskh_Arabic,
+  Playfair_Display,
+  Reem_Kufi,
+} from 'next/font/google';
 import '@/app/globals.css';
 import { getMessages, getTranslations } from 'next-intl/server';
 import Provider from './provider';
@@ -37,6 +46,36 @@ const naskhArabic = Noto_Naskh_Arabic({
   subsets: ['arabic'],
   weight: ['500', '600', '700'],
   display: 'swap',
+});
+
+/** Faces a certificate template can pick. Not preloaded: they download only on pages that use them. */
+const amiri = Amiri({
+  variable: '--font-amiri',
+  subsets: ['arabic', 'latin'],
+  weight: ['400', '700'],
+  display: 'swap',
+  preload: false,
+});
+const arefRuqaa = Aref_Ruqaa({
+  variable: '--font-aref-ruqaa',
+  subsets: ['arabic', 'latin'],
+  weight: ['400', '700'],
+  display: 'swap',
+  preload: false,
+});
+const reemKufi = Reem_Kufi({
+  variable: '--font-reem-kufi',
+  subsets: ['arabic', 'latin'],
+  weight: ['400', '700'],
+  display: 'swap',
+  preload: false,
+});
+const playfair = Playfair_Display({
+  variable: '--font-playfair',
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  display: 'swap',
+  preload: false,
 });
 
 export const viewport: Viewport = {
@@ -104,7 +143,7 @@ export default async function LocaleLayout({
       suppressHydrationWarning
       className="custom-scrollbar">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${plexArabic.variable} ${naskhArabic.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${plexArabic.variable} ${naskhArabic.variable} ${amiri.variable} ${arefRuqaa.variable} ${reemKufi.variable} ${playfair.variable} antialiased`}
         suppressHydrationWarning>
         <Provider locale={locale} messages={messages}>
           {children}

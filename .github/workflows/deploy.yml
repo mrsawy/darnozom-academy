@@ -152,6 +152,11 @@ jobs:
             [ "$pulled" = 1 ] || { echo "::error::docker compose pull failed after 5 attempts"; exit 1; }
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
             docker compose -f docker-compose.prod.yml exec -T server node dist/apps/server/src/database/seeds/seed.prod.js --env prod
+            # Idempotent data fixes for the academics restructure; a failure is reported but never blocks the release.
+            for m in migrate-certificate-scope migrate-merge-duplicate-levels; do
+              flag=""; [ "$m" = migrate-merge-duplicate-levels ] && flag="--apply"
+              docker compose -f docker-compose.prod.yml exec -T server node "dist/apps/server/src/database/migrations/$m.js" $flag || echo "::warning::$m failed"
+            done
             docker logout ghcr.io
             docker image prune -f
             bash deploy/setup-nginx.sh

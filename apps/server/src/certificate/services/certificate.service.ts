@@ -461,6 +461,7 @@ export class CertificateService {
       certificate: cert.toObject() as unknown as ICertificatePrintData['certificate'],
       template: template as unknown as ICertificatePrintData['template'],
       templateFileUrl: template.fileKey ? await this.templates.fileUrl(template.fileKey) : null,
+      signatureFileUrls: await this.templates.signatureUrls(template.layout),
       programName: program?.name ?? '',
       levelName: level?.name ?? '',
       groupName: group?.name ?? '',
