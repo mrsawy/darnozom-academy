@@ -8370,7 +8370,7 @@
       "portrait": "Portrait",
       "background": "Background image",
       "backgroundHint": "PNG, JPG or WebP at A4 proportions.",
-      "layoutHint": "For each field: left %, top %, size %, color, alignment.",
+      "layoutHint": "For each item: left %, top %, size %, color, font, alignment.",
       "fieldName": "Name",
       "fieldDate": "Date",
       "fieldSerial": "Serial",
@@ -8384,7 +8384,64 @@
       "align": "alignment",
       "alignStart": "Start",
       "alignCenter": "Center",
-      "alignEnd": "End"
+      "alignEnd": "End",
+      "look": "Look",
+      "pageColor": "Page color",
+      "borderStyle": "Border",
+      "borderColor": "Border color",
+      "borderWidth": "Thickness",
+      "borderInset": "Margin",
+      "removeBackground": "Remove background image",
+      "fields": "Name, date and codes",
+      "texts": "Places to write",
+      "textsHint": "Add any text and place it anywhere. These are filled in for each student: '{{'name'}}', '{{'date'}}', '{{'program'}}', '{{'level'}}', '{{'group'}}', '{{'organization'}}', '{{'serial'}}'.",
+      "addText": "Add text",
+      "text": "Text",
+      "removeText": "Remove text",
+      "signatures": "Signatures",
+      "addSignature": "Upload signature",
+      "signaturesHint": "Upload a signature or stamp image (transparent PNG works best), place it and add the signer under it. Up to 4.",
+      "caption": "Name and title under it",
+      "signature": "Signature",
+      "removeSignature": "Remove signature",
+      "font": "font",
+      "bold": "Bold",
+      "fonts": {
+        "default": "Default",
+        "NASKH": "Naskh",
+        "KUFI": "Kufi",
+        "CALLIGRAPHY": "Calligraphy",
+        "SANS": "Modern sans",
+        "SERIF": "Classic serif",
+        "SCRIPT": "Ruqaa script"
+      },
+      "borders": {
+        "NONE": "No border",
+        "SOLID": "Solid",
+        "DOUBLE": "Double",
+        "DASHED": "Dashed",
+        "DOTTED": "Dotted",
+        "ORNATE": "Ornate frame"
+      },
+      "themes": {
+        "emerald": "Emerald & gold",
+        "royal": "Royal blue",
+        "burgundy": "Burgundy",
+        "classic": "Black & white",
+        "sand": "Sand",
+        "sky": "Sky"
+      },
+      "starter": {
+        "title": "Certificate of Completion",
+        "intro": "'{{'organization'}}' certifies that",
+        "achievement": "has successfully completed '{{'program'}}' - '{{'level'}}' ('{{'group'}}')"
+      },
+      "samples": {
+        "program": "Program",
+        "level": "Level",
+        "group": "Group",
+        "organization": "Academy"
+      }
     }
   },
   "MessageTemplates": {

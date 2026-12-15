@@ -50,6 +50,25 @@ export enum CertificateOrientation {
   PORTRAIT = 'PORTRAIT',
 }
 
+/** Fonts a template can use; the client maps each to a font stack. */
+export enum CertificateFont {
+  NASKH = 'NASKH',
+  KUFI = 'KUFI',
+  CALLIGRAPHY = 'CALLIGRAPHY',
+  SANS = 'SANS',
+  SERIF = 'SERIF',
+  SCRIPT = 'SCRIPT',
+}
+
+export enum CertificateBorderStyle {
+  NONE = 'NONE',
+  SOLID = 'SOLID',
+  DOUBLE = 'DOUBLE',
+  DASHED = 'DASHED',
+  DOTTED = 'DOTTED',
+  ORNATE = 'ORNATE',
+}
+
 /** Where a value is drawn on the template: percentages of its width and height, so any template size works. */
 export interface ICertificateFieldLayout {
   /** Horizontal anchor, 0-100 % of the width. */
@@ -60,6 +79,39 @@ export interface ICertificateFieldLayout {
   size: number;
   color: string;
   align: 'start' | 'center' | 'end';
+  font?: CertificateFont;
+  bold?: boolean;
+}
+
+/**
+ * A free place to write. `text` may hold {{name}}, {{date}}, {{program}}, {{level}}, {{group}}, {{organization}}
+ * and {{serial}}, filled in when the certificate is drawn.
+ */
+export interface ICertificateTextLayout extends ICertificateFieldLayout {
+  text: string;
+}
+
+export interface ICertificateBorderLayout {
+  style: CertificateBorderStyle;
+  color: string;
+  /** Line thickness, as a percentage of the height (0.2-3). */
+  width: number;
+  /** Distance from the page edge, as a percentage of the height (0-15). */
+  inset: number;
+}
+
+/** An uploaded signature (or stamp) image placed on the certificate, with an optional caption under it. */
+export interface ICertificateSignatureLayout {
+  /** Storage key of the uploaded image. */
+  fileKey: string;
+  x: number;
+  y: number;
+  /** Image height as a percentage of the template's height. */
+  size: number;
+  /** Written under the image, e.g. the signer's name and title. */
+  caption?: string;
+  captionColor?: string;
+  captionSize?: number;
 }
 
 export interface ICertificateTemplateLayout {
@@ -68,6 +120,11 @@ export interface ICertificateTemplateLayout {
   serial?: ICertificateFieldLayout | null;
   /** The verification QR code: position of its centre and side as a percentage of the height. */
   qr?: { x: number; y: number; size: number } | null;
+  /** Page colour drawn behind everything when there is no background image. */
+  backgroundColor?: string | null;
+  border?: ICertificateBorderLayout | null;
+  texts?: ICertificateTextLayout[];
+  signatures?: ICertificateSignatureLayout[];
 }
 
 export interface ICertificateTemplate {
@@ -92,6 +149,8 @@ export interface ICertificatePrintData {
   template: ICertificateTemplate;
   /** Link to the template's background image; null for the built-in plain design. */
   templateFileUrl: string | null;
+  /** Links to the layout's signature images, in the same order as `template.layout.signatures` (null when missing). */
+  signatureFileUrls: (string | null)[];
   programName: string;
   levelName: string;
   groupName: string;

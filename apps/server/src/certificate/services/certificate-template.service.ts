@@ -72,6 +72,11 @@ export class CertificateTemplateService {
     return this.files.getFileUrl(fileKey);
   }
 
+  /** Links to the layout's signature images, in order; null where the file is gone. */
+  async signatureUrls(layout: ICertificateTemplate['layout']): Promise<(string | null)[]> {
+    return Promise.all((layout.signatures ?? []).map((signature) => this.files.getFileUrl(signature.fileKey).catch(() => null)));
+  }
+
   /** The template that applies to a group's certificates, or the built-in design when none was uploaded. */
   async resolve(organizationId: string, context: TemplateContext): Promise<ICertificateTemplate | TemplateLean> {
     return pickTemplate(await this.currentFor(organizationId), context) ?? BUILT_IN_TEMPLATE;
@@ -95,6 +100,12 @@ export class CertificateTemplateService {
     await this.assertReferences(actor, ids);
     if (dto.fileKey && !(await this.files.fileExists(dto.fileKey))) {
       throw new BadRequestException(CertificateErrors.CERTIFICATE_TEMPLATE_FILE_INVALID);
+    }
+
+    for (const signature of dto.layout.signatures ?? []) {
+      if (!(await this.files.fileExists(signature.fileKey))) {
+        throw new BadRequestException(CertificateErrors.CERTIFICATE_TEMPLATE_FILE_INVALID);
+      }
     }
 
     const where = {
