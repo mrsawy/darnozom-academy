@@ -1,6 +1,5 @@
 export const ROUTE_HOME = '/';
 export const ROUTE_LOGIN = '/login';
-export const ROUTE_SIGNUP = '/signup';
 /** OAuth redirect from Google (locale-prefixed in app router). */
 export const ROUTE_OAUTH_CALLBACK = '/oauth/callback';
 /** Post–Google OAuth profile & role completion. */

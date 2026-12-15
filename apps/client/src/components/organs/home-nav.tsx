@@ -25,7 +25,6 @@ import {
   ROUTE_INSTRUCTORS,
   ROUTE_LOGIN,
   ROUTE_PRICING,
-  ROUTE_SIGNUP,
 } from '@/lib/data/constants/routes.constants';
 import { getDashboardUrl } from '@/lib/utils/routes/getDashboardUrl';
 
@@ -110,18 +109,11 @@ function HomeNave({ hideAuthButtons = false }: { hideAuthButtons?: boolean } = {
             {user ? (
               <NavUserMenu user={user} />
             ) : hideAuthButtons ? null : (
-              <>
-                <Link
-                  href={ROUTE_LOGIN}
-                  className="text-dz-ink hover:text-dz-terracotta hidden px-3.5 py-2.5 text-[15px] font-semibold whitespace-nowrap transition-colors sm:inline-flex">
-                  {tNav('signIn')}
-                </Link>
-                <Link
-                  href={ROUTE_SIGNUP}
-                  className="bg-dz-ink text-dz-paper-raised hover:bg-dz-ink/90 inline-flex rounded-full px-4.5 py-2.5 text-[15px] font-semibold whitespace-nowrap transition-colors">
-                  {tNav('getStarted')}
-                </Link>
-              </>
+              <Link
+                href={ROUTE_LOGIN}
+                className="text-dz-ink hover:text-dz-terracotta hidden px-3.5 py-2.5 text-[15px] font-semibold whitespace-nowrap transition-colors sm:inline-flex">
+                {tNav('signIn')}
+              </Link>
             )}
 
             <Sheet>
