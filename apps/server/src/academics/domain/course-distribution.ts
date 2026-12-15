@@ -51,12 +51,15 @@ export function courseForPositions<Id>(curriculum: CurriculumEntry<Id>[], positi
   return result;
 }
 
+/** Sessions a course without a suggested count gets, so no course of a new group is left with none. */
+export const DEFAULT_COURSE_SESSIONS = 4;
+
 /** The curriculum a new group starts with: its courses in order, the total split by their suggested counts. */
 export function buildCurriculum<Id>(
   courses: { courseId: Id; suggestedSessions?: number | null }[],
   totalSessions?: number | null
 ): { courses: { courseId: Id; order: number; sessionCount: number }[]; totalSessions: number } {
-  const suggested = courses.map((c) => c.suggestedSessions ?? 0);
+  const suggested = courses.map((c) => c.suggestedSessions ?? DEFAULT_COURSE_SESSIONS);
   const total = totalSessions ?? suggested.reduce((a, b) => a + b, 0);
   const counts = allocateSessions(total, suggested);
   return {

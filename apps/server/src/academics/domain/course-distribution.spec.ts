@@ -97,3 +97,14 @@ describe('assignOpenSessions', () => {
     expect(assignOpenSessions([], [], 2)).toEqual([null, null]);
   });
 });
+
+describe('buildCurriculum defaults', () => {
+  it('gives a course without a suggested count the default instead of none', () => {
+    const { courses, totalSessions } = buildCurriculum([
+      { courseId: 'a', suggestedSessions: 8 },
+      { courseId: 'b', suggestedSessions: null },
+    ]);
+    expect(courses.map((c) => c.sessionCount)).toEqual([8, 4]);
+    expect(totalSessions).toBe(12);
+  });
+});
