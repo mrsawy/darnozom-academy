@@ -9,12 +9,11 @@ const ORG = '64b0000000000000000000bb';
 const staff: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: ORG, roleName: Roles.COORDINATOR, additionalRoles: [] };
 const groupId = new Types.ObjectId('64b000000000000000000011');
 const teacherId = new Types.ObjectId('64b0000000000000000000a1');
-const cohortId = new Types.ObjectId('64b000000000000000000022');
 const WINTER = new Date('2027-01-04T00:00:00Z');
 
 const group = (over: Record<string, unknown> = {}) => ({
   _id: groupId,
-  cohortId,
+  startDate: WINTER,
   status: GroupStatus.FORMING,
   teacherId: null,
   timezone: 'UTC',
@@ -29,10 +28,9 @@ function setup() {
   const groupModel = { find: jest.fn(), updateOne: jest.fn() };
   const userModel = { find: jest.fn(), findOne: jest.fn() };
   const availabilityModel = { find: jest.fn(), findOne: jest.fn() };
-  const cohortModel = { findOne: jest.fn() };
   const state = { loadInOrg: jest.fn(), loadForWrite: jest.fn(), syncReadiness: jest.fn(async (id) => ({ _id: id })) };
-  const service = new GroupTeacherService(groupModel as never, userModel as never, availabilityModel as never, cohortModel as never, state as never);
-  return { service, groupModel, userModel, availabilityModel, cohortModel, state };
+  const service = new GroupTeacherService(groupModel as never, userModel as never, availabilityModel as never, state as never);
+  return { service, groupModel, userModel, availabilityModel, state };
 }
 
 describe('GroupTeacherService', () => {
@@ -47,12 +45,11 @@ describe('GroupTeacherService', () => {
   });
 
   it('refuses a teacher without availability', async () => {
-    const { service, state, userModel, availabilityModel, groupModel, cohortModel } = setup();
+    const { service, state, userModel, availabilityModel, groupModel } = setup();
     state.loadForWrite.mockResolvedValue(group());
     userModel.findOne.mockReturnValue(mockQuery(instructor));
     availabilityModel.findOne.mockReturnValue(mockQuery(null));
     groupModel.find.mockReturnValue(mockQuery([]));
-    cohortModel.findOne.mockReturnValue(mockQuery({ startDate: WINTER }));
     await expect(service.assign(staff, String(groupId), String(teacherId))).rejects.toThrow(
       new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE)
     );
@@ -60,12 +57,11 @@ describe('GroupTeacherService', () => {
   });
 
   it('assigns a fitting teacher, excluding the group itself from conflicts', async () => {
-    const { service, state, userModel, availabilityModel, groupModel, cohortModel } = setup();
+    const { service, state, userModel, availabilityModel, groupModel } = setup();
     state.loadForWrite.mockResolvedValue(group());
     userModel.findOne.mockReturnValue(mockQuery(instructor));
     availabilityModel.findOne.mockReturnValue(mockQuery(mondayMorning));
     groupModel.find.mockReturnValue(mockQuery([]));
-    cohortModel.findOne.mockReturnValue(mockQuery({ startDate: WINTER }));
     groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 1 }));
 
     await service.assign(staff, String(groupId), String(teacherId));
@@ -76,13 +72,12 @@ describe('GroupTeacherService', () => {
   });
 
   it('lists instructors (including additional-role instructors) with fit and reasons', async () => {
-    const { service, state, userModel, availabilityModel, groupModel, cohortModel } = setup();
+    const { service, state, userModel, availabilityModel, groupModel } = setup();
     state.loadInOrg.mockResolvedValue(group());
     const secondId = new Types.ObjectId();
     userModel.find.mockReturnValue(
       mockQuery([instructor, { _id: secondId, firstName: 'Omar', lastName: 'S', roleName: Roles.SUPERVISOR, additionalRoles: [Roles.INSTRUCTOR] }])
     );
-    cohortModel.findOne.mockReturnValue(mockQuery({ startDate: WINTER }));
     availabilityModel.findOne.mockImplementation((filter) => mockQuery(String(filter.teacherId) === String(teacherId) ? mondayMorning : null));
     groupModel.find.mockReturnValue(mockQuery([]));
 
@@ -96,11 +91,10 @@ describe('GroupTeacherService', () => {
   });
 
   it('blocks a schedule change that moves outside the assigned teacher availability', async () => {
-    const { service, userModel, availabilityModel, groupModel, cohortModel } = setup();
+    const { service, userModel, availabilityModel, groupModel } = setup();
     userModel.findOne.mockReturnValue(mockQuery(instructor));
     availabilityModel.findOne.mockReturnValue(mockQuery(mondayMorning));
     groupModel.find.mockReturnValue(mockQuery([]));
-    cohortModel.findOne.mockReturnValue(mockQuery({ startDate: WINTER }));
     await expect(
       service.assertScheduleChangeFits(staff, group({ teacherId }) as never, {
         schedule: [{ dayOfWeek: 2, startTime: '10:00', durationMinutes: 60 }],
@@ -113,23 +107,6 @@ describe('GroupTeacherService', () => {
     const { service, userModel } = setup();
     await expect(service.assertScheduleChangeFits(staff, group() as never, { schedule: [], timezone: 'UTC' })).resolves.toBeUndefined();
     expect(userModel.findOne).not.toHaveBeenCalled();
-  });
-
-  it('blocks a cohort start date whose DST offset breaks an assigned group', async () => {
-    const { service, userModel, availabilityModel, groupModel } = setup();
-    // Group Sun 11:00 Riyadh = 08:00 UTC; teacher Sun 09:00–12:00 London: fits in summer, not in winter.
-    groupModel.find
-      .mockReturnValueOnce(
-        mockQuery([group({ teacherId, timezone: 'Asia/Riyadh', schedule: [{ dayOfWeek: 0, startTime: '11:00', durationMinutes: 60 }] })])
-      )
-      .mockReturnValue(mockQuery([]));
-    userModel.findOne.mockReturnValue(mockQuery(instructor));
-    availabilityModel.findOne.mockReturnValue(
-      mockQuery({ timezone: 'Europe/London', slots: [{ dayOfWeek: 0, startTime: '09:00', endTime: '12:00' }] })
-    );
-    await expect(service.assertCohortStartDateFits(staff, cohortId, WINTER)).rejects.toThrow(
-      new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE)
-    );
   });
 });
 

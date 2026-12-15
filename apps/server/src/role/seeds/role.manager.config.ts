@@ -4,7 +4,6 @@ import { RolePermissionRule, RoleSeedEntry } from './role.types';
 export const MANAGER_PERMISSIONS: RolePermissionRule[] = [
   { action: Actions.MANAGE, subject: Subjects.PROGRAM },
   { action: Actions.MANAGE, subject: Subjects.LEVEL },
-  { action: Actions.MANAGE, subject: Subjects.COHORT },
   { action: Actions.MANAGE, subject: Subjects.GROUP },
   { action: Actions.READ, subject: Subjects.BILLING },
   { action: Actions.READ, subject: Subjects.FAMILY_PAYMENT },

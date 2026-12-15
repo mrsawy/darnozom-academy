@@ -1,5 +1,7 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsInt,
   IsMongoId,
@@ -10,7 +12,6 @@ import {
   Max,
   MaxLength,
   Min,
-  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { OptionalNonNull } from '../../common/optional-non-null';
@@ -38,21 +39,22 @@ export class CertificateRulesDto {
 }
 
 export class CreateLevelDto {
-  @IsMongoId()
-  courseId!: string;
-
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
   name!: string;
 
+  /** Defaults to after the organization's last level. */
+  @IsOptional()
   @IsInt()
   @Min(1)
-  order!: number;
+  order?: number;
 
   @IsOptional()
-  @IsMongoId()
-  ageRangeId?: string;
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsMongoId({ each: true })
+  ageRangeIds?: string[];
 
   @IsOptional()
   @ValidateNested()
@@ -72,11 +74,12 @@ export class UpdateLevelDto {
   @Min(1)
   order?: number;
 
-  /** Send null to clear the age range. */
-  @IsOptional()
-  @ValidateIf((_o, value) => value !== null)
-  @IsMongoId()
-  ageRangeId?: string | null;
+  /** Replaces the level's age ranges; [] clears them. */
+  @OptionalNonNull()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsMongoId({ each: true })
+  ageRangeIds?: string[];
 
   @IsOptional()
   @ValidateNested()
@@ -91,9 +94,4 @@ export class UpdateLevelPayload {
   @ValidateNested()
   @Type(() => UpdateLevelDto)
   data!: UpdateLevelDto;
-}
-
-export class FindLevelsPayload {
-  @IsMongoId()
-  courseId!: string;
 }

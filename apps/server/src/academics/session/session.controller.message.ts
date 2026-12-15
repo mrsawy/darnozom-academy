@@ -16,11 +16,13 @@ import {
   MarkAttendancePayload,
   ReportPayload,
   RescheduleSessionPayload,
+  SetSessionCoursePayload,
   TeacherAttendancePayload,
 } from './dto/session.dto';
 import { GroupStartService } from './group-start.service';
 import { SessionAttendanceService } from './session-attendance.service';
 import { SessionCompletionService } from './session-completion.service';
+import { SessionCourseService } from './session-course.service';
 import { SessionPresenceService } from './session-presence.service';
 import { SessionQueryService } from './session-query.service';
 import { SessionReportService } from './session-report.service';
@@ -35,7 +37,8 @@ export class SessionControllerMessage {
     private readonly presence: SessionPresenceService,
     private readonly completion: SessionCompletionService,
     private readonly reports: SessionReportService,
-    private readonly followUps: FollowUpService
+    private readonly followUps: FollowUpService,
+    private readonly courses: SessionCourseService
   ) {}
 
   @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.GROUP })
@@ -48,6 +51,13 @@ export class SessionControllerMessage {
   @MessagePattern('academics.sessions.create')
   create(@Payload(new RpcValidationPipe()) payload: CreateSessionPayload, @Ctx() context: IUserContext) {
     return this.completion.create(actorFromContext(context), payload);
+  }
+
+  /** The session's teacher or a group editor; the service checks which. */
+  @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.SESSION })
+  @MessagePattern('academics.sessions.setCourse')
+  setCourse(@Payload(new RpcValidationPipe()) payload: SetSessionCoursePayload, @Ctx() context: IUserContext) {
+    return this.courses.setCourse(actorFromContext(context), payload.id, payload.courseId ?? null);
   }
 
   @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.GROUP })

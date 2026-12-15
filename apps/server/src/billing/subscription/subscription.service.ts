@@ -2,7 +2,6 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { BillingErrors, BillingSubscriptionStatus, SubscriptionType } from '@darnozom/shared-types';
-import { Cohort } from '../../academics/cohort/entities/cohort.entity';
 import { Group } from '../../academics/group/entities/group.entity';
 import { BillingActor, BillingSubscriptionLean } from '../billing.types';
 import { initialCharges } from '../domain/charge-schedule';
@@ -19,8 +18,7 @@ const DUPLICATE_KEY = 11_000;
 export interface GroupForBilling {
   _id: Types.ObjectId;
   organizationId: Types.ObjectId;
-  cohortId?: Types.ObjectId | string | null;
-  /** The group's own start date; when unset the cohort's date applies. */
+  /** The group's start date. */
   startDate?: Date | null;
   students: { studentId: Types.ObjectId | string }[];
 }
@@ -31,7 +29,6 @@ export class SubscriptionService {
     @InjectModel(BillingSubscription.name)
     private readonly subscriptionModel: Model<BillingSubscription>,
     @InjectModel(Group.name) private readonly groupModel: Model<Group>,
-    @InjectModel(Cohort.name) private readonly cohortModel: Model<Cohort>,
     private readonly families: FamilyService,
     private readonly ledger: LedgerService
   ) {}
@@ -286,21 +283,6 @@ export class SubscriptionService {
     const result = new Map<string, Date>();
     for (const group of groups) {
       if (group.startDate) result.set(String(group._id), group.startDate);
-    }
-    const cohortIds = groups
-      .filter((g) => !g.startDate)
-      .map((g) => g.cohortId)
-      .filter((id): id is Types.ObjectId | string => id != null);
-    if (cohortIds.length === 0) return result;
-    const cohorts = await this.cohortModel
-      .find({ _id: { $in: cohortIds.map(oid) } })
-      .lean<{ _id: Types.ObjectId | string; startDate: Date }[]>()
-      .exec();
-    const cohortMap = new Map(cohorts.map((c) => [String(c._id), c.startDate]));
-    for (const group of groups) {
-      if (!group.startDate && group.cohortId && cohortMap.has(String(group.cohortId))) {
-        result.set(String(group._id), cohortMap.get(String(group.cohortId))!);
-      }
     }
     return result;
   }

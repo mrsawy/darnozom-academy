@@ -27,6 +27,15 @@ const fields = {
   ],
 };
 
+const PROGRAM = '64b0000000000000000000a1';
+const LEVEL = '64b0000000000000000000a2';
+const COURSE = '64b0000000000000000000a3';
+/** createDocument double that echoes the total it was given, like the real group. */
+const createdGroup = (id: string) => async (_actor: unknown, dto: { totalSessions?: number | null }) => ({
+  _id: id,
+  totalSessions: dto.totalSessions ?? null,
+});
+
 const query = (value: unknown) => {
   const chain = Object.assign(mockQuery(value), { session: () => chain, limit: () => chain, collation: () => chain });
   return chain;
@@ -39,31 +48,29 @@ function setup() {
     find: jest.fn(() => query([{ _id: 'existing', email: 'EXISTING@example.com', roleName: Roles.STUDENT, status: UserStatus.ACTIVE }])),
     updateOne: jest.fn(() => query({})),
   };
-  const programModel = { findOne: jest.fn(() => query({ _id: 'program' })) };
-  const courseModel = { find: jest.fn(() => query([{ _id: 'course' }])) };
-  const levelModel = { find: jest.fn(() => query([{ _id: 'level', name: '1', order: 1 }])) };
   const groupModel = { find: jest.fn(() => query([])), updateOne: jest.fn(() => query({ matchedCount: 1 })) };
   const availability = { updateOne: jest.fn(() => query({ matchedCount: 1 })) };
-  const programs = { create: jest.fn(), createCourse: jest.fn() };
-  const levels = { create: jest.fn() };
-  const groups = { createDocument: jest.fn().mockResolvedValue({ _id: 'new-group' }) };
+  const programs = { findOrCreateByName: jest.fn().mockResolvedValue({ _id: PROGRAM }) };
+  const levels = { findOrCreateByName: jest.fn().mockResolvedValue({ _id: LEVEL }) };
+  const courses = { findOrCreateByName: jest.fn(async (_actor, key: { name: string }) => ({ _id: COURSE, name: key.name, order: 1 })) };
+  const subjects = { findOrCreateByName: jest.fn().mockResolvedValue({ _id: '64b0000000000000000000a4' }) };
+  const groups = { createDocument: jest.fn(createdGroup('new-group')) as jest.Mock };
   const accounts = { assertCapacity: jest.fn(), create: jest.fn(async (_org, data) => ({ ...data, _id: data.email })) };
   const users = { notifyCreated: jest.fn() };
   const service = new GroupImportService(
     connection as never,
     userModel as never,
-    programModel as never,
-    courseModel as never,
-    levelModel as never,
     groupModel as never,
     programs as never,
     levels as never,
+    courses as never,
+    subjects as never,
     groups as never,
     accounts as never,
     users as never,
     availability as never
   );
-  return { service, session, userModel, groups, accounts, users, groupModel, availability };
+  return { service, session, userModel, groups, accounts, users, groupModel, availability, programs, levels, courses, subjects };
 }
 
 it('validates a full payload with inferred timetable and requires account acknowledgement', () => {
@@ -81,7 +88,9 @@ it('enrolls existing students, creates one shared father, and stages exact sessi
   expect(groups.createDocument).toHaveBeenCalledWith(
     actor,
     expect.objectContaining({
-      levelId: 'level',
+      programId: PROGRAM,
+      levelId: LEVEL,
+      courses: [{ courseId: COURSE }],
       totalSessions: 2,
       startDate: '2026-12-20',
       schedule: [{ dayOfWeek: 0, startTime: '10:00', durationMinutes: 60 }],
@@ -119,7 +128,7 @@ it('imports several groups together and counts each newly created account only o
     ],
   });
   expect(validateSync(dto, { whitelist: true, forbidNonWhitelisted: true })).toEqual([]);
-  groups.createDocument.mockResolvedValueOnce({ _id: 'first' }).mockResolvedValueOnce({ _id: 'second' });
+  groups.createDocument.mockImplementationOnce(createdGroup('first')).mockImplementationOnce(createdGroup('second'));
 
   const report = jest.fn().mockResolvedValue(undefined as never);
   await expect(service.createWorkbook(actor, dto, report)).resolves.toEqual({
@@ -269,7 +278,7 @@ it('keeps a different instructor already assigned to a matching group', async ()
 it('does not publish account events when a later group fails inside the workbook transaction', async () => {
   const { service, session, groups, users } = setup();
   const { acknowledgeAccounts, ...group } = fields;
-  groups.createDocument.mockResolvedValueOnce({ _id: 'first' }).mockRejectedValueOnce(new Error('group write failed'));
+  groups.createDocument.mockImplementationOnce(createdGroup('first')).mockRejectedValueOnce(new Error('group write failed'));
   const dto = plainToInstance(GroupWorkbookImportDto, {
     acknowledgeAccounts,
     groups: [group, { ...group, name: 'Second group', students: [] }],
@@ -321,7 +330,7 @@ it('commits workbook groups independently and continues after an aborted MongoDB
   });
   groupModel.find.mockImplementationOnce(() => query([{ _id: 'existing-group' }]));
   const aborted = Object.assign(new Error('Transaction with { txnNumber: 2 } has been aborted.'), { name: 'MongoServerError', code: 251 });
-  groups.createDocument.mockRejectedValueOnce(aborted).mockResolvedValueOnce({ _id: 'later-group' });
+  groups.createDocument.mockRejectedValueOnce(aborted).mockImplementationOnce(createdGroup('later-group'));
   const report = jest.fn().mockResolvedValue(undefined as never);
   await expect(service.createQueuedWorkbook(actor, dto, report)).resolves.toMatchObject({
     groupIds: ['existing-group', 'later-group'],
@@ -382,4 +391,28 @@ it('counts recurring sessions inclusively from the reviewed timetable and dates'
   dto.groups[0].estimatedEndDate = '2026-12-11';
   await expect(service.createWorkbook(actor, dto)).rejects.toThrow();
   expect(groups.createDocument).toHaveBeenCalledTimes(1);
+});
+
+it('gives the group every named course, in the courses own order, creating missing ones with the subject', async () => {
+  const { service, session, groups, courses, subjects } = setup();
+  const first = '64b0000000000000000000b1';
+  const second = '64b0000000000000000000b2';
+  courses.findOrCreateByName.mockImplementation(async (_actor, key: { name: string }) =>
+    key.name === 'Tajweed' ? { _id: second, name: 'Tajweed', order: 2 } : { _id: first, name: 'Juz Amma', order: 1 }
+  );
+  const dto = plainToInstance(GroupImportDto, { ...fields, courseName: ' Tajweed | Juz Amma |', subjectName: 'Quran', students: [] });
+  expect(validateSync(dto)).toEqual([]);
+
+  await service.create(actor, dto);
+
+  expect(subjects.findOrCreateByName).toHaveBeenCalledWith(actor, 'Quran', session);
+  expect(courses.findOrCreateByName.mock.calls.map(([, key]) => key.name)).toEqual(['Tajweed', 'Juz Amma']);
+  expect(groups.createDocument.mock.calls[0][1].courses).toEqual([{ courseId: first }, { courseId: second }]);
+});
+
+it('lets the group pick up every course of its program and level when no course is named', async () => {
+  const { service, groups, courses } = setup();
+  await service.create(actor, plainToInstance(GroupImportDto, { ...fields, courseName: undefined, students: [] }));
+  expect(courses.findOrCreateByName).not.toHaveBeenCalled();
+  expect(groups.createDocument.mock.calls[0][1]).not.toHaveProperty('courses');
 });

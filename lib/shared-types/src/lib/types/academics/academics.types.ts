@@ -76,6 +76,15 @@ export interface ScheduleSlot {
   durationMinutes: number;
 }
 
+/** One course in a group's ordered curriculum; its sessions run as one contiguous block. */
+export interface GroupCourseEntry {
+  courseId: string;
+  /** Position in the group's curriculum, starting at 1. */
+  order: number;
+  /** Sessions this course takes in this group; the group's totalSessions is their sum. */
+  sessionCount: number;
+}
+
 /** One weekly availability window. endTime "HH:mm" or "24:00"; endTime > startTime. */
 export interface AvailabilitySlot {
   dayOfWeek: number;
@@ -117,7 +126,7 @@ export enum AtRiskReason {
   TASK_ESCALATED = 'TASK_ESCALATED',
 }
 
-/** Days before the cohort start date at which pre-start tasks are created, earliest first. */
+/** Days before the group start date at which pre-start tasks are created, earliest first. */
 export const TASK_MILESTONE_DAYS = [7, 3, 1] as const;
 export type TaskMilestoneDay = (typeof TASK_MILESTONE_DAYS)[number];
 

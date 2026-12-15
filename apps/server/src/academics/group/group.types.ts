@@ -11,12 +11,18 @@ export interface GroupStudentLean {
   withdrawnAt?: Date;
 }
 
+export interface GroupCourseLean {
+  courseId: Types.ObjectId;
+  order: number;
+  sessionCount: number;
+}
+
 export interface GroupLean {
   _id: Types.ObjectId;
   organizationId: Types.ObjectId;
-  cohortId?: Types.ObjectId | null;
+  programId: Types.ObjectId;
   levelId: Types.ObjectId;
-  courseId: Types.ObjectId;
+  courses: GroupCourseLean[];
   name: string;
   teacherId: Types.ObjectId | null;
   coordinatorId: Types.ObjectId | null;
@@ -30,7 +36,6 @@ export interface GroupLean {
   maxStudents: number;
   totalSessions?: number | null;
   plannedSessions?: { startsAt: Date; endsAt: Date }[];
-  /** Own start date; null/absent = inherits the batch's. Views always carry the effective date. */
   startDate?: Date | null;
   estimatedEndDate?: Date | null;
   meetingProvider?: MeetingProvider;
@@ -42,7 +47,7 @@ export interface GroupLean {
   statusHistory: { from: GroupStatus | null; to: GroupStatus; by: Types.ObjectId | null; at: Date; reason?: string }[];
 }
 
-/** Age range inherited from the group's level. */
+/** An age range inherited from the group's level. */
 export interface GroupAgeRange {
   _id: Types.ObjectId;
   nameEn: string;
@@ -51,7 +56,7 @@ export interface GroupAgeRange {
   maxAge?: number | null;
 }
 
-export type GroupView = GroupLean & { readiness: Readiness; ageRange?: GroupAgeRange | null };
+export type GroupView = GroupLean & { readiness: Readiness; ageRanges?: GroupAgeRange[] };
 
 /** findOne adds display names (id → "First Last") for the teacher and every visible student. */
 export type GroupDetailView = GroupView & { people: Record<string, string> };

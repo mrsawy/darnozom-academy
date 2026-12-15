@@ -12,7 +12,7 @@ const teacher: AcademicsActor = { _id: '64b0000000000000000000a1', organizationI
 const parent: AcademicsActor = { _id: '64b0000000000000000000a2', organizationId: ORG, roleName: Roles.PARENT, additionalRoles: [] };
 const contentOfficer: AcademicsActor = { _id: '64b0000000000000000000a3', organizationId: ORG, roleName: Roles.CONTENT_OFFICER, additionalRoles: [] };
 const groupId = new Types.ObjectId('64b000000000000000000011');
-const cohortId = '64b000000000000000000022';
+const programId = new Types.ObjectId('64b000000000000000000022');
 const startDate = new Date('2026-12-15');
 const levelId = new Types.ObjectId('64b000000000000000000033');
 const courseId = new Types.ObjectId('64b000000000000000000044');
@@ -34,7 +34,9 @@ const baseGroup = (over: Record<string, unknown> = {}) => ({
 });
 
 const validDto = {
-  cohortId,
+  programId: String(programId),
+  levelId: '64b000000000000000000033',
+  startDate: '2026-12-15',
   name: ' Group A ',
   schedule: [{ dayOfWeek: 1, startTime: '17:00', durationMinutes: 60 }],
   timezone: 'Asia/Riyadh',
@@ -45,8 +47,8 @@ const validDto = {
 
 function setup() {
   const groupModel = { find: jest.fn(), findOne: jest.fn(), create: jest.fn(), updateOne: jest.fn() };
-  const cohortModel = { findOne: jest.fn() };
-  const levelModel = { findOne: jest.fn() };
+  const programModel = { exists: jest.fn(() => mockQuery({ _id: programId })) };
+  const levelModel = { exists: jest.fn(() => mockQuery({ _id: levelId })) };
   const userModel = { findOne: jest.fn(), find: jest.fn() };
   const state = {
     toView: jest.fn(async (g) => ({ ...g, readiness: computeReadiness(g) })),
@@ -60,32 +62,41 @@ function setup() {
   const groupTeacher = { assertScheduleChangeFits: jest.fn().mockResolvedValue(undefined as never) };
   const taskClosing = { closeDoneItems: jest.fn(async () => 0), closeAll: jest.fn(async () => 0) };
   const sessionSchedule = { regenerateUpcoming: jest.fn(async () => ({ removed: 0, created: 0 })) };
+  const curriculum = {
+    initial: jest.fn(async (_actor: unknown, _program: unknown, _level: unknown, _input: unknown, total: number | null) => ({
+      courses: [{ courseId, order: 1, sessionCount: total ?? 0 }],
+      totalSessions: total ?? null,
+    })),
+    rescale: jest.fn((_courses: unknown, total: number) => [{ courseId, order: 1, sessionCount: total }]),
+  };
   const service = new GroupService(
     groupModel as never,
-    cohortModel as never,
+    programModel as never,
     levelModel as never,
     userModel as never,
     state as never,
     parentService as never,
     groupTeacher as never,
     taskClosing as never,
-    sessionSchedule as never
+    sessionSchedule as never,
+    curriculum as never
   );
-  return { service, groupModel, cohortModel, levelModel, userModel, state, parentService, groupTeacher, sessionSchedule };
+  return { service, groupModel, programModel, levelModel, userModel, state, parentService, groupTeacher, sessionSchedule, curriculum };
 }
 
 describe('GroupService', () => {
   describe('create', () => {
-    it('404s when the cohort is not in the organization', async () => {
-      const { service, cohortModel } = setup();
-      cohortModel.findOne.mockReturnValue(mockQuery(null));
-      await expect(service.create(staff, validDto)).rejects.toThrow(new NotFoundException(AcademicsErrors.COHORT_NOT_FOUND));
+    it('404s when the program or the level is not in the organization', async () => {
+      const { service, programModel, levelModel, groupModel } = setup();
+      programModel.exists.mockReturnValueOnce(mockQuery(null));
+      await expect(service.create(staff, validDto)).rejects.toThrow(new NotFoundException(AcademicsErrors.PROGRAM_NOT_FOUND));
+      levelModel.exists.mockReturnValueOnce(mockQuery(null));
+      await expect(service.create(staff, validDto)).rejects.toThrow(new NotFoundException(AcademicsErrors.LEVEL_NOT_FOUND));
+      expect(groupModel.create).not.toHaveBeenCalled();
     });
 
     it('rejects an invalid schedule and max below min', async () => {
-      const { service, cohortModel, levelModel, groupModel } = setup();
-      cohortModel.findOne.mockReturnValue(mockQuery({ _id: cohortId, levelId, startDate }));
-      levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
+      const { service, groupModel } = setup();
       const overlapping = [
         { dayOfWeek: 1, startTime: '17:00', durationMinutes: 60 },
         { dayOfWeek: 1, startTime: '17:30', durationMinutes: 60 },
@@ -99,33 +110,35 @@ describe('GroupService', () => {
       expect(groupModel.create).not.toHaveBeenCalled();
     });
 
-    it('copies level and course from the cohort and returns readiness', async () => {
-      const { service, cohortModel, levelModel, groupModel } = setup();
-      cohortModel.findOne.mockReturnValue(mockQuery({ _id: cohortId, levelId, startDate }));
-      levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
+    it('requires a start date unless the group comes from a timetable import', async () => {
+      const { service, groupModel } = setup();
+      await expect(service.create(staff, { ...validDto, startDate: undefined })).rejects.toThrow(
+        new BadRequestException(AcademicsErrors.GROUP_START_DATE_REQUIRED)
+      );
+      expect(groupModel.create).not.toHaveBeenCalled();
+    });
+
+    it('stores program, level and the curriculum built from them, and returns readiness', async () => {
+      const { service, groupModel, curriculum } = setup();
       groupModel.create.mockImplementation(async (doc) => ({
         toObject: () => ({ ...doc, _id: groupId, students: [], contentSent: { done: false }, status: GroupStatus.FORMING }),
       }));
 
-      const view = await service.create(staff, validDto);
+      const view = await service.create(staff, { ...validDto, courses: [{ courseId: String(courseId) }] });
 
+      const [, program, level, input, total] = curriculum.initial.mock.calls[0];
+      expect(String(program)).toBe(String(programId));
+      expect(String(level)).toBe(String(levelId));
+      expect(input).toEqual([{ courseId: String(courseId) }]);
+      expect(total).toBe(12);
       const created = groupModel.create.mock.calls[0][0];
-      expect(created.levelId).toBe(levelId);
-      expect(created.courseId).toBe(courseId);
+      expect(String(created.programId)).toBe(String(programId));
+      expect(String(created.levelId)).toBe(String(levelId));
+      expect(created.courses).toEqual([{ courseId, order: 1, sessionCount: 12 }]);
+      expect(created.totalSessions).toBe(12);
       expect(created.name).toBe('Group A');
+      expect(created.startDate).toEqual(startDate);
       expect(view.readiness.ready).toBe(false);
-    });
-
-    it('creates a group under an organization level without looking up a batch', async () => {
-      const { service, cohortModel, levelModel, groupModel } = setup();
-      levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
-      groupModel.create.mockImplementation(async (doc) => ({
-        toObject: () => baseGroup(doc),
-      }));
-      await service.create(staff, { ...validDto, cohortId: undefined, levelId: String(levelId), startDate: '2026-12-15' });
-      expect(cohortModel.findOne).not.toHaveBeenCalled();
-      expect(levelModel.findOne).toHaveBeenCalledWith(expect.objectContaining({ _id: levelId, organizationId: new Types.ObjectId(ORG) }));
-      expect(groupModel.create).toHaveBeenCalledWith(expect.objectContaining({ levelId, cohortId: null, startDate }));
     });
   });
 
@@ -295,18 +308,14 @@ describe('GroupService', () => {
 
 describe('GroupService totalSessions and running locks', () => {
   it('create stores totalSessions', async () => {
-    const { service, cohortModel, levelModel, groupModel } = setup();
-    cohortModel.findOne.mockReturnValue(mockQuery({ _id: cohortId, levelId, startDate }));
-    levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
+    const { service, groupModel } = setup();
     groupModel.create.mockResolvedValue({ toObject: () => baseGroup({ totalSessions: 12 }) });
     await service.create(staff, validDto);
     expect(groupModel.create).toHaveBeenCalledWith(expect.objectContaining({ totalSessions: 12 }));
   });
 
   it('records content as sent by the importer when creating an opted-in group', async () => {
-    const { service, cohortModel, levelModel, groupModel } = setup();
-    cohortModel.findOne.mockReturnValue(mockQuery({ _id: cohortId, levelId, startDate }));
-    levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
+    const { service, groupModel } = setup();
     groupModel.create.mockResolvedValue({ toObject: () => baseGroup() });
 
     await service.createDocument(staff, validDto, undefined, { studentIds: [], contentSent: true });
@@ -344,7 +353,18 @@ describe('GroupService totalSessions and running locks', () => {
     const schedule = [{ dayOfWeek: 2, startTime: '18:00', durationMinutes: 45 }];
     await service.update(staff, String(groupId), { schedule });
     expect(groupTeacher.assertScheduleChangeFits).toHaveBeenCalled();
-    expect(sessionSchedule.regenerateUpcoming).toHaveBeenCalledWith(group, { schedule, timezone: 'UTC' });
+    // The curriculum goes along so the re-planned sessions get their courses.
+    expect(sessionSchedule.regenerateUpcoming).toHaveBeenCalledWith({ ...group, courses: [] }, { schedule, timezone: 'UTC' });
+  });
+
+  it('update splits a new total across the group courses in proportion', async () => {
+    const { service, state, groupModel, curriculum } = setup();
+    const courses = [{ courseId, order: 1, sessionCount: 10 }];
+    state.loadForWrite.mockResolvedValue(baseGroup({ totalSessions: 10, courses }));
+    groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 1 }));
+    await service.update(staff, String(groupId), { totalSessions: 14 });
+    expect(curriculum.rescale).toHaveBeenCalledWith(courses, 14);
+    expect(groupModel.updateOne.mock.calls[0][1].$set).toMatchObject({ totalSessions: 14, courses: [{ courseId, order: 1, sessionCount: 14 }] });
   });
 
   it('update lets a RUNNING group change its time zone', async () => {
@@ -395,21 +415,8 @@ describe('GroupService totalSessions and running locks', () => {
 });
 
 describe('GroupService own start date', () => {
-  const batchStart = new Date('2026-10-20T00:00:00.000Z');
-
-  it('create defaults the group start date to the batch start date', async () => {
-    const { service, cohortModel, levelModel, groupModel } = setup();
-    cohortModel.findOne.mockReturnValue(mockQuery({ _id: cohortId, levelId, startDate: batchStart }));
-    levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
-    groupModel.create.mockResolvedValue({ toObject: () => baseGroup() });
-    await service.create(staff, validDto);
-    expect(groupModel.create).toHaveBeenCalledWith(expect.objectContaining({ startDate: batchStart }));
-  });
-
-  it('create keeps an explicit group start date instead of the batch one', async () => {
-    const { service, cohortModel, levelModel, groupModel } = setup();
-    cohortModel.findOne.mockReturnValue(mockQuery({ _id: cohortId, levelId, startDate: batchStart }));
-    levelModel.findOne.mockReturnValue(mockQuery({ _id: levelId, courseId }));
+  it('create keeps the given group start date', async () => {
+    const { service, groupModel } = setup();
     groupModel.create.mockResolvedValue({ toObject: () => baseGroup() });
     await service.create(staff, { ...validDto, startDate: '2026-11-03' });
     expect(groupModel.create).toHaveBeenCalledWith(expect.objectContaining({ startDate: new Date('2026-11-03') }));

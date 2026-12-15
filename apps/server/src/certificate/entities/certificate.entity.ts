@@ -13,8 +13,8 @@ export class Certificate extends Document<Types.ObjectId> {
   @Prop({ type: Types.ObjectId, ref: 'Level', required: true, index: true })
   levelId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'TrainingCourse', required: true, index: true })
-  courseId: Types.ObjectId;
+  @Prop({ type: Types.ObjectId, ref: 'Program', required: true, index: true })
+  programId: Types.ObjectId;
 
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
   studentId: Types.ObjectId;

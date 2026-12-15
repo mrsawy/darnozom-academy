@@ -3,6 +3,7 @@ import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
 import { DateTime } from 'luxon';
 import { ScheduleSlot, SessionStatus } from '@darnozom/shared-types';
+import { assignOpenSessions, CurriculumEntry } from '../domain/course-distribution';
 import { generateSessions } from '../domain/session-generation';
 import { Session } from './entities/session.entity';
 
@@ -13,6 +14,8 @@ interface ExistingSession {
   startsAt: Date;
   attendance?: unknown[];
   report?: unknown;
+  courseId?: Types.ObjectId | null;
+  courseManuallySet?: boolean;
 }
 
 export interface RegenerateInput {
@@ -20,6 +23,8 @@ export interface RegenerateInput {
   organizationId: Types.ObjectId;
   teacherId: Types.ObjectId | null;
   totalSessions?: number | null;
+  /** The group's curriculum; when given, the new sessions get their courses too. */
+  courses?: CurriculumEntry<Types.ObjectId>[];
 }
 
 /** Slots per weekday are capped at 14 weekly, so this many extra candidates always covers "earlier today". */
@@ -97,6 +102,44 @@ export class SessionScheduleService {
     } finally {
       await dbSession.endSession();
     }
+    if (group.courses) await this.redistributeCourses(group._id, group.courses, { now });
     return { removed: replaceable.length, created: fresh.length };
+  }
+
+  /**
+   * Gives each session that may still change its course from the group's curriculum.
+   * Open sessions are SCHEDULED, in the future, and not set by hand (unless `resetManual`).
+   * Held and hand-set sessions keep their course and use up their course's share, so a
+   * reordered curriculum continues where the group actually is. Cancelled sessions are ignored.
+   */
+  async redistributeCourses(
+    groupId: Types.ObjectId,
+    courses: CurriculumEntry<Types.ObjectId>[],
+    options: { resetManual?: boolean; now?: Date } = {}
+  ): Promise<number> {
+    const now = options.now ?? new Date();
+    const sessions = await this.sessionModel
+      .find({ groupId, status: { $ne: SessionStatus.CANCELLED } })
+      .select('_id sequence status startsAt courseId courseManuallySet')
+      .lean<ExistingSession[]>()
+      .exec();
+    const ordered = sessions.toSorted((a, b) => a.sequence - b.sequence);
+    const isOpen = (s: ExistingSession) => s.status === SessionStatus.SCHEDULED && s.startsAt > now && (options.resetManual || !s.courseManuallySet);
+    const open = ordered.filter((s) => isOpen(s));
+    const fixed = ordered.filter((s) => !isOpen(s)).map((s) => s.courseId ?? null);
+    const plan = assignOpenSessions(courses, fixed, open.length);
+    const writes = open.flatMap((session, index) => {
+      const courseId = plan[index];
+      const unchanged = String(session.courseId ?? null) === String(courseId) && !session.courseManuallySet;
+      return unchanged
+        ? []
+        : [
+            {
+              updateOne: { filter: { _id: session._id, status: SessionStatus.SCHEDULED }, update: { $set: { courseId, courseManuallySet: false } } },
+            },
+          ];
+    });
+    if (writes.length > 0) await this.sessionModel.bulkWrite(writes);
+    return writes.length;
   }
 }

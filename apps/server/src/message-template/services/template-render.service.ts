@@ -40,10 +40,15 @@ export class TemplateRenderService {
       if (!inGroup) throw new ForbiddenException(MessageTemplateErrors.STUDENT_NOT_IN_GROUP);
     }
 
-    const groupAny = group as unknown as { courseId?: unknown; teacherId?: unknown; startDate?: Date; name?: string };
-    const [level, course, teacher] = await Promise.all([
+    const groupAny = group as unknown as { teacherId?: unknown; startDate?: Date; name?: string };
+    const courseIds = (group.courses ?? []).toSorted((a, b) => a.order - b.order).map((entry) => entry.courseId);
+    const [level, courses, teacher] = await Promise.all([
       this.levelModel.findById(group.levelId).lean<{ name: string } | null>().exec(),
-      this.courseModel.findById(groupAny.courseId).lean<{ name: string } | null>().exec(),
+      this.courseModel
+        .find({ _id: { $in: courseIds } })
+        .select('name')
+        .lean<{ _id: unknown; name: string }[]>()
+        .exec(),
       this.userModel.findById(groupAny.teacherId).lean<{ firstName: string; lastName: string } | null>().exec(),
     ]);
 
@@ -59,7 +64,12 @@ export class TemplateRenderService {
 
     const values: Record<string, string | undefined> = {
       groupName: groupAny.name,
-      courseName: course?.name,
+      // The group's courses, in curriculum order.
+      courseName:
+        courseIds
+          .map((id) => courses.find((course) => String(course._id) === String(id))?.name)
+          .filter(Boolean)
+          .join(locale === 'ar' ? '، ' : ', ') || undefined,
       levelName: level?.name,
       teacherName: teacher ? `${teacher.firstName} ${teacher.lastName}` : undefined,
       startDate: startDateText,

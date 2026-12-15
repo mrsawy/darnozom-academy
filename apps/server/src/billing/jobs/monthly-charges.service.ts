@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { BillingSubscriptionStatus, Currency, GroupStatus, GroupStudentStatus, SubscriptionType } from '@darnozom/shared-types';
-import { Cohort } from 'src/academics/cohort/entities/cohort.entity';
 import { Group } from 'src/academics/group/entities/group.entity';
 import { BillingSubscription } from '../entities/subscription.entity';
 import { LedgerService } from '../ledger/ledger.service';
@@ -11,7 +10,6 @@ import { monthlyChargeDueDates, monthlyIdempotencyKey } from '../domain/charge-s
 interface GroupForMonthlyBilling {
   _id: Types.ObjectId;
   organizationId: Types.ObjectId;
-  cohortId?: Types.ObjectId | null;
   status: GroupStatus;
   timezone: string;
   startDate?: Date | null;
@@ -19,11 +17,6 @@ interface GroupForMonthlyBilling {
     studentId: Types.ObjectId;
     status?: GroupStudentStatus;
   }[];
-}
-
-interface CohortForMonthlyBilling {
-  _id: Types.ObjectId;
-  startDate: Date;
 }
 
 interface BillingSubscriptionLean {
@@ -47,12 +40,11 @@ export class MonthlyChargesService {
   constructor(
     @InjectModel(BillingSubscription.name) private readonly subscriptionModel: Model<BillingSubscription>,
     @InjectModel(Group.name) private readonly groupModel: Model<Group>,
-    @InjectModel(Cohort.name) private readonly cohortModel: Model<Cohort>,
     private readonly ledger: LedgerService
   ) {}
 
   /**
-   * Posts one charge per month due since cohort start for active monthly subscriptions on running groups.
+   * Posts one charge per month due since the group's start for active monthly subscriptions on running groups.
    *
    * Skips groups not in RUNNING status and students who have WITHDRAWN.
    * Relies on the ledger's idempotency key deduplication to make runs idempotent.
@@ -87,12 +79,7 @@ export class MonthlyChargesService {
             continue;
           }
 
-          // The group's own start date wins; otherwise it follows its cohort.
-          let startDate = group.startDate ?? null;
-          if (!startDate && group.cohortId) {
-            const cohort = await this.cohortModel.findOne({ _id: group.cohortId }).lean<CohortForMonthlyBilling | null>().exec();
-            startDate = cohort?.startDate ?? null;
-          }
+          const startDate = group.startDate ?? null;
           if (!startDate) continue;
 
           const dueDates = monthlyChargeDueDates(startDate, group.timezone, now);

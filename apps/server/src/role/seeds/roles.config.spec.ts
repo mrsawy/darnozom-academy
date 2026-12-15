@@ -31,7 +31,7 @@ describe('ROLE_SEED_DEFINITIONS', () => {
   });
 
   it('gives MANAGER academics management and billing read', () => {
-    for (const s of [Subjects.PROGRAM, Subjects.LEVEL, Subjects.COHORT, Subjects.GROUP]) {
+    for (const s of [Subjects.PROGRAM, Subjects.LEVEL, Subjects.GROUP]) {
       expect(has(Roles.MANAGER, Actions.MANAGE, s)).toBe(true);
     }
     expect(has(Roles.MANAGER, Actions.READ, Subjects.TEACHER_AVAILABILITY)).toBe(true);

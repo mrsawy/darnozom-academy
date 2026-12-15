@@ -4,7 +4,6 @@ import { Model, Types } from 'mongoose';
 import { AcademicsErrors, AvailabilitySlot, GroupStatus, hasAnyRole, hasRole, ORG_WIDE_GROUP_READER_ROLES, Roles } from '@darnozom/shared-types';
 import { User } from 'src/user/entities/user.entity';
 import { AcademicsActor } from '../common/actor';
-import { Cohort } from '../cohort/entities/cohort.entity';
 import { checkTeacherFit } from '../domain/teacher-fit';
 import { isValidAvailability } from '../domain/time';
 import { Group } from '../group/entities/group.entity';
@@ -27,7 +26,6 @@ export class TeacherAvailabilityService {
   constructor(
     @InjectModel(TeacherAvailability.name) private readonly availabilityModel: Model<TeacherAvailability>,
     @InjectModel(Group.name) private readonly groupModel: Model<Group>,
-    @InjectModel(Cohort.name) private readonly cohortModel: Model<Cohort>,
     @InjectModel(User.name) private readonly userModel: Model<User>
   ) {}
 
@@ -78,23 +76,17 @@ export class TeacherAvailabilityService {
 
     const groups = await this.groupModel
       .find({ teacherId: oid(teacherId), status: { $ne: GroupStatus.CANCELLED }, deletedAt: null })
-      .select('_id name schedule timezone cohortId status startDate')
+      .select('_id name schedule timezone status startDate')
       .lean()
       .exec();
     if (groups.length > 0) {
-      const cohorts = await this.cohortModel
-        .find({ _id: { $in: groups.flatMap((group) => (group.cohortId ? [group.cohortId] : [])) } })
-        .select('_id startDate')
-        .lean()
-        .exec();
-      const startDates = new Map(cohorts.map((c) => [String(c._id), c.startDate]));
       const uncovered = groups.filter(
         (group) =>
           !checkTeacherFit({
             isInstructor: true,
             groupSchedule: group.schedule,
             groupTimezone: group.timezone,
-            referenceDate: group.startDate ?? startDates.get(String(group.cohortId)) ?? new Date(),
+            referenceDate: group.startDate ?? new Date(),
             availability: { timezone, slots },
             otherGroups: [],
           }).ok

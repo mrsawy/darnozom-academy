@@ -14,12 +14,15 @@ import {
   CreateGroupDto,
   FindGroupsPayload,
   GroupStudentPayload,
+  RedistributeGroupCoursesPayload,
+  SetGroupCoursesPayload,
   SetFinalResultPayload,
   StudentCandidatesPayload,
   UpdateGroupPayload,
   WhatsappPayload,
 } from './dto/group.dto';
 import { GroupAttendanceService } from './group-attendance.service';
+import { GroupCurriculumService } from './group-curriculum.service';
 import { GroupStudentsService } from './group-students.service';
 import { GroupTeacherService } from './group-teacher.service';
 import { GroupService } from './group.service';
@@ -31,7 +34,8 @@ export class GroupControllerMessage {
     private readonly groupService: GroupService,
     private readonly groupStudents: GroupStudentsService,
     private readonly groupTeacher: GroupTeacherService,
-    private readonly groupAttendance: GroupAttendanceService
+    private readonly groupAttendance: GroupAttendanceService,
+    private readonly curriculum: GroupCurriculumService
   ) {}
 
   @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.GROUP })
@@ -63,6 +67,20 @@ export class GroupControllerMessage {
   @MessagePattern('academics.groups.update')
   update(@Payload(new RpcValidationPipe()) payload: UpdateGroupPayload, @Ctx() context: IUserContext) {
     return this.groupService.update(actorFromContext(context), payload.id, payload.data);
+  }
+
+  /** The group's teacher or a group editor; the service checks which. */
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.GROUP })
+  @MessagePattern('academics.groups.setCourses')
+  setCourses(@Payload(new RpcValidationPipe()) payload: SetGroupCoursesPayload, @Ctx() context: IUserContext) {
+    return this.curriculum.setCourses(actorFromContext(context), payload.id, payload.courses);
+  }
+
+  /** The group's teacher or a group editor; the service checks which. */
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.GROUP })
+  @MessagePattern('academics.groups.redistributeCourses')
+  redistributeCourses(@Payload(new RpcValidationPipe()) payload: RedistributeGroupCoursesPayload, @Ctx() context: IUserContext) {
+    return this.curriculum.redistribute(actorFromContext(context), payload.id, payload.resetManual ?? false);
   }
 
   @RequirePermissionsGuard({ action: Actions.DELETE, subject: Subjects.GROUP })

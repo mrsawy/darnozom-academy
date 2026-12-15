@@ -32,6 +32,8 @@ export interface SessionLean {
   groupId: Types.ObjectId;
   teacherId: Types.ObjectId;
   sequence: number;
+  courseId?: Types.ObjectId | null;
+  courseManuallySet?: boolean;
   startsAt: Date;
   endsAt: Date;
   status: SessionStatus;

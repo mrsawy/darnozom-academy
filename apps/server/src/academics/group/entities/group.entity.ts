@@ -92,19 +92,34 @@ export class ContentSent {
 }
 export const ContentSentSchema = SchemaFactory.createForClass(ContentSent);
 
+/** One course of the group's curriculum; its sessions run as one contiguous block, in `order`. */
+@Schema({ _id: false })
+export class GroupCourse {
+  @Prop({ type: Types.ObjectId, ref: 'TrainingCourse', required: true })
+  courseId: Types.ObjectId;
+
+  @Prop({ type: Number, required: true, min: 1 })
+  order: number;
+
+  @Prop({ type: Number, required: true, min: 0, max: 500 })
+  sessionCount: number;
+}
+export const GroupCourseSchema = SchemaFactory.createForClass(GroupCourse);
+
 @Schema({ timestamps: true })
 export class Group extends Document<Types.ObjectId> {
   @Prop({ type: Types.ObjectId, ref: 'Organization', required: true })
   organizationId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Cohort', default: null })
-  cohortId?: Types.ObjectId | null;
+  @Prop({ type: Types.ObjectId, ref: 'Program', required: true })
+  programId: Types.ObjectId;
 
   @Prop({ type: Types.ObjectId, ref: 'Level', required: true })
   levelId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'TrainingCourse', required: true })
-  courseId: Types.ObjectId;
+  /** The curriculum, in order. totalSessions is the sum of the sessionCounts. */
+  @Prop({ type: [GroupCourseSchema], default: [] })
+  courses: GroupCourse[];
 
   @Prop({ type: String, required: true, trim: true })
   name: string;
@@ -135,7 +150,7 @@ export class Group extends Document<Types.ObjectId> {
   @Prop({ type: String, required: true })
   timezone: string;
 
-  /** The group's own start date. Legacy batch-linked groups may inherit it. */
+  /** First day sessions may be generated from. */
   @Prop({ type: Date, required: false, default: null })
   startDate: Date | null;
 
@@ -191,15 +206,20 @@ export const GroupSchema = SchemaFactory.createForClass(Group);
 GroupSchema.index({ organizationId: 1, status: 1 });
 GroupSchema.index({ organizationId: 1, atRisk: 1 });
 GroupSchema.index({ teacherId: 1, status: 1 });
-GroupSchema.index({ cohortId: 1 });
+GroupSchema.index({ organizationId: 1, programId: 1, levelId: 1 });
+GroupSchema.index({ 'courses.courseId': 1 });
 GroupSchema.index({ organizationId: 1, levelId: 1 });
 GroupSchema.index(
-  { organizationId: 1, levelId: 1, name: 1 },
-  { unique: true, partialFilterExpression: { deletedAt: null, 'plannedSessions.0': { $exists: true } }, name: 'unique_imported_group_name_per_level' }
+  { organizationId: 1, programId: 1, levelId: 1, name: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { deletedAt: null, 'plannedSessions.0': { $exists: true } },
+    name: 'unique_imported_group_name_per_program_level',
+  }
 );
 GroupSchema.index(
-  { organizationId: 1, levelId: 1, name: 1, importedTimetable: 1 },
-  { unique: true, partialFilterExpression: { deletedAt: null, importedTimetable: true }, name: 'unique_timetable_import_name_per_level' }
+  { organizationId: 1, programId: 1, levelId: 1, name: 1, importedTimetable: 1 },
+  { unique: true, partialFilterExpression: { deletedAt: null, importedTimetable: true }, name: 'unique_timetable_import_name_per_program_level' }
 );
 GroupSchema.index({ 'students.studentId': 1 });
 applySoftDeleteMiddleware(GroupSchema);

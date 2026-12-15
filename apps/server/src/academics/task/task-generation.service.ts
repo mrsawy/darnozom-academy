@@ -1,9 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model } from 'mongoose';
 import { AtRiskReason, GroupStatus, ReadinessKey, TaskKind, TaskStatus, TASK_ESCALATION_HOURS } from '@darnozom/shared-types';
 import { withNotDeletedFilter } from 'src/utils/soft-delete';
-import { Cohort } from '../cohort/entities/cohort.entity';
 import { computeReadiness } from '../domain/readiness';
 import { reachedMilestones } from '../domain/milestones';
 import { Group } from '../group/entities/group.entity';
@@ -23,7 +22,6 @@ export class TaskGenerationService {
   constructor(
     @InjectModel(Task.name) private readonly taskModel: Model<Task>,
     @InjectModel(Group.name) private readonly groupModel: Model<Group>,
-    @InjectModel(Cohort.name) private readonly cohortModel: Model<Cohort>,
     private readonly notifications: TaskNotificationService,
     private readonly users: TaskUserService,
     private readonly risk: TaskRiskService
@@ -37,16 +35,10 @@ export class TaskGenerationService {
       .exec();
     if (groups.length === 0) return 0;
 
-    const cohorts = await this.cohortModel
-      .find({ _id: { $in: groups.flatMap((group) => (group.cohortId ? [group.cohortId] : [])) } })
-      .lean<{ _id: Types.ObjectId; startDate: Date }[]>()
-      .exec();
-    const startDates = new Map(cohorts.map((cohort) => [String(cohort._id), cohort.startDate]));
-
     let created = 0;
     for (const group of groups) {
       try {
-        created += await this.runForGroup(group, group.startDate ?? startDates.get(String(group.cohortId)), now);
+        created += await this.runForGroup(group, group.startDate ?? undefined, now);
       } catch (error) {
         // One malformed group must never abort the sweep for every other group.
         this.logger.error(`Pre-start tasks skipped for group ${String(group._id)}: ${(error as Error).message}`);

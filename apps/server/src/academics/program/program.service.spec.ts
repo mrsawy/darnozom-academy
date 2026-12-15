@@ -11,13 +11,13 @@ const actor: AcademicsActor = {
   additionalRoles: [],
 };
 const programId = '64b0000000000000000000cc';
-const courseId = '64b0000000000000000000dd';
 
 function setup() {
   const programModel = { find: jest.fn(), findOne: jest.fn(), findOneAndUpdate: jest.fn(), create: jest.fn(), updateOne: jest.fn() };
-  const courseModel = { find: jest.fn(), findOne: jest.fn(), countDocuments: jest.fn(), updateOne: jest.fn() };
-  const service = new ProgramService(programModel as never, courseModel as never, { countDocuments: jest.fn() } as never);
-  return { service, programModel, courseModel };
+  const courseModel = { exists: jest.fn().mockReturnValue(mockQuery(null)) };
+  const groupModel = { exists: jest.fn().mockReturnValue(mockQuery(null)) };
+  const service = new ProgramService(programModel as never, courseModel as never, groupModel as never);
+  return { service, programModel, courseModel, groupModel };
 }
 
 describe('ProgramService', () => {
@@ -50,37 +50,23 @@ describe('ProgramService', () => {
   it('refuses to delete a program that still has courses', async () => {
     const { service, programModel, courseModel } = setup();
     programModel.findOne.mockReturnValue(mockQuery({ _id: programId }));
-    courseModel.countDocuments.mockReturnValue(mockQuery(2));
+    courseModel.exists.mockReturnValue(mockQuery({ _id: 'course' }));
     await expect(service.remove(actor, programId)).rejects.toThrow(new ConflictException(AcademicsErrors.HAS_DEPENDENTS));
     expect(programModel.updateOne).not.toHaveBeenCalled();
   });
 
-  it('soft-deletes a program without courses', async () => {
-    const { service, programModel, courseModel } = setup();
+  it('refuses to delete a program that still has groups', async () => {
+    const { service, programModel, groupModel } = setup();
     programModel.findOne.mockReturnValue(mockQuery({ _id: programId }));
-    courseModel.countDocuments.mockReturnValue(mockQuery(0));
+    groupModel.exists.mockReturnValue(mockQuery({ _id: 'group' }));
+    await expect(service.remove(actor, programId)).rejects.toThrow(new ConflictException(AcademicsErrors.HAS_DEPENDENTS));
+  });
+
+  it('soft-deletes a program without courses', async () => {
+    const { service, programModel } = setup();
+    programModel.findOne.mockReturnValue(mockQuery({ _id: programId }));
     programModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 1 }));
     await expect(service.remove(actor, programId)).resolves.toEqual({ message: 'academicsDeletedSuccessfully' });
     expect(programModel.updateOne.mock.calls[0][1].$set.deletedAt).toBeInstanceOf(Date);
-  });
-
-  it('links only courses of the same organization', async () => {
-    const { service, programModel, courseModel } = setup();
-    programModel.findOne.mockReturnValue(mockQuery({ _id: programId }));
-    courseModel.findOne.mockReturnValue(mockQuery(null));
-    await expect(service.linkCourse(actor, programId, courseId)).rejects.toThrow(
-      new NotFoundException(AcademicsErrors.COURSE_NOT_FOUND_IN_ORGANIZATION)
-    );
-    expect(String(courseModel.findOne.mock.calls[0][0].organizationId)).toBe(actor.organizationId);
-    expect(courseModel.updateOne).not.toHaveBeenCalled();
-  });
-
-  it('links a course of the same organization', async () => {
-    const { service, programModel, courseModel } = setup();
-    programModel.findOne.mockReturnValue(mockQuery({ _id: programId }));
-    courseModel.findOne.mockReturnValue(mockQuery({ _id: courseId }));
-    courseModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 1 }));
-    await expect(service.linkCourse(actor, programId, courseId)).resolves.toEqual({ programId, courseId });
-    expect(String(courseModel.updateOne.mock.calls[0][1].$set.programId)).toBe(programId);
   });
 });

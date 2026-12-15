@@ -4,7 +4,6 @@ import { Model, Types } from 'mongoose';
 import { AcademicsErrors, AvailabilitySlot, GroupStatus, hasRole, Roles, ScheduleSlot, TeacherFitReason } from '@darnozom/shared-types';
 import { User } from 'src/user/entities/user.entity';
 import { AcademicsActor } from '../common/actor';
-import { Cohort } from '../cohort/entities/cohort.entity';
 import { checkTeacherFit, TeacherFitResult } from '../domain/teacher-fit';
 import { TeacherAvailability } from '../teacher-availability/entities/teacher-availability.entity';
 import { Group } from './entities/group.entity';
@@ -22,7 +21,7 @@ interface TeacherLean {
   additionalRoles?: Roles[];
 }
 
-type FitGroup = Pick<GroupLean, 'schedule' | 'timezone' | 'cohortId'> & { _id?: Types.ObjectId; startDate?: Date | null };
+type FitGroup = Pick<GroupLean, 'schedule' | 'timezone'> & { _id?: Types.ObjectId; startDate?: Date | null };
 
 @Injectable()
 export class GroupTeacherService {
@@ -30,15 +29,8 @@ export class GroupTeacherService {
     @InjectModel(Group.name) private readonly groupModel: Model<Group>,
     @InjectModel(User.name) private readonly userModel: Model<User>,
     @InjectModel(TeacherAvailability.name) private readonly availabilityModel: Model<TeacherAvailability>,
-    @InjectModel(Cohort.name) private readonly cohortModel: Model<Cohort>,
     private readonly state: GroupStateService
   ) {}
-
-  private async referenceDateFor(cohortId?: Types.ObjectId | null): Promise<Date> {
-    if (!cohortId) return new Date();
-    const cohort = await this.cohortModel.findOne({ _id: cohortId }).select('startDate').lean<{ startDate: Date }>().exec();
-    return cohort?.startDate ?? new Date();
-  }
 
   async evaluateFit(group: FitGroup, teacher: TeacherLean, referenceDate?: Date): Promise<TeacherFitResult> {
     const [availability, others, reference] = await Promise.all([
@@ -48,7 +40,7 @@ export class GroupTeacherService {
         .select('_id name schedule timezone')
         .lean<{ _id: Types.ObjectId; name: string; schedule: ScheduleSlot[]; timezone: string }[]>()
         .exec(),
-      referenceDate ? Promise.resolve(referenceDate) : group.startDate ? Promise.resolve(group.startDate) : this.referenceDateFor(group.cohortId),
+      Promise.resolve(referenceDate ?? group.startDate ?? new Date()),
     ]);
     return checkTeacherFit({
       isInstructor: hasRole(teacher, Roles.INSTRUCTOR),
@@ -99,7 +91,7 @@ export class GroupTeacherService {
         .select(TEACHER_FIELDS)
         .lean<TeacherLean[]>()
         .exec(),
-      group.startDate ? Promise.resolve(group.startDate) : this.referenceDateFor(group.cohortId),
+      Promise.resolve(group.startDate ?? new Date()),
     ]);
     return Promise.all(
       teachers.map(async (teacher) => {
@@ -122,24 +114,9 @@ export class GroupTeacherService {
     if (!group.teacherId) return;
     const teacher = await this.userModel.findOne({ _id: group.teacherId }).select(TEACHER_FIELDS).lean<TeacherLean>().exec();
     if (!teacher) return;
-    // next.startDate null = back to the batch's date; undefined = unchanged.
+    // undefined = unchanged.
     const startDate = next.startDate === undefined ? group.startDate : next.startDate;
     const fit = await this.evaluateFit({ ...group, schedule: next.schedule, timezone: next.timezone, startDate }, teacher);
     if (!fit.ok) throw new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE);
-  }
-
-  async assertCohortStartDateFits(actor: AcademicsActor, cohortId: Types.ObjectId, startDate: Date): Promise<void> {
-    const groups = await this.groupModel
-      // Groups with their own start date no longer follow the batch's.
-      .find({ cohortId, teacherId: { $ne: null }, startDate: null, status: { $ne: GroupStatus.CANCELLED }, deletedAt: null })
-      .select('_id cohortId schedule timezone teacherId')
-      .lean<GroupLean[]>()
-      .exec();
-    for (const group of groups) {
-      const teacher = await this.userModel.findOne({ _id: group.teacherId }).select(TEACHER_FIELDS).lean<TeacherLean>().exec();
-      if (!teacher) continue;
-      const fit = await this.evaluateFit(group, teacher, startDate);
-      if (!fit.ok) throw new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE);
-    }
   }
 }

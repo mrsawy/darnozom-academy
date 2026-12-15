@@ -1,9 +1,9 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
 import { AcademicsErrors, GroupStatus, SessionStatus, TaskClosedReason } from '@darnozom/shared-types';
 import { AcademicsActor } from '../common/actor';
-import { Cohort } from '../cohort/entities/cohort.entity';
+import { courseForPositions } from '../domain/course-distribution';
 import { generateSessions } from '../domain/session-generation';
 import { Group } from '../group/entities/group.entity';
 import { GroupStateService } from '../group/group-state.service';
@@ -17,7 +17,6 @@ const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 export class GroupStartService {
   constructor(
     @InjectModel(Group.name) private readonly groupModel: Model<Group>,
-    @InjectModel(Cohort.name) private readonly cohortModel: Model<Cohort>,
     @InjectModel(Session.name) private readonly sessionModel: Model<Session>,
     @InjectConnection() private readonly connection: Connection,
     private readonly state: GroupStateService,
@@ -32,18 +31,16 @@ export class GroupStartService {
     if (group.status !== GroupStatus.READY_TO_START || !group.teacherId) throw new ConflictException(AcademicsErrors.GROUP_NOT_READY);
     if (!group.totalSessions) throw new ConflictException(AcademicsErrors.GROUP_TOTAL_SESSIONS_REQUIRED);
 
-    // The group's own start date wins; otherwise it follows its batch.
-    let startDate = group.startDate ?? null;
-    if (!startDate) {
-      if (!group.cohortId) throw new ConflictException(AcademicsErrors.GROUP_START_DATE_REQUIRED);
-      const cohort = await this.cohortModel.findOne({ _id: group.cohortId }).select('startDate').lean<{ startDate: Date }>().exec();
-      if (!cohort) throw new NotFoundException(AcademicsErrors.COHORT_NOT_FOUND);
-      startDate = cohort.startDate;
-    }
+    const startDate = group.startDate ?? null;
+    if (!startDate && !group.plannedSessions?.length) throw new ConflictException(AcademicsErrors.GROUP_START_DATE_REQUIRED);
 
     const generated = group.plannedSessions?.length
       ? group.plannedSessions.map(({ startsAt, endsAt }, index) => ({ startsAt, endsAt, sequence: index + 1 }))
-      : generateSessions(group.schedule, group.timezone, startDate, group.totalSessions);
+      : generateSessions(group.schedule, group.timezone, startDate!, group.totalSessions);
+    const courseAt = courseForPositions(
+      (group.courses ?? []).toSorted((a, b) => a.order - b.order),
+      generated.length
+    );
     const now = new Date();
     const dbSession = await this.connection.startSession();
     try {
@@ -66,6 +63,8 @@ export class GroupStartService {
             groupId: group._id,
             teacherId: group.teacherId,
             sequence: item.sequence,
+            courseId: courseAt[item.sequence - 1] ?? null,
+            courseManuallySet: false,
             startsAt: item.startsAt,
             endsAt: item.endsAt,
             status: SessionStatus.SCHEDULED,

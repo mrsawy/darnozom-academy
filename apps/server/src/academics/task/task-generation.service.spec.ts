@@ -11,7 +11,6 @@ const COORDINATOR = oid();
 const groupDoc = (overrides: Record<string, unknown> = {}) => ({
   _id: oid(),
   organizationId: ORG,
-  cohortId: oid(),
   name: 'Group A',
   teacherId: oid(),
   coordinatorId: COORDINATOR,
@@ -45,23 +44,14 @@ const makeService = (groups: Record<string, unknown>[], startDate: Date, existin
     updateOne: jest.fn(() => ({ exec: async () => ({ modifiedCount: 1 }) })),
   };
   const groupModel = {
-    find: jest.fn(() => ({ lean: () => ({ exec: async () => groups }) })),
+    // Every group starts on the given date unless the test sets its own.
+    find: jest.fn(() => ({ lean: () => ({ exec: async () => groups.map((g) => ({ startDate, ...g })) }) })),
     updateOne: jest.fn(() => ({ exec: async () => ({ modifiedCount: 1 }) })),
-  };
-  const cohortModel = {
-    find: jest.fn(() => ({ lean: () => ({ exec: async () => groups.map((g) => ({ _id: g.cohortId, startDate })) }) })),
   };
   const notifications = { taskAssigned: jest.fn().mockResolvedValue(null), taskEscalated: jest.fn().mockResolvedValue(null) };
   const users = { managerIdsInOrg: jest.fn(async () => []) };
   const risk = { flag: jest.fn().mockResolvedValue(null), refresh: jest.fn().mockResolvedValue(null) };
-  const service = new TaskGenerationService(
-    taskModel as never,
-    groupModel as never,
-    cohortModel as never,
-    notifications as never,
-    users as never,
-    risk as never
-  );
+  const service = new TaskGenerationService(taskModel as never, groupModel as never, notifications as never, users as never, risk as never);
   return { service, taskModel, groupModel, notifications, created, risk };
 };
 

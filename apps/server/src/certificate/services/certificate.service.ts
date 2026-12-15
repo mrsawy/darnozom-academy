@@ -19,7 +19,7 @@ import {
 import { AcademicsActor } from 'src/academics/common/actor';
 import { Group } from 'src/academics/group/entities/group.entity';
 import { Level } from 'src/academics/level/entities/level.entity';
-import { TrainingCourse } from 'src/academics/training-course/entities/training-course.entity';
+import { Program } from 'src/academics/program/entities/program.entity';
 import { User } from 'src/user/entities/user.entity';
 import { Session } from 'src/academics/session/entities/session.entity';
 import { Organization } from 'src/organization/entities/organization.entity';
@@ -41,8 +41,8 @@ export class CertificateService {
     private readonly groupModel: Model<Group>,
     @InjectModel(Level.name)
     private readonly levelModel: Model<Level>,
-    @InjectModel(TrainingCourse.name)
-    private readonly courseModel: Model<TrainingCourse>,
+    @InjectModel(Program.name)
+    private readonly programModel: Model<Program>,
     @InjectModel(User.name)
     private readonly userModel: Model<User>,
     @InjectModel(Session.name)
@@ -156,7 +156,7 @@ export class CertificateService {
             organizationId: group.organizationId,
             groupId: group._id,
             levelId: group.levelId,
-            courseId: group.courseId,
+            programId: group.programId,
             studentId: student.studentId,
             status: CertificateStatus.NAME_REVIEW,
             eligibility,
@@ -390,8 +390,8 @@ export class CertificateService {
       throw new NotFoundException(CertificateErrors.INVALID_VERIFICATION_TOKEN);
     }
 
-    const [course, level, org] = await Promise.all([
-      this.courseModel.findById(cert.courseId).select('name').lean().exec(),
+    const [program, level, org] = await Promise.all([
+      this.programModel.findById(cert.programId).select('name').lean().exec(),
       this.levelModel.findById(cert.levelId).select('name').lean().exec(),
       this.orgModel.findById(cert.organizationId).select('name').lean().exec(),
     ]);
@@ -399,7 +399,8 @@ export class CertificateService {
     return {
       studentNameAr: cert.nameAr,
       studentNameEn: cert.nameEn,
-      courseName: course?.name ?? '',
+      // Certificates are issued per program now; the field keeps its name until the certificate rework.
+      courseName: program?.name ?? '',
       levelName: level?.name ?? '',
       organizationName: org?.name ?? '',
       serial: cert.serial!,

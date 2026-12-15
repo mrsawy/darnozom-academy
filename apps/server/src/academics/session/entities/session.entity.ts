@@ -78,6 +78,14 @@ export class Session extends Document<Types.ObjectId> {
   @Prop({ type: Number, required: true, min: 1 })
   sequence: number;
 
+  /** The curriculum course taught in this session; follows the group's course blocks unless set by hand. */
+  @Prop({ type: Types.ObjectId, ref: 'TrainingCourse', required: false, default: null, index: true })
+  courseId?: Types.ObjectId | null;
+
+  /** True once someone picked this session's course; redistribution then leaves it alone. */
+  @Prop({ type: Boolean, default: false })
+  courseManuallySet: boolean;
+
   @Prop({ type: Date, required: true })
   startsAt: Date;
 

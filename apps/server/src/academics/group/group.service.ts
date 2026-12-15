@@ -14,13 +14,14 @@ import { User } from 'src/user/entities/user.entity';
 import { ParentService } from 'src/user/services/parent.service';
 import { buildSoftDeleteSet, withNotDeletedFilter } from 'src/utils/soft-delete';
 import { AcademicsActor } from '../common/actor';
-import { Cohort } from '../cohort/entities/cohort.entity';
 import { resolveGroupScope } from '../domain/group-scope';
 import { checkStatusTransition } from '../domain/group-status';
 import { computeReadiness } from '../domain/readiness';
 import { isScheduleChange } from '../domain/schedule-change';
 import { isValidSchedule } from '../domain/time';
 import { Level } from '../level/entities/level.entity';
+import { Program } from '../program/entities/program.entity';
+import { GroupCurriculumService } from './group-curriculum.service';
 import { CreateGroupDto, FindGroupsPayload, UpdateGroupDto } from './dto/group.dto';
 import { Group } from './entities/group.entity';
 import { GroupStateService } from './group-state.service';
@@ -37,14 +38,15 @@ const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 export class GroupService {
   constructor(
     @InjectModel(Group.name) private readonly groupModel: Model<Group>,
-    @InjectModel(Cohort.name) private readonly cohortModel: Model<Cohort>,
+    @InjectModel(Program.name) private readonly programModel: Model<Program>,
     @InjectModel(Level.name) private readonly levelModel: Model<Level>,
     @InjectModel(User.name) private readonly userModel: Model<User>,
     private readonly state: GroupStateService,
     private readonly parentService: ParentService,
     private readonly groupTeacher: GroupTeacherService,
     private readonly taskClosing: TaskClosingService,
-    private readonly sessionSchedule: SessionScheduleService
+    private readonly sessionSchedule: SessionScheduleService,
+    private readonly curriculum: GroupCurriculumService
   ) {}
 
   /** Null means the actor may not read any group. visibleStudentIds limits which student entries are returned (null = all). */
@@ -107,8 +109,9 @@ export class GroupService {
     const resolved = await this.resolveScope(actor, query.childId);
     if (!resolved) return [];
     const requested: FilterQuery<Group> = { ...buildGroupFilter(query) };
-    if (query.cohortId) requested.cohortId = oid(query.cohortId);
+    if (query.programId) requested.programId = oid(query.programId);
     if (query.levelId) requested.levelId = oid(query.levelId);
+    if (query.courseId) requested['courses.courseId'] = oid(query.courseId);
     if (query.status) requested.status = query.status;
     if (query.teacherId) requested.teacherId = oid(query.teacherId);
     // The scope goes last so it always overrides the requested filters.
@@ -140,7 +143,7 @@ export class GroupService {
 
   async createDocument(
     actor: AcademicsActor,
-    dto: Omit<CreateGroupDto, 'totalSessions'> & { totalSessions: number | null },
+    dto: Omit<CreateGroupDto, 'totalSessions'> & { totalSessions?: number | null },
     session?: ClientSession,
     imported?: {
       sessions?: NonNullable<GroupLean['plannedSessions']>;
@@ -150,45 +153,33 @@ export class GroupService {
     }
   ): Promise<GroupLean> {
     const organizationId = oid(actor.organizationId);
-    let levelId = dto.levelId ? oid(dto.levelId) : undefined;
-    let startDate = dto.startDate ? new Date(dto.startDate) : undefined;
-    let cohortId: Types.ObjectId | null = null;
-    if (dto.cohortId) {
-      const cohortQuery = this.cohortModel
-        .findOne(withNotDeletedFilter({ _id: oid(dto.cohortId), organizationId, ...(levelId ? { levelId } : {}) }))
-        .lean<{ _id: Types.ObjectId; levelId: Types.ObjectId; startDate: Date }>();
-      if (session) cohortQuery.session(session);
-      const cohort = await cohortQuery.exec();
-      if (!cohort) throw new NotFoundException(AcademicsErrors.COHORT_NOT_FOUND);
-      cohortId = cohort._id;
-      levelId ??= cohort.levelId;
-      startDate ??= cohort.startDate;
-    }
-    if (!levelId) throw new BadRequestException(AcademicsErrors.LEVEL_NOT_FOUND);
+    const startDate = dto.startDate ? new Date(dto.startDate) : undefined;
     const timetableOnly = imported != null && !imported.sessions?.length;
     if (!startDate && !timetableOnly) throw new BadRequestException(AcademicsErrors.GROUP_START_DATE_REQUIRED);
-    const levelQuery = this.levelModel
-      .findOne(withNotDeletedFilter({ _id: levelId, organizationId }))
-      .select('_id courseId')
-      .lean<{ _id: Types.ObjectId; courseId: Types.ObjectId }>();
-    if (session) levelQuery.session(session);
-    const level = await levelQuery.exec();
-    if (!level) throw new NotFoundException(AcademicsErrors.LEVEL_NOT_FOUND);
+    const programQuery = this.programModel.exists(withNotDeletedFilter({ _id: oid(dto.programId), organizationId }));
+    const levelQuery = this.levelModel.exists(withNotDeletedFilter({ _id: oid(dto.levelId), organizationId }));
+    if (session) {
+      programQuery.session(session);
+      levelQuery.session(session);
+    }
+    if (!(await programQuery.exec())) throw new NotFoundException(AcademicsErrors.PROGRAM_NOT_FOUND);
+    if (!(await levelQuery.exec())) throw new NotFoundException(AcademicsErrors.LEVEL_NOT_FOUND);
     if (!isValidSchedule(dto.schedule)) throw new BadRequestException(AcademicsErrors.INVALID_SCHEDULE);
     if (dto.maxStudents < dto.minStudents) throw new BadRequestException(AcademicsErrors.INVALID_STUDENT_LIMITS);
+    const curriculum = await this.curriculum.initial(actor, oid(dto.programId), oid(dto.levelId), dto.courses, dto.totalSessions, session);
 
     const data = {
       organizationId,
-      cohortId,
-      levelId: level._id,
-      courseId: level.courseId,
+      programId: oid(dto.programId),
+      levelId: oid(dto.levelId),
+      courses: curriculum.courses,
       name: dto.name.trim(),
       schedule: dto.schedule,
       timezone: dto.timezone,
       minStudents: dto.minStudents,
       maxStudents: dto.maxStudents,
-      totalSessions: dto.totalSessions,
-      startDate,
+      totalSessions: curriculum.totalSessions,
+      startDate: startDate ?? null,
       estimatedEndDate: dto.estimatedEndDate ? new Date(dto.estimatedEndDate) : null,
       ...(dto.meetingProvider ? { meetingProvider: dto.meetingProvider } : {}),
       meetingLink: dto.meetingLink ?? null,
@@ -215,7 +206,7 @@ export class GroupService {
 
   async update(actor: AcademicsActor, id: string, dto: UpdateGroupDto): Promise<GroupView> {
     const group = await this.state.loadForWrite(actor, id);
-    if (dto.startDate === null && !group.cohortId) throw new BadRequestException(AcademicsErrors.GROUP_START_DATE_REQUIRED);
+    if (dto.startDate === null) throw new BadRequestException(AcademicsErrors.GROUP_START_DATE_REQUIRED);
     if (dto.schedule !== undefined && !isValidSchedule(dto.schedule)) throw new BadRequestException(AcademicsErrors.INVALID_SCHEDULE);
     const scheduleChanged = isScheduleChange(group, dto);
     const totalChanged = dto.totalSessions !== undefined && dto.totalSessions !== group.totalSessions;
@@ -256,21 +247,24 @@ export class GroupService {
     if (dto.supervisorId !== undefined && dto.supervisorId !== null) {
       assertStaffAssignable(await this.findOrgUser(actor, dto.supervisorId), Roles.SUPERVISOR, AcademicsErrors.SUPERVISOR_NOT_FOUND_IN_ORGANIZATION);
     }
-    // A start date that resolves to what the group already has is a no-op, so an older group that
-    // still follows its batch is not silently pinned just because the edit form echoed the date back.
+    // A new total on a group that has courses is split across them in proportion to their current counts.
     const { startDate: _startDate, ...rest } = dto;
     const changes: Record<string, unknown> = {
       ...rest,
       ...(dto.name === undefined ? {} : { name: dto.name.trim() }),
       ...(startDateChanged ? { startDate: dto.startDate ? new Date(dto.startDate) : null } : {}),
       ...(dto.estimatedEndDate === undefined ? {} : { estimatedEndDate: dto.estimatedEndDate ? new Date(dto.estimatedEndDate) : null }),
+      ...(totalChanged && group.courses?.length ? { courses: this.curriculum.rescale(group.courses, dto.totalSessions!) } : {}),
     };
     await this.groupModel.updateOne({ _id: group._id }, { $set: changes }).exec();
     if (group.status === GroupStatus.RUNNING && scheduleChanged) {
-      await this.sessionSchedule.regenerateUpcoming(group, {
-        schedule: dto.schedule ?? group.schedule,
-        timezone: dto.timezone ?? group.timezone,
-      });
+      await this.sessionSchedule.regenerateUpcoming(
+        { ...group, courses: (group.courses ?? []).toSorted((a, b) => a.order - b.order) },
+        {
+          schedule: dto.schedule ?? group.schedule,
+          timezone: dto.timezone ?? group.timezone,
+        }
+      );
     }
     return this.state.syncReadiness(group._id);
   }

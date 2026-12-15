@@ -23,7 +23,8 @@ export class QuickGroupDto extends GroupScheduleDto {
   @MaxLength(120)
   programName?: string;
 
-  @ValidateIf((dto: QuickGroupDto) => !dto.levelId)
+  /** Optional: a course of the program and level to create (or reuse) before the group picks up its courses. */
+  @IsOptional()
   @Transform(trimmed)
   @IsString()
   @IsNotEmpty()

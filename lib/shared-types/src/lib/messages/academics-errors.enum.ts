@@ -1,5 +1,5 @@
 /**
- * Academics (programs, levels, cohorts, groups, teacher availability) message keys.
+ * Academics (programs, levels, subjects, courses, groups, teacher availability) message keys.
  */
 export enum AcademicsErrors {
   PROGRAM_NOT_FOUND = 'programNotFound',
@@ -7,8 +7,15 @@ export enum AcademicsErrors {
   LEVEL_NOT_FOUND = 'levelNotFound',
   LEVEL_NOT_IN_PROGRAM = 'levelNotInProgram',
   LEVEL_ORDER_ALREADY_EXISTS = 'levelOrderAlreadyExists',
-  COHORT_NOT_FOUND = 'cohortNotFound',
   COURSE_NOT_FOUND_IN_ORGANIZATION = 'courseNotFoundInOrganization',
+  COURSE_NAME_ALREADY_EXISTS = 'courseNameAlreadyExists',
+  SUBJECT_NOT_FOUND = 'subjectNotFound',
+  SUBJECT_NAME_ALREADY_EXISTS = 'subjectNameAlreadyExists',
+  LEVEL_NAME_ALREADY_EXISTS = 'levelNameAlreadyExists',
+  GROUP_COURSES_INVALID = 'groupCoursesInvalid',
+  GROUP_COURSES_LOCKED = 'groupCoursesLocked',
+  SESSION_COURSE_NOT_IN_GROUP = 'sessionCourseNotInGroup',
+  SESSION_COURSE_LOCKED = 'sessionCourseLocked',
   HAS_DEPENDENTS = 'academicsHasDependents',
   GROUP_NOT_FOUND = 'groupNotFound',
   GROUP_NOT_READY = 'groupNotReady',

@@ -32,7 +32,6 @@ import { PayStatement } from '../payroll/entities/pay-statement.entity';
 import { Certificate } from '../certificate/entities/certificate.entity';
 import { User } from '../user/entities/user.entity';
 import { Program } from '../academics/program/entities/program.entity';
-import { Course } from '../course/entities/course.entity';
 import { avg, rate, tallySessions, topAndBottom, OverviewSession } from './admin-overview.calc';
 
 @Injectable()
@@ -47,19 +46,17 @@ export class DashboardService {
     @InjectModel(PayStatement.name) private readonly payStatementModel: Model<PayStatement>,
     @InjectModel(Certificate.name) private readonly certificateModel: Model<Certificate>,
     @InjectModel(User.name) private readonly userModel: Model<User>,
-    @InjectModel(Program.name) private readonly programModel: Model<Program>,
-    @InjectModel(Course.name) private readonly courseModel: Model<Course>
+    @InjectModel(Program.name) private readonly programModel: Model<Program>
   ) {}
 
   /** Programme / group / teacher / student picture for the academy home page. */
   async getAdminOverview(orgId: string): Promise<IAdminOverview> {
     const oid = new Types.ObjectId(orgId);
-    const [programs, courses, groups, sessionDocs] = await Promise.all([
+    const [programs, groups, sessionDocs] = await Promise.all([
       this.programModel.find({ organizationId: oid, deletedAt: null }, { name: 1 }).lean(),
-      this.courseModel.find({ organizationId: oid, programId: { $ne: null } }, { programId: 1 }).lean(),
       this.groupModel
         .find({ organizationId: oid, deletedAt: null, status: { $ne: GroupStatus.CANCELLED } })
-        .select('courseId teacherId status atRisk students.studentId students.status')
+        .select('programId teacherId status atRisk students.studentId students.status')
         .lean(),
       this.sessionModel
         .find({
@@ -85,7 +82,6 @@ export class DashboardService {
     }));
     const { byTeacher, byStudent, byGroup } = tallySessions(sessions);
 
-    const programOfCourse = new Map(courses.map((c) => [String(c._id), String(c.programId)]));
     const activeStudentIds = new Set<string>();
     const teacherGroups = new Map<string, number>();
     const teacherStudents = new Map<string, Set<string>>();
@@ -106,7 +102,7 @@ export class DashboardService {
         active.forEach((id) => set.add(id));
         teacherStudents.set(tid, set);
       }
-      const pid = programOfCourse.get(String(g.courseId));
+      const pid = g.programId ? String(g.programId) : undefined;
       if (pid) {
         const p = perProgram.get(pid) ?? { groups: 0, running: 0, students: new Set<string>(), groupIds: [] };
         p.groups += 1;
