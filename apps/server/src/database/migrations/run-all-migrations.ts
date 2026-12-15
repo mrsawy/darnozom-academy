@@ -25,6 +25,7 @@ const MIGRATION_FILES = [
   'migrate-user-unique-if-not-deleted.ts',
   'migrate-enrollment-unique-if-not-deleted.ts',
   'seed-age-ranges.ts',
+  'migrate-certificate-scope.ts',
   'migrate-private-session-instants.ts',
   'migrate-private-session-soft-delete.ts',
   'migrate-content-sharia-approved.ts',

@@ -7,7 +7,11 @@ import {
   AttendanceStatus,
   CertificateErrors,
   CertificateStatus,
+  CertificateType,
   GetCertificatesFilterDto,
+  GROUP_EDITOR_ROLES,
+  hasAnyRole,
+  ICertificatePrintData,
   GroupPaymentStatus,
   GroupStatus,
   GroupStudentStatus,
@@ -25,6 +29,9 @@ import { Session } from 'src/academics/session/entities/session.entity';
 import { Organization } from 'src/organization/entities/organization.entity';
 import { FamilyPaymentStatusService } from 'src/billing/status/family-payment-status.service';
 import { Certificate } from '../entities/certificate.entity';
+import { AwardCertificatePayload } from '../dto/certificate.dto';
+import { certificateScopeKey } from '../domain/certificate-scope';
+import { CertificateTemplateService } from './certificate-template.service';
 import { CertificateCounterService } from './certificate-counter.service';
 import { evaluateEligibility, StudentEligibilityInput } from '../domain/certificate-eligibility';
 import { formatCertificateSerial } from '../domain/certificate-serial';
@@ -50,6 +57,7 @@ export class CertificateService {
     @InjectModel(Organization.name)
     private readonly orgModel: Model<Organization>,
     private readonly counterService: CertificateCounterService,
+    private readonly templates: CertificateTemplateService,
     @Optional()
     private readonly paymentStatusService?: FamilyPaymentStatusService
   ) {}
@@ -98,46 +106,16 @@ export class CertificateService {
     const activeStudents = group.students.filter((s) => s.status === GroupStudentStatus.ACTIVE);
 
     for (const student of activeStudents) {
-      const studentIdStr = String(student.studentId);
-
-      // 1. Attendance percentage
-      const attendedCount = completedSessions.filter((session) =>
-        session.attendance?.some(
-          (a) =>
-            String(a.studentId) === studentIdStr && [AttendanceStatus.PRESENT, AttendanceStatus.LATE, AttendanceStatus.EXCUSED].includes(a.status)
-        )
-      ).length;
-
-      // 2. Homework average
-      const homeworkScores: number[] = [];
-      for (const session of completedSessions) {
-        const evaluation = session.report?.evaluations?.find((e) => String(e.studentId) === studentIdStr);
-        if (evaluation && typeof evaluation.homework === 'number') {
-          homeworkScores.push(evaluation.homework);
-        }
-      }
-
-      // 3. Exam final result
-      const finalResult = student.finalResult ?? null;
-
-      // 4. Payment status
-      const paymentStatus = student.paymentStatus ?? GroupPaymentStatus.UNPAID;
-
-      const input: StudentEligibilityInput = {
-        completedSessionsCount: completedSessions.length,
-        attendedSessionsCount: attendedCount,
-        homeworkScores,
-        finalResult,
-        paymentStatus,
-        hasOverdueCharges: false,
-      };
-
-      const eligibility = evaluateEligibility(level?.certificateRules, input);
+      const eligibility = this.eligibilityFor(student, completedSessions, level?.certificateRules);
 
       if (eligibility.isEligible) {
         const existingCert = await this.certModel.findOne({
-          groupId: group._id,
           studentId: student.studentId,
+          scopeKey: certificateScopeKey(CertificateType.GROUP, {
+            groupId: String(group._id),
+            programId: String(group.programId),
+            levelId: String(group.levelId),
+          }),
         });
 
         if (existingCert) {
@@ -158,6 +136,12 @@ export class CertificateService {
             levelId: group.levelId,
             programId: group.programId,
             studentId: student.studentId,
+            type: CertificateType.GROUP,
+            scopeKey: certificateScopeKey(CertificateType.GROUP, {
+              groupId: String(group._id),
+              programId: String(group.programId),
+              levelId: String(group.levelId),
+            }),
             status: CertificateStatus.NAME_REVIEW,
             eligibility,
             nameAr: studentFullName,
@@ -215,6 +199,10 @@ export class CertificateService {
 
     if (filter.status) {
       query.status = filter.status;
+    }
+
+    if (filter.type) {
+      query.type = filter.type;
     }
 
     // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query#sort, not Array#sort
@@ -345,29 +333,167 @@ export class CertificateService {
       throw new BadRequestException(CertificateErrors.STUDENT_NOT_ELIGIBLE);
     }
 
+    await this.stamp(cert, actor, new Date());
+    return cert.save();
+  }
+
+  /** How the student did in the group against the level's rules. Advisory when an instructor awards a certificate. */
+  private eligibilityFor(
+    student: { studentId: Types.ObjectId; finalResult?: string | null; paymentStatus?: string | null },
+    completedSessions: Pick<Session, 'attendance' | 'report'>[],
+    rules: Level['certificateRules']
+  ) {
+    const studentIdStr = String(student.studentId);
+    const attendedCount = completedSessions.filter((session) =>
+      session.attendance?.some(
+        (a) => String(a.studentId) === studentIdStr && [AttendanceStatus.PRESENT, AttendanceStatus.LATE, AttendanceStatus.EXCUSED].includes(a.status)
+      )
+    ).length;
+    const homeworkScores: number[] = [];
+    for (const session of completedSessions) {
+      const evaluation = session.report?.evaluations?.find((e) => String(e.studentId) === studentIdStr);
+      if (evaluation && typeof evaluation.homework === 'number') homeworkScores.push(evaluation.homework);
+    }
+    const input: StudentEligibilityInput = {
+      completedSessionsCount: completedSessions.length,
+      attendedSessionsCount: attendedCount,
+      homeworkScores,
+      finalResult: student.finalResult ?? null,
+      paymentStatus: student.paymentStatus ?? GroupPaymentStatus.UNPAID,
+      hasOverdueCharges: false,
+    };
+    return evaluateEligibility(rules, input);
+  }
+
+  /** Gives the certificate its serial, verification link, QR code and template, and marks it issued. Does not save. */
+  private async stamp(cert: Certificate, actor: AcademicsActor, issuedAt: Date) {
     const org = await this.orgModel.findById(cert.organizationId).lean().exec();
     const currentYear = new Date().getFullYear();
-
     const seq = await this.counterService.getNextSequence(cert.organizationId, currentYear);
-
-    const serial = formatCertificateSerial(org?.shortCode, currentYear, seq);
-
     const verificationToken = crypto.randomBytes(16).toString('base64url');
-
-    const verifyUrl = `${this.getBaseUrl()}/verify/${verificationToken}`;
-    const qrCodeDataUrl = await QRCode.toDataURL(verifyUrl, {
-      margin: 1,
-      width: 256,
+    const template = await this.templates.resolve(String(cert.organizationId), {
+      groupId: String(cert.groupId),
+      programId: String(cert.programId),
+      levelId: String(cert.levelId),
     });
 
     cert.status = CertificateStatus.ISSUED;
-    cert.serial = serial;
+    cert.serial = formatCertificateSerial(org?.shortCode, currentYear, seq);
     cert.verificationToken = verificationToken;
     cert.issuedBy = oid(actor._id);
-    cert.issuedAt = new Date();
-    cert.qrCodeDataUrl = qrCodeDataUrl;
+    cert.issuedAt = issuedAt;
+    cert.qrCodeDataUrl = await QRCode.toDataURL(`${this.getBaseUrl()}/verify/${verificationToken}`, { margin: 1, width: 256 });
+    cert.templateId = template._id === 'built-in' ? null : oid(String(template._id));
+  }
 
-    return cert.save();
+  /**
+   * The instructor gives a student a certificate of the chosen type: program, level or group. The name comes
+   * from the student's account unless the instructor writes another; the date defaults to today; the
+   * certificate is issued in the same step, so it can be printed straight away.
+   *
+   * The instructor decides: how the student did against the level's rules is recorded, not enforced.
+   */
+  async award(actor: AcademicsActor, dto: AwardCertificatePayload): Promise<Certificate> {
+    const group = await this.groupModel
+      .findOne({ _id: oid(dto.groupId), organizationId: oid(actor.organizationId), deletedAt: null })
+      .lean()
+      .exec();
+    if (!group) throw new NotFoundException(CertificateErrors.CERTIFICATE_NOT_FOUND);
+
+    const isTeacher = !!group.teacherId && String(group.teacherId) === actor._id;
+    if (!isTeacher && !hasAnyRole(actor, GROUP_EDITOR_ROLES)) throw new ForbiddenException(CertificateErrors.NOT_GROUP_TEACHER);
+
+    const member = group.students.find((s) => String(s.studentId) === dto.studentId);
+    if (!member || member.status === GroupStudentStatus.WITHDRAWN) throw new BadRequestException(CertificateErrors.STUDENT_NOT_IN_GROUP);
+
+    const ids = { groupId: String(group._id), programId: String(group.programId), levelId: String(group.levelId) };
+    const scopeKey = certificateScopeKey(dto.type, ids);
+    const existing = await this.certModel.findOne({ studentId: member.studentId, scopeKey });
+    if (existing?.status === CertificateStatus.ISSUED) throw new ConflictException(CertificateErrors.CERTIFICATE_ALREADY_ISSUED);
+
+    const [level, student, sessions] = await Promise.all([
+      this.levelModel.findById(group.levelId).lean().exec(),
+      this.userModel.findById(member.studentId).select('firstName lastName').lean().exec(),
+      this.sessionModel.find({ groupId: group._id, status: SessionStatus.COMPLETED, deletedAt: null }).lean().exec(),
+    ]);
+    const accountName = `${student?.firstName ?? ''} ${student?.lastName ?? ''}`.trim() || 'Student';
+    const nameAr = dto.nameAr ?? dto.nameEn ?? accountName;
+    const nameEn = dto.nameEn ?? dto.nameAr ?? accountName;
+    const now = new Date();
+
+    const cert =
+      existing ??
+      new this.certModel({
+        organizationId: group.organizationId,
+        groupId: group._id,
+        levelId: group.levelId,
+        programId: group.programId,
+        studentId: member.studentId,
+        type: dto.type,
+        scopeKey,
+      });
+    cert.eligibility = this.eligibilityFor(member, sessions, level?.certificateRules);
+    cert.nameAr = nameAr;
+    cert.nameEn = nameEn;
+    cert.nameConfirmedBy = oid(actor._id);
+    cert.nameConfirmedAt = now;
+    await this.stamp(cert, actor, dto.issuedAt ? new Date(dto.issuedAt) : now);
+    try {
+      return await cert.save();
+    } catch (error) {
+      if ((error as { code?: number }).code === 11_000) throw new ConflictException(CertificateErrors.CERTIFICATE_ALREADY_EXISTS);
+      throw error;
+    }
+  }
+
+  /** What the client needs to draw and print an issued certificate. */
+  async printData(actor: AcademicsActor, id: string): Promise<ICertificatePrintData> {
+    const cert = await this.findById(actor, id);
+    if (cert.status !== CertificateStatus.ISSUED) throw new BadRequestException(CertificateErrors.CERTIFICATE_NAME_NOT_CONFIRMED);
+    const [program, level, group, org, template] = await Promise.all([
+      this.programModel.findById(cert.programId).select('name').lean().exec(),
+      this.levelModel.findById(cert.levelId).select('name').lean().exec(),
+      this.groupModel.findById(cert.groupId).select('name').lean().exec(),
+      this.orgModel.findById(cert.organizationId).select('name').lean().exec(),
+      cert.templateId ? this.templates.findOne(String(cert.organizationId), cert.templateId) : this.templates.builtIn(),
+    ]);
+    return {
+      certificate: cert.toObject() as unknown as ICertificatePrintData['certificate'],
+      template: template as unknown as ICertificatePrintData['template'],
+      templateFileUrl: template.fileKey ? await this.templates.fileUrl(template.fileKey) : null,
+      programName: program?.name ?? '',
+      levelName: level?.name ?? '',
+      groupName: group?.name ?? '',
+      organizationName: org?.name ?? '',
+    };
+  }
+
+  /** The group's certificates by type, for the group's report. */
+  async groupSummary(actor: AcademicsActor, groupId: string) {
+    const group = await this.groupModel
+      .findOne({ _id: oid(groupId), organizationId: oid(actor.organizationId), deletedAt: null })
+      .select('teacherId students.studentId students.status')
+      .lean()
+      .exec();
+    if (!group) throw new NotFoundException(CertificateErrors.CERTIFICATE_NOT_FOUND);
+    const isTeacher = !!group.teacherId && String(group.teacherId) === actor._id;
+    if (!isTeacher && !hasAnyRole(actor, GROUP_EDITOR_ROLES) && !this.isPrivilegedStaff(actor)) throw new ForbiddenException();
+
+    const issued = await this.certModel
+      .find({ groupId: group._id, status: CertificateStatus.ISSUED })
+      .select('studentId type serial issuedAt')
+      .lean()
+      .exec();
+    const byType = Object.fromEntries(Object.values(CertificateType).map((type) => [type, issued.filter((c) => c.type === type).length]));
+    const holders = new Set(issued.map((c) => String(c.studentId)));
+    const activeStudents = group.students.filter((s) => s.status === GroupStudentStatus.ACTIVE).length;
+    return {
+      issued: issued.length,
+      byType,
+      studentsWithCertificate: holders.size,
+      activeStudents,
+      certificates: issued.map((c) => ({ _id: c._id, studentId: c.studentId, type: c.type, serial: c.serial, issuedAt: c.issuedAt })),
+    };
   }
 
   /**

@@ -14,6 +14,13 @@ const guardedEndpoints: [string, string, Actions, Subjects][] = [
   ['updateName', 'certificates.updateName', Actions.UPDATE, Subjects.CERTIFICATE],
   ['confirmName', 'certificates.confirmName', Actions.UPDATE, Subjects.CERTIFICATE],
   ['issue', 'certificates.issue', Actions.UPDATE, Subjects.GROUP],
+  ['award', 'certificates.award', Actions.READ, Subjects.CERTIFICATE],
+  ['print', 'certificates.print', Actions.READ, Subjects.CERTIFICATE],
+  ['groupSummary', 'certificates.groupSummary', Actions.READ, Subjects.CERTIFICATE],
+  ['listTemplates', 'certificates.templates.list', Actions.READ, Subjects.CERTIFICATE],
+  ['resolveTemplate', 'certificates.templates.resolve', Actions.READ, Subjects.CERTIFICATE],
+  ['setTemplate', 'certificates.templates.set', Actions.READ, Subjects.CERTIFICATE],
+  ['removeTemplate', 'certificates.templates.remove', Actions.READ, Subjects.CERTIFICATE],
 ];
 
 describe('CertificateControllerMessage', () => {
@@ -41,10 +48,19 @@ describe('CertificateControllerMessage', () => {
       updateName: jest.fn().mockResolvedValue({}),
       confirmName: jest.fn().mockResolvedValue({}),
       issueCertificate: jest.fn().mockResolvedValue({}),
+      award: jest.fn().mockResolvedValue({}),
+      printData: jest.fn().mockResolvedValue({}),
+      groupSummary: jest.fn().mockResolvedValue({}),
       verifyPublic: jest.fn().mockResolvedValue({}),
     };
 
-    const controller = new CertificateControllerMessage(mockService as never);
+    const mockTemplates = {
+      findAll: jest.fn().mockResolvedValue([]),
+      resolveForGroup: jest.fn().mockResolvedValue({}),
+      set: jest.fn().mockResolvedValue({}),
+      remove: jest.fn().mockResolvedValue({}),
+    };
+    const controller = new CertificateControllerMessage(mockService as never, mockTemplates as never);
     const userContext = {
       userPayload: { _id: '64b0000000000000000000aa', organizationId: '64b0000000000000000000bb', roleName: 'MANAGER' },
     } as any;
@@ -66,6 +82,28 @@ describe('CertificateControllerMessage', () => {
 
     await controller.issue({ id: '64b000000000000000000077' }, userContext);
     expect(mockService.issueCertificate).toHaveBeenCalled();
+
+    const ids = { groupId: '64b000000000000000000011', studentId: '64b000000000000000000055' };
+    await controller.award({ ...ids, type: 'PROGRAM' as never }, userContext);
+    expect(mockService.award).toHaveBeenCalledWith(expect.objectContaining({ roleName: 'MANAGER' }), expect.objectContaining(ids));
+
+    await controller.print({ id: '64b000000000000000000077' }, userContext);
+    expect(mockService.printData).toHaveBeenCalledWith(expect.anything(), '64b000000000000000000077');
+
+    await controller.groupSummary({ id: ids.groupId }, userContext);
+    expect(mockService.groupSummary).toHaveBeenCalledWith(expect.anything(), ids.groupId);
+
+    await controller.listTemplates(userContext);
+    expect(mockTemplates.findAll).toHaveBeenCalled();
+
+    await controller.resolveTemplate({ groupId: ids.groupId }, userContext);
+    expect(mockTemplates.resolveForGroup).toHaveBeenCalledWith(expect.anything(), ids.groupId);
+
+    await controller.setTemplate({ scope: 'SYSTEM' } as never, userContext);
+    expect(mockTemplates.set).toHaveBeenCalled();
+
+    await controller.removeTemplate({ id: '64b000000000000000000099' }, userContext);
+    expect(mockTemplates.remove).toHaveBeenCalledWith(expect.anything(), '64b000000000000000000099');
 
     await controller.verifyPublic({ token: 'test-token' });
     expect(mockService.verifyPublic).toHaveBeenCalledWith('test-token');

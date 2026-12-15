@@ -1,5 +1,7 @@
 import {
   CertificateStatus,
+  CertificateTemplateScope,
+  CertificateType,
   FinalResult,
 } from './certificate.types';
 import { CertificateErrors } from '../../messages/certificate-errors.enum';
@@ -13,6 +15,26 @@ describe('certificate shared types', () => {
       'NAME_REVIEW',
       'ISSUED',
     ]);
+  });
+
+  it('defines what a certificate can certify: a program, a level or a group', () => {
+    expect(Object.values(CertificateType)).toEqual(['PROGRAM', 'LEVEL', 'GROUP']);
+  });
+
+  it('defines where a template applies, from the whole platform to one group', () => {
+    expect(Object.values(CertificateTemplateScope)).toEqual(['SYSTEM', 'ORGANIZATION', 'PROGRAM', 'LEVEL', 'GROUP']);
+  });
+
+  it('registers the template error codes', () => {
+    for (const key of [
+      CertificateErrors.STUDENT_NOT_IN_GROUP,
+      CertificateErrors.CERTIFICATE_TEMPLATE_NOT_FOUND,
+      CertificateErrors.CERTIFICATE_TEMPLATE_SCOPE_INVALID,
+      CertificateErrors.CERTIFICATE_TEMPLATE_FILE_INVALID,
+      CertificateErrors.CERTIFICATE_TEMPLATE_ACCESS_DENIED,
+    ]) {
+      expect(ALL_ERROR_KEYS_SET.has(key)).toBe(true);
+    }
   });
 
   it('defines the 2 final result values', () => {

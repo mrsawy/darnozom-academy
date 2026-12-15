@@ -1,4 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles */
 import { Test } from '@nestjs/testing';
+import { Types } from 'mongoose';
+import { CertificateStatus, CertificateType } from '@darnozom/shared-types';
 import { getModelToken } from '@nestjs/mongoose';
 import { DashboardService } from './dashboard.service';
 import { Group } from '../academics/group/entities/group.entity';
@@ -36,8 +39,16 @@ const mockModel = () => ({
   }),
 });
 
+/** A model whose find() resolves `rows` however the query is chained. */
+const finds = (rows: unknown[]) => {
+  const query: any = { select: jest.fn(), lean: jest.fn().mockResolvedValue(rows) };
+  query.select.mockReturnValue(query);
+  return jest.fn().mockReturnValue(query);
+};
+
 describe('DashboardService', () => {
   let service: DashboardService;
+  let models: Record<string, any>;
 
   beforeEach(async () => {
     const module = await Test.createTestingModule({
@@ -57,6 +68,7 @@ describe('DashboardService', () => {
       ],
     }).compile();
     service = module.get(DashboardService);
+    models = Object.fromEntries([Group, Certificate, Program, Session, User].map((entity) => [entity.name, module.get(getModelToken(entity.name))]));
   });
 
   it('getAdminCounts returns zero counts for empty collections', async () => {
@@ -73,5 +85,45 @@ describe('DashboardService', () => {
   it('getParentDashboard returns empty children for empty collection', async () => {
     const result = await service.getParentDashboard('507f1f77bcf86cd799439013', '507f1f77bcf86cd799439011');
     expect(result.children).toHaveLength(0);
+  });
+
+  describe('getAdminOverview certificates', () => {
+    const programId = new Types.ObjectId();
+    const otherProgramId = new Types.ObjectId();
+
+    it('counts issued certificates in total, by type and per program', async () => {
+      models[Program.name].find = finds([
+        { _id: programId, name: 'Sharia' },
+        { _id: otherProgramId, name: 'Quran' },
+      ]);
+      models[Group.name].find = finds([]);
+      models[Session.name].find = finds([]);
+      models[Certificate.name].find = finds([
+        { programId, type: CertificateType.PROGRAM },
+        { programId, type: CertificateType.GROUP },
+        { programId, type: CertificateType.GROUP },
+        { programId: otherProgramId, type: CertificateType.LEVEL },
+      ]);
+
+      const overview = await service.getAdminOverview('507f1f77bcf86cd799439011');
+
+      expect(overview.certificates).toEqual({ issued: 4, byType: { PROGRAM: 1, LEVEL: 1, GROUP: 2 } });
+      expect(Object.fromEntries(overview.programs.map((p) => [p.name, p.certificates]))).toEqual({ Sharia: 3, Quran: 1 });
+    });
+
+    it('asks only for the organization’s issued certificates', async () => {
+      models[Program.name].find = finds([]);
+      models[Group.name].find = finds([]);
+      models[Session.name].find = finds([]);
+      models[Certificate.name].find = finds([]);
+
+      const overview = await service.getAdminOverview('507f1f77bcf86cd799439011');
+
+      expect(models[Certificate.name].find).toHaveBeenCalledWith({
+        organizationId: new Types.ObjectId('507f1f77bcf86cd799439011'),
+        status: CertificateStatus.ISSUED,
+      });
+      expect(overview.certificates).toEqual({ issued: 0, byType: { PROGRAM: 0, LEVEL: 0, GROUP: 0 } });
+    });
   });
 });
