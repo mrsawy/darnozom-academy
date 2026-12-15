@@ -13,6 +13,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { AttendanceStatus, SessionStatus } from '@darnozom/shared-types';
@@ -154,6 +155,21 @@ export class CreateSessionPayload {
   @IsOptional()
   @IsMongoId()
   teacherId?: string;
+
+  @IsOptional()
+  @IsMongoId()
+  courseId?: string;
+}
+
+/** courseId null hands the session back to the group's automatic course blocks. */
+export class SetSessionCoursePayload {
+  @IsMongoId()
+  id!: string;
+
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null)
+  @IsMongoId()
+  courseId!: string | null;
 }
 
 export class RescheduleSessionPayload {

@@ -2,7 +2,7 @@
 
 import { Check } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
-import { ROUTE_SIGNUP } from '@/lib/data/constants/routes.constants';
+import { ROUTE_LOGIN } from '@/lib/data/constants/routes.constants';
 import { useTranslations } from 'next-intl';
 import { type PlanFeatures, type PlanResponse } from '@/lib/actions/plan/plan.action';
 import { BillingCycle } from '@/lib/types/course/enum/BillingCycle.enum';
@@ -166,7 +166,7 @@ export default function PricingPlanCard({
 
       {isFree ? (
         <Link
-          href={ROUTE_SIGNUP}
+          href={ROUTE_LOGIN}
           className={cn(
             'rounded-full px-4 py-3 text-center text-[15px] font-semibold transition-opacity hover:opacity-90',
             isPopular ? 'bg-dz-tan text-dz-ink' : 'bg-dz-ink text-dz-paper-raised'

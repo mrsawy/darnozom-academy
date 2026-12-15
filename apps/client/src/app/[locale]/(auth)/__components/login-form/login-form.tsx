@@ -18,7 +18,6 @@ import { Input } from '@/components/atoms/input';
 import { PasswordInput } from '@/components/atoms/password-input';
 import { Label } from '@/components/atoms/label';
 import {
-  ROUTE_SIGNUP,
   ROUTE_FORGOT_PASSWORD,
   ROUTE_TERMS,
   ROUTE_PRIVACY,
@@ -32,13 +31,11 @@ interface LoginError {
 export function LoginForm({
   className,
   redirectUrl,
-  onSignupClick,
   onSuccess,
   withImage = true,
   ...props
 }: React.ComponentProps<'form'> & {
   redirectUrl?: string;
-  onSignupClick?: () => void;
   onSuccess?: () => void;
   withImage?: boolean;
 }) {
@@ -158,24 +155,6 @@ export function LoginForm({
               )}>
               {errors?.root?.message ?? ''}
             </p>
-
-            <div className="text-center text-sm">
-              {t('noAccount')}{' '}
-              {onSignupClick ? (
-                <button
-                  type="button"
-                  onClick={onSignupClick}
-                  className="cursor-pointer underline underline-offset-4 transition-all hover:text-blue-800">
-                  {t('signUp')}
-                </button>
-              ) : (
-                <Link
-                  href={ROUTE_SIGNUP}
-                  className="cursor-pointer underline underline-offset-4 transition-all hover:text-blue-800">
-                  {t('signUp')}
-                </Link>
-              )}
-            </div>
           </form>
           {withImage ? (
             <div className="bg-muted relative hidden rounded-2xl md:block">

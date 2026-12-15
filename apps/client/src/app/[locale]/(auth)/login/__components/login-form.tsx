@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api/axios';
 import { getDashboardUrl } from '@/lib/utils/routes/getDashboardUrl';
-import { ROUTE_SIGNUP, ROUTE_FORGOT_PASSWORD } from '@/lib/data/constants/routes.constants';
+import { ROUTE_FORGOT_PASSWORD } from '@/lib/data/constants/routes.constants';
 import { getPublicApiUrl } from '@/lib/data/constants/api-url.constants';
 import { IUser } from '@/types/user/user.interface';
 
@@ -104,13 +104,6 @@ export function LoginForm() {
             className="border-input hover:bg-accent hover:text-accent-foreground inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border bg-transparent text-sm shadow-xs transition-colors">
             {t('continueWithGoogle')}
           </a>
-
-          <div className="text-center text-sm">
-            {t('noAccount')}{' '}
-            <Link href={ROUTE_SIGNUP} className="hover:text-primary underline underline-offset-4">
-              {t('signUp')}
-            </Link>
-          </div>
         </form>
       </CardContent>
     </Card>

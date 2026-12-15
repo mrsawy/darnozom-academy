@@ -13,6 +13,8 @@ const expected: [string, string, Actions, Subjects][] = [
   ['create', 'academics.groups.create', Actions.CREATE, Subjects.GROUP],
   ['update', 'academics.groups.update', Actions.UPDATE, Subjects.GROUP],
   ['remove', 'academics.groups.delete', Actions.DELETE, Subjects.GROUP],
+  ['setCourses', 'academics.groups.setCourses', Actions.READ, Subjects.GROUP],
+  ['redistributeCourses', 'academics.groups.redistributeCourses', Actions.READ, Subjects.GROUP],
   ['markReady', 'academics.groups.markReady', Actions.UPDATE, Subjects.GROUP],
   ['cancel', 'academics.groups.cancel', Actions.UPDATE, Subjects.GROUP],
   ['setContentSent', 'academics.groups.setContentSent', Actions.UPDATE, Subjects.GROUP],

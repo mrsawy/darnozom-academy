@@ -23,7 +23,7 @@ const makeGroup = (overrides = {}) => ({
   teacherId: TEACHER_ID,
   startDate: new Date('2026-11-01'),
   levelId: LEVEL_ID,
-  courseId: COURSE_ID,
+  courses: [{ courseId: COURSE_ID, order: 1, sessionCount: 10 }],
   ...overrides,
 });
 
@@ -48,7 +48,9 @@ const makeService = (template: any, group: any, student: any, level: any, course
     findOne: jest.fn(() => ({ lean: () => ({ exec: async () => parent }) })),
   };
   const levelModel = { findById: jest.fn(() => ({ lean: () => ({ exec: async () => level }) })) };
-  const courseModel = { findById: jest.fn(() => ({ lean: () => ({ exec: async () => course }) })) };
+  const courseModel = {
+    find: jest.fn(() => ({ select: () => ({ lean: () => ({ exec: async () => (course ? [{ _id: COURSE_ID, ...course }] : []) }) }) })),
+  };
   return new TemplateRenderService(templateService as any, groupModel as any, userModel as any, levelModel as any, courseModel as any);
 };
 

@@ -7,7 +7,6 @@ import { AcademicsActor } from '../common/actor';
 import { shouldRevertToForming } from '../domain/group-status';
 import { computeReadiness } from '../domain/readiness';
 import { Group } from './entities/group.entity';
-import { Cohort } from '../cohort/entities/cohort.entity';
 import { Level } from '../level/entities/level.entity';
 import { AgeRange } from 'src/age-range/entities/age-range.entity';
 import { GroupAgeRange, GroupLean, GroupView } from './group.types';
@@ -20,22 +19,23 @@ const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 export class GroupStateService {
   constructor(
     @InjectModel(Group.name) private readonly groupModel: Model<Group>,
-    @InjectModel(Cohort.name) private readonly cohortModel: Model<Cohort>,
     private readonly paymentStatus: FamilyPaymentStatusService,
     private readonly taskClosing: TaskClosingService,
     @InjectModel(Level.name) private readonly levelModel: Model<Level>,
     @InjectModel(AgeRange.name) private readonly ageRangeModel: Model<AgeRange>
   ) {}
 
-  /** A group has no age range of its own: it inherits the one set on its level. */
-  async ageRangeForLevel(levelId: Types.ObjectId): Promise<GroupAgeRange | null> {
-    const level = await this.levelModel.findOne({ _id: levelId }).select('ageRangeId').lean<{ ageRangeId?: Types.ObjectId | null } | null>().exec();
-    if (!level?.ageRangeId) return null;
-    return this.ageRangeModel
-      .findOne(withNotDeletedFilter({ _id: level.ageRangeId }))
+  /** A group has no age ranges of its own: it inherits the ones set on its level. */
+  async ageRangesForLevel(levelId: Types.ObjectId): Promise<GroupAgeRange[]> {
+    const level = await this.levelModel.findOne({ _id: levelId }).select('ageRangeIds').lean<{ ageRangeIds?: Types.ObjectId[] } | null>().exec();
+    if (!level?.ageRangeIds?.length) return [];
+    const ranges = await this.ageRangeModel
+      .find(withNotDeletedFilter({ _id: { $in: level.ageRangeIds } }))
       .select('nameEn nameAr minAge maxAge')
-      .lean<GroupAgeRange | null>()
+      .lean<GroupAgeRange[]>()
       .exec();
+    const byId = new Map(ranges.map((r) => [String(r._id), r]));
+    return level.ageRangeIds.flatMap((id) => byId.get(String(id)) ?? []);
   }
 
   /**
@@ -62,28 +62,23 @@ export class GroupStateService {
     };
   }
 
-  /** The group's own start date, else its batch's. */
-  async effectiveStartDate(group: Pick<GroupLean, 'cohortId' | 'startDate'>): Promise<Date | null> {
-    if (group.startDate) return group.startDate;
-    if (!group.cohortId) return null;
-    const cohort = await this.cohortModel.findOne({ _id: group.cohortId }).select('startDate').lean<{ startDate: Date } | null>().exec();
-    return cohort?.startDate ?? null;
+  /** The group's start date (kept async so callers need not change if it is ever derived again). */
+  async effectiveStartDate(group: Pick<GroupLean, 'startDate'>): Promise<Date | null> {
+    return group.startDate ?? null;
   }
 
-  /** True when `next` (null = inherit the batch) resolves to a different calendar instant than the group has now. */
-  async startDateChanged(group: Pick<GroupLean, 'cohortId' | 'startDate'>, next: string | null): Promise<boolean> {
-    const current = await this.effectiveStartDate(group);
-    const target = next ? new Date(next) : await this.effectiveStartDate({ cohortId: group.cohortId, startDate: null });
-    return (current?.getTime() ?? null) !== (target?.getTime() ?? null);
+  /** True when `next` is a different calendar instant than the group's start date. */
+  async startDateChanged(group: Pick<GroupLean, 'startDate'>, next: string | null): Promise<boolean> {
+    const target = next ? new Date(next) : null;
+    return (group.startDate?.getTime() ?? null) !== (target?.getTime() ?? null);
   }
 
   async toView(group: GroupLean): Promise<GroupView> {
     const derived = await this.withDerivedPaymentStatus(group);
-    // Views always carry the effective start date so clients never have to resolve the batch fallback.
     return {
       ...derived,
       startDate: await this.effectiveStartDate(group),
-      ageRange: await this.ageRangeForLevel(group.levelId),
+      ageRanges: await this.ageRangesForLevel(group.levelId),
       readiness: computeReadiness(derived),
     };
   }

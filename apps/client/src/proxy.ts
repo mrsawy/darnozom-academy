@@ -241,8 +241,8 @@ export default async function proxy(request: NextRequest & { user?: IUser }) {
       isPublic: isPublic ? 'true' : 'false',
     });
 
-    // Redirect authenticated users away from /login and /signup to their dashboard
-    const isAuthPage = pathWithoutLocale === '/login' || pathWithoutLocale === '/signup';
+    // Redirect authenticated users away from /login to their dashboard
+    const isAuthPage = pathWithoutLocale === '/login';
     if (isAuthPage && request.cookies.has(AUTH_COOKIE_NAME)) {
       proxyLog('branch', { decision: 'auth_page_with_cookie', pathname });
       const internalOrigin = getInternalAppOrigin();
@@ -265,7 +265,7 @@ export default async function proxy(request: NextRequest & { user?: IUser }) {
           }
         }
       } catch {
-        // If verification fails, let them through to the login/signup page
+        // If verification fails, let them through to the login page
         proxyLog('branch', { decision: 'auth_page_verify_failed_continue' });
       }
     }

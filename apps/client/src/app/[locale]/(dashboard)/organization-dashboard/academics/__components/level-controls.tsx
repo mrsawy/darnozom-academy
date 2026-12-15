@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Award, Plus, Trash2 } from 'lucide-react';
+import { Award, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/atoms/button';
 import {
   Dialog,
@@ -15,113 +15,64 @@ import {
 } from '@/components/atoms/dialog';
 import { Input } from '@/components/atoms/input';
 import { Label } from '@/components/atoms/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/atoms/select';
 import { LevelCertificateRulesModal } from '@/components/organs/certificate/level-certificate-rules-modal';
 import {
   useCreateLevel,
   useDeleteLevel,
   useUpdateLevel,
 } from '@/lib/hooks/academics/use-academics.hook';
-import type { ICourseOption, ILevel } from '@/lib/types/academics/academics';
-import { AgeRangeSelect } from '../programs/[id]/__components/age-range-select';
+import type { ILevel } from '@/lib/types/academics/academics';
 import { ConfirmButton } from '../programs/[id]/__components/confirm-button';
-import { EditFieldsDialog } from '../programs/[id]/__components/edit-fields-dialog/edit-fields-dialog';
+import { AgeRangeMultiSelect } from './age-range-multi-select';
 
-const NO_COURSES: ICourseOption[] = [];
-
-export function CreateLevelDialog({
-  courseId,
-  courses = NO_COURSES,
-  levels,
-}: {
-  courseId?: string;
-  courses?: ICourseOption[];
+interface LevelFormDialogProps {
+  level?: ILevel;
   levels: ILevel[];
-}) {
+  trigger: React.ReactNode;
+}
+
+/** Creates a level, or edits one: its name, its place among the levels and the age ranges it covers. */
+function LevelFormDialog({ level, levels, trigger }: LevelFormDialogProps) {
   const t = useTranslations('Academics');
   const create = useCreateLevel();
+  const update = useUpdateLevel();
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [course, setCourse] = useState('');
   const [name, setName] = useState('');
   const [order, setOrder] = useState('');
-  const [ageRangeId, setAgeRangeId] = useState<string | null>(null);
-  const nextOrder = (targetCourse: string) => {
-    let max = 0;
-    for (const level of levels) {
-      if (level.courseId === targetCourse) max = Math.max(max, level.order);
-    }
-    return String(max + 1);
+  const [ageRangeIds, setAgeRangeIds] = useState<string[]>([]);
+  const pending = create.isPending || update.isPending;
+
+  const start = () => {
+    setName(level?.name ?? '');
+    setOrder(String(level?.order ?? Math.max(0, ...levels.map((item) => item.order)) + 1));
+    setAgeRangeIds(level?.ageRangeIds ?? level?.ageRanges?.map((range) => range._id) ?? []);
   };
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (create.isPending) return;
-        if (next) {
-          const targetCourse = courseId ?? '';
-          setCourse(targetCourse);
-          setName('');
-          setOrder(nextOrder(targetCourse));
-          setAgeRangeId(null);
-        }
+        if (pending) return;
+        if (next) start();
         setOpen(next);
       }}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline" disabled={!courseId && courses.length === 0}>
-          <Plus className="size-4" />
-          {t('programs.newLevel')}
-        </Button>
-      </DialogTrigger>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent>
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (!course || !name.trim() || create.isPending) return;
-            create.mutate(
-              {
-                courseId: course,
-                name: name.trim(),
-                order: Number(order),
-                ...(ageRangeId ? { ageRangeId } : {}),
-              },
-              { onSuccess: () => setOpen(false) }
-            );
+            if (!name.trim() || pending) return;
+            const data = { name: name.trim(), order: Number(order), ageRangeIds };
+            const done = { onSuccess: () => setOpen(false) };
+            if (level) update.mutate({ id: level._id, data }, done);
+            else create.mutate(data, done);
           }}>
           <DialogHeader>
-            <DialogTitle>{t('programs.newLevel')}</DialogTitle>
-            <DialogDescription>{t('programs.levelsHint')}</DialogDescription>
+            <DialogTitle>{t(level ? 'programs.editLevel' : 'programs.newLevel')}</DialogTitle>
+            <DialogDescription>{t('levelsManager.formHint')}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            {!courseId && (
-              <div className="grid gap-2">
-                <Label htmlFor={`${id}-course`}>{t('hierarchy.course')}</Label>
-                <Select
-                  value={course}
-                  onValueChange={(value) => {
-                    setCourse(value);
-                    setOrder(nextOrder(value));
-                  }}>
-                  <SelectTrigger id={`${id}-course`} className="w-full">
-                    <SelectValue placeholder={t('levelsManager.selectCourse')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {courses.map((item) => (
-                      <SelectItem key={item._id} value={item._id}>
-                        {item.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
             <div className="grid gap-2">
               <Label htmlFor={`${id}-name`}>{t('name')}</Label>
               <Input
@@ -146,9 +97,13 @@ export function CreateLevelDialog({
               <p className="text-muted-foreground text-xs">{t('programs.orderHint')}</p>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor={`${id}-range`}>{t('ageRange')}</Label>
-              <AgeRangeSelect id={`${id}-range`} value={ageRangeId} onChange={setAgeRangeId} />
-              <p className="text-muted-foreground text-xs">{t('programs.ageRangeHint')}</p>
+              <Label>{t('ageRanges')}</Label>
+              <AgeRangeMultiSelect
+                value={ageRangeIds}
+                onChange={setAgeRangeIds}
+                disabled={pending}
+              />
+              <p className="text-muted-foreground text-xs">{t('levelsManager.ageRangesHint')}</p>
             </div>
           </div>
           <DialogFooter>
@@ -156,11 +111,11 @@ export function CreateLevelDialog({
               type="button"
               variant="outline"
               onClick={() => setOpen(false)}
-              disabled={create.isPending}>
+              disabled={pending}>
               {t('cancel')}
             </Button>
-            <Button type="submit" disabled={!course || !name.trim() || create.isPending}>
-              {t('create')}
+            <Button type="submit" disabled={!name.trim() || pending}>
+              {t(level ? 'save' : 'create')}
             </Button>
           </DialogFooter>
         </form>
@@ -169,30 +124,34 @@ export function CreateLevelDialog({
   );
 }
 
-export function LevelAgeRangeEditor({ level }: { level: ILevel }) {
-  const update = useUpdateLevel();
+export function CreateLevelDialog({ levels }: { levels: ILevel[] }) {
+  const t = useTranslations('Academics');
   return (
-    <AgeRangeSelect
-      value={level.ageRangeId}
-      disabled={update.isPending}
-      className="h-8 w-40 text-xs"
-      onChange={(ageRangeId) => update.mutate({ id: level._id, data: { ageRangeId } })}
+    <LevelFormDialog
+      levels={levels}
+      trigger={
+        <Button size="sm">
+          <Plus className="size-4" />
+          {t('programs.newLevel')}
+        </Button>
+      }
     />
   );
 }
 
 export function LevelActions({
   level,
+  levels,
   canUpdate = true,
   canDelete = true,
 }: {
   level: ILevel;
+  levels: ILevel[];
   canUpdate?: boolean;
   canDelete?: boolean;
 }) {
   const t = useTranslations('Academics');
   const tCert = useTranslations('Certificates');
-  const update = useUpdateLevel();
   const remove = useDeleteLevel();
   const [rulesOpen, setRulesOpen] = useState(false);
 
@@ -200,21 +159,14 @@ export function LevelActions({
     <div className="flex flex-wrap items-center gap-1">
       {canUpdate ? (
         <>
-          <EditFieldsDialog
-            triggerLabel={t('programs.editLevel')}
-            title={t('programs.editLevel')}
-            description={t('programs.orderHint')}
-            fields={[
-              { name: 'name', label: t('name'), type: 'text', required: true },
-              { name: 'order', label: t('order'), type: 'number', required: true, min: 1 },
-            ]}
-            values={{ name: level.name, order: String(level.order) }}
-            pending={update.isPending}
-            onSave={(values, close) =>
-              update.mutate(
-                { id: level._id, data: { name: values.name, order: Number(values.order) } },
-                { onSuccess: close }
-              )
+          <LevelFormDialog
+            level={level}
+            levels={levels}
+            trigger={
+              <Button variant="ghost" size="sm">
+                <Pencil className="size-4" />
+                <span className="hidden sm:inline">{t('programs.editLevel')}</span>
+              </Button>
             }
           />
           <Button

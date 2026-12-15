@@ -1,3 +1,4 @@
+import { CertificateType } from '../certificate/certificate.types';
 export interface IBalanceEntry {
   currency: string;
   amount: number;
@@ -74,6 +75,8 @@ export interface IOverviewProgramStat {
   students: number;
   /** 0–100, null when no attendance has been recorded yet. */
   attendanceRate: number | null;
+  /** Certificates issued for the program. */
+  certificates: number;
 }
 
 export interface IOverviewTeacherStat {
@@ -104,6 +107,8 @@ export interface IAdminOverview {
     teachers: number;
     atRiskGroups: number;
   };
+  /** Issued certificates, in total and by what they certify. */
+  certificates: { issued: number; byType: Record<CertificateType, number> };
   programs: IOverviewProgramStat[];
   topTeachers: IOverviewTeacherStat[];
   bottomTeachers: IOverviewTeacherStat[];

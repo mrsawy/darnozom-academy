@@ -22,11 +22,10 @@ import { UserService } from 'src/user/services/user.service';
 import { AcademicsActor } from '../common/actor';
 import { isValidSchedule } from '../domain/time';
 import { countScheduledSessions } from '../domain/session-generation';
-import { Level } from '../level/entities/level.entity';
 import { LevelService } from '../level/level.service';
-import { Program } from '../program/entities/program.entity';
 import { ProgramService } from '../program/program.service';
-import { TrainingCourse } from '../training-course/entities/training-course.entity';
+import { SubjectService } from '../subject/subject.service';
+import { CourseLean, TrainingCourseService } from '../training-course/training-course.service';
 import { TeacherAvailability } from '../teacher-availability/entities/teacher-availability.entity';
 import { GroupImportDto, GroupImportEntryDto, GroupWorkbookImportDto } from './dto/group-import.dto';
 import { Group } from './entities/group.entity';
@@ -40,6 +39,13 @@ interface NewAccount {
   lastName: string;
 }
 const emailKey = (email: string) => email.trim().toLowerCase();
+
+interface ImportCatalog {
+  programId: Types.ObjectId;
+  levelId: Types.ObjectId;
+  /** The group's courses in order; absent = every course of the program and level. */
+  courseIds?: string[];
+}
 
 function completeAccount(account: Account): NewAccount {
   if (!account.firstName?.trim() || !account.lastName?.trim() || !account.phone) {
@@ -55,55 +61,40 @@ export class GroupImportService {
   constructor(
     @InjectConnection() private readonly connection: Connection,
     @InjectModel(User.name) private readonly userModel: Model<User>,
-    @InjectModel(Program.name) private readonly programModel: Model<Program>,
-    @InjectModel(TrainingCourse.name) private readonly courseModel: Model<TrainingCourse>,
-    @InjectModel(Level.name) private readonly levelModel: Model<Level>,
     @InjectModel(Group.name) private readonly groupModel: Model<Group>,
     private readonly programs: ProgramService,
     private readonly levels: LevelService,
+    private readonly courses: TrainingCourseService,
+    private readonly subjects: SubjectService,
     private readonly groups: GroupService,
     private readonly accounts: OrganizationAccountService,
     private readonly users: UserService,
     @InjectModel(TeacherAvailability.name) private readonly availabilityModel: Model<TeacherAvailability>
   ) {}
 
-  private async resolveLevel(actor: AcademicsActor, org: Types.ObjectId, dto: GroupImportEntryDto, session: ClientSession) {
-    const existingProgram = await this.programModel
-      .findOne({ organizationId: org, deletedAt: null, name: dto.programName })
-      .select('_id')
-      .session(session)
-      .lean()
-      .exec();
-    const program = existingProgram ?? (await this.programs.create(actor, { name: dto.programName }, session));
-    const courses = await this.courseModel
-      .find({ organizationId: org, programId: program._id, deletedAt: null, name: dto.courseName })
-      .select('_id')
-      .limit(2)
-      .session(session)
-      .lean()
-      .exec();
-    if (courses.length > 1) throw new ConflictException(AcademicsErrors.GROUP_IMPORT_AMBIGUOUS);
-    const course = courses[0] ?? (await this.programs.createCourse(actor, dto.courseName, { programId: program._id, session }));
-    const existingLevels = await this.levelModel
-      .find({ organizationId: org, courseId: course._id, deletedAt: null })
-      .select('_id name order')
-      .session(session)
-      .lean()
-      .exec();
-    const matches = existingLevels.filter((level) => level.name === dto.levelName);
-    if (matches.length > 1) throw new ConflictException(AcademicsErrors.GROUP_IMPORT_AMBIGUOUS);
-    return (
-      matches[0] ??
-      this.levels.create(
-        actor,
-        {
-          courseId: String(course._id),
-          name: dto.levelName,
-          order: 1 + Math.max(0, ...existingLevels.map((level) => level.order)),
-        },
-        session
-      )
-    );
+  /** The program, level and courses an import row names, creating whatever is missing. */
+  private async resolveCatalog(actor: AcademicsActor, dto: GroupImportEntryDto, session: ClientSession): Promise<ImportCatalog> {
+    const program = await this.programs.findOrCreateByName(actor, dto.programName, session);
+    const level = await this.levels.findOrCreateByName(actor, dto.levelName, session);
+    const programId = new Types.ObjectId(String(program._id));
+    const levelId = new Types.ObjectId(String(level._id));
+    const names = [
+      ...new Set(
+        (dto.courseName ?? '')
+          .split('|')
+          .map((name) => name.trim())
+          .filter(Boolean)
+      ),
+    ];
+    if (names.length === 0) return { programId, levelId };
+    const subjectId = dto.subjectName
+      ? new Types.ObjectId(String((await this.subjects.findOrCreateByName(actor, dto.subjectName, session))._id))
+      : null;
+    const courses: CourseLean[] = [];
+    for (const name of names) courses.push(await this.courses.findOrCreateByName(actor, { programId, levelId, name, subjectId }, session));
+    // The group follows the courses' own order, whatever order the row lists them in.
+    const courseIds = courses.toSorted((x, y) => x.order - y.order || x.name.localeCompare(y.name)).map((course) => String(course._id));
+    return { programId, levelId, courseIds };
   }
 
   private createAccount(
@@ -160,7 +151,7 @@ export class GroupImportService {
         const session = await this.connection.startSession();
         try {
           const result = await session.withTransaction(() =>
-            this.importGroup(actor, org, group, plan, session, { users: 0, fathers: 0, levels: new Map(), availability: new Set() }, true)
+            this.importGroup(actor, org, group, plan, session, { users: 0, fathers: 0, catalog: new Map(), availability: new Set() }, true)
           );
           summaries.push(result.summary);
           outcomes.push({
@@ -239,7 +230,7 @@ export class GroupImportService {
         const staged = {
           users: 0,
           fathers: 0,
-          levels: new Map<string, Types.ObjectId>(),
+          catalog: new Map<string, ImportCatalog>(),
           availability: new Set<string>(),
         };
         for (const [index, { dto, plan }] of entries.entries()) {
@@ -358,16 +349,17 @@ export class GroupImportService {
     dto: GroupImportEntryDto,
     plan: ReturnType<GroupImportService['prepareGroup']>,
     session: ClientSession,
-    staged: { users: number; fathers: number; levels: Map<string, Types.ObjectId>; availability: Set<string> },
+    staged: { users: number; fathers: number; catalog: Map<string, ImportCatalog>; availability: Set<string> },
     allowExisting = false
   ) {
     const { sessions, schedule, startDate, estimatedEndDate, studentEmails, totalSessions, contentSent } = plan;
-    const levelKey = JSON.stringify([dto.programName, dto.courseName, dto.levelName]);
-    const levelId = staged.levels.get(levelKey) ?? (await this.resolveLevel(actor, org, dto, session))._id;
-    staged.levels.set(levelKey, levelId);
+    const catalogKey = JSON.stringify([dto.programName, dto.levelName, dto.courseName ?? '', dto.subjectName ?? '']);
+    const catalog = staged.catalog.get(catalogKey) ?? (await this.resolveCatalog(actor, dto, session));
+    staged.catalog.set(catalogKey, catalog);
+    const { programId, levelId } = catalog;
     const groupName = dto.name.trim();
     const matchingGroups = await this.groupModel
-      .find({ organizationId: org, levelId, name: groupName, deletedAt: null })
+      .find({ organizationId: org, programId, levelId, name: groupName, deletedAt: null })
       .select('_id teacherId status timezone contentSent')
       .limit(2)
       .session(session)
@@ -517,13 +509,15 @@ export class GroupImportService {
     const group = await this.groups.createDocument(
       actor,
       {
+        programId: String(programId),
         levelId: String(levelId),
+        ...(catalog.courseIds ? { courses: catalog.courseIds.map((courseId) => ({ courseId })) } : {}),
         name: groupName,
         schedule,
         timezone: dto.timezone,
         startDate,
         estimatedEndDate,
-        totalSessions,
+        totalSessions: totalSessions ?? dto.totalSessions ?? null,
         minStudents: 1,
         maxStudents: 1000,
         meetingProvider: dto.meetingProvider ?? (dto.meetingLink ? MeetingProvider.EXTERNAL_URL : MeetingProvider.AGORA),
@@ -542,7 +536,7 @@ export class GroupImportService {
       createdUsers,
       summary: {
         groupId: String(group._id),
-        sessions: totalSessions ?? 0,
+        sessions: group.totalSessions ?? 0,
         students: studentIds.length,
         createdStudents: studentsToCreate.length,
         createdFathers: fathersToCreate.size,

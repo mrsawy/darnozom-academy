@@ -14,9 +14,13 @@ import { AgeRange, AgeRangeSchema } from 'src/age-range/entities/age-range.entit
 import { Level, LevelSchema } from './level/entities/level.entity';
 import { LevelService } from './level/level.service';
 import { LevelControllerMessage } from './level/level.controller.message';
-import { Cohort, CohortSchema } from './cohort/entities/cohort.entity';
-import { CohortService } from './cohort/cohort.service';
-import { CohortControllerMessage } from './cohort/cohort.controller.message';
+import { AcademicSubject, AcademicSubjectSchema } from './subject/entities/subject.entity';
+import { SubjectService } from './subject/subject.service';
+import { SubjectControllerMessage } from './subject/subject.controller.message';
+import { TrainingCourseService } from './training-course/training-course.service';
+import { TrainingCourseControllerMessage } from './training-course/training-course.controller.message';
+import { GroupCurriculumService } from './group/group-curriculum.service';
+import { SessionCourseService } from './session/session-course.service';
 import { Group, GroupSchema } from './group/entities/group.entity';
 import { GroupStateService } from './group/group-state.service';
 import { GroupService } from './group/group.service';
@@ -78,7 +82,7 @@ import { BillingLedgerListener } from './events/billing-ledger.listener';
       { name: TrainingCourse.name, schema: TrainingCourseSchema },
       { name: Level.name, schema: LevelSchema },
       { name: AgeRange.name, schema: AgeRangeSchema },
-      { name: Cohort.name, schema: CohortSchema },
+      { name: AcademicSubject.name, schema: AcademicSubjectSchema },
       { name: Group.name, schema: GroupSchema },
       { name: TeacherAvailability.name, schema: TeacherAvailabilitySchema },
       { name: User.name, schema: UserSchema },
@@ -101,7 +105,8 @@ import { BillingLedgerListener } from './events/billing-ledger.listener';
   controllers: [
     ProgramControllerMessage,
     LevelControllerMessage,
-    CohortControllerMessage,
+    SubjectControllerMessage,
+    TrainingCourseControllerMessage,
     TeacherAvailabilityControllerMessage,
     GroupControllerMessage,
     QuickGroupControllerMessage,
@@ -114,7 +119,10 @@ import { BillingLedgerListener } from './events/billing-ledger.listener';
   providers: [
     ProgramService,
     LevelService,
-    CohortService,
+    SubjectService,
+    TrainingCourseService,
+    GroupCurriculumService,
+    SessionCourseService,
     TeacherAvailabilityService,
     GroupStateService,
     GroupService,

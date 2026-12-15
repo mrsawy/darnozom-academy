@@ -47,15 +47,19 @@ interface ImportedHtmlProps extends ImportedHtmlContent {
 
 // Only this fixed script may run inside a section. Update the CSP hash if it changes.
 const FRAME_SCRIPT = `(() => {
+  const openMenus = () => document.querySelectorAll('details[open] ul, details[open] [role=menu]');
   const reportHeight = () => {
     const body = document.body;
     const bounds = body.getBoundingClientRect();
-    const height = Math.ceil(bounds.top + scrollY + Math.max(bounds.height, body.scrollHeight));
+    const contentHeight = openMenus().length
+      ? bounds.height
+      : Math.max(bounds.height, body.scrollHeight);
+    const height = Math.ceil(bounds.top + scrollY + contentHeight);
     parent.postMessage({ type: 'puck-import-height', height }, '*');
   };
   const reportOverflow = () => {
     let bottom = 0;
-    document.querySelectorAll('details[open] ul, details[open] [role=menu]').forEach((menu) => {
+    openMenus().forEach((menu) => {
       bottom = Math.max(bottom, Math.ceil(menu.getBoundingClientRect().bottom + scrollY) + 12);
     });
     // Let the section below show through the frame's empty area while a menu hangs over it.
@@ -92,6 +96,7 @@ const FRAME_SCRIPT = `(() => {
       return;
     }
     const link = event.target?.closest?.('a[href]');
+    if (link) closeMenus(null);
     const href = link?.getAttribute('href');
     if (!href?.startsWith('#') || href === '#') return;
     event.preventDefault();
@@ -99,7 +104,7 @@ const FRAME_SCRIPT = `(() => {
   });
 })();`;
 const FRAME_POLICY =
-  "default-src 'none'; script-src 'sha256-FFax7fxuzlK6f9Zq2QIkurZm8f4C8PJ0ZfsF9W+WALc='; style-src 'unsafe-inline' https:; img-src https: http: data:; font-src https: data:; media-src https: http: data:; form-action 'none'; base-uri 'none'";
+  "default-src 'none'; script-src 'sha256-SaTaLZijOyEBQh6DEDmP2uge2nm91q6I3nNKx0u0ZCg='; style-src 'unsafe-inline' https:; img-src https: http: data:; font-src https: data:; media-src https: http: data:; form-action 'none'; base-uri 'none'";
 
 /** Resolves `page:<slug>` links; on the live site they navigate the whole tab, in the editor a new tab. */
 function resolveLinks(props: ImportedHtmlProps, organizationSlug?: string) {

@@ -28,17 +28,40 @@ export interface IProgram {
   createdAt?: string;
 }
 
-export interface ICourseOption {
+/** What a course teaches: one per course. */
+export interface ISubject {
   _id: string;
   name: string;
-  programId?: string | null;
+  description?: string;
 }
 
-export interface ITrainingCourse {
+/** A course: belongs to a program and a level, has a subject, a place among its level's courses and a suggested session count. */
+export interface ICourse {
   _id: string;
+  programId: string;
+  levelId: string;
+  subjectId?: string | null;
   name: string;
-  programId: string | null;
-  programs: { _id: string; name: string }[];
+  description?: string;
+  order: number;
+  suggestedSessions?: number | null;
+}
+
+export interface CourseFormValues {
+  name: string;
+  programId: string;
+  levelId: string;
+  subjectId?: string;
+  description?: string;
+  order?: number;
+  suggestedSessions?: number;
+}
+
+/** One course of a group's curriculum: its place and how many of the group's sessions it takes. */
+export interface IGroupCourse {
+  courseId: string;
+  order: number;
+  sessionCount: number;
 }
 
 export interface IAgeRangeSummary {
@@ -51,20 +74,13 @@ export interface IAgeRangeSummary {
 
 export interface ILevel {
   _id: string;
-  courseId: string;
   name: string;
   order: number;
   createdAt?: string;
-  ageRangeId?: string | null;
-  ageRange?: IAgeRangeSummary | null;
+  ageRangeIds?: string[];
+  /** Every age range the level covers. */
+  ageRanges?: IAgeRangeSummary[];
   certificateRules?: ICertificateRules;
-}
-
-export interface ICohort {
-  _id: string;
-  levelId: string;
-  name: string;
-  startDate: string;
 }
 
 export interface IGroupStudent {
@@ -80,9 +96,10 @@ export interface IGroupStudent {
 
 export interface IGroup {
   _id: string;
-  cohortId?: string | null;
+  programId: string;
   levelId: string;
-  courseId: string;
+  /** The group's courses in teaching order. */
+  courses: IGroupCourse[];
   name: string;
   teacherId: string | null;
   coordinatorId: string | null;
@@ -93,7 +110,7 @@ export interface IGroup {
   maxStudents: number;
   totalSessions?: number | null;
   plannedSessions?: { startsAt: string; endsAt: string }[];
-  /** Effective start date: the group's own, else its batch's. */
+  /** The date the group starts. */
   startDate?: string | null;
   estimatedEndDate?: string | null;
   meetingProvider?: MeetingProvider;
@@ -104,7 +121,7 @@ export interface IGroup {
   status: GroupStatus;
   readiness: Readiness;
   /** Inherited from the group's level. */
-  ageRange?: IAgeRangeSummary | null;
+  ageRanges?: IAgeRangeSummary[];
   atRisk: boolean;
   atRiskSince: string | null;
   atRiskReason: AtRiskReason | null;
@@ -115,8 +132,9 @@ export interface IGroupDetail extends IGroup {
 }
 
 export interface GroupQuery {
+  programId?: string;
   levelId?: string;
-  cohortId?: string;
+  courseId?: string;
   status?: GroupStatus;
   childId?: string;
   teacherId?: string;
@@ -153,8 +171,9 @@ export interface GroupFormValues {
   timezone: string;
   minStudents: number;
   maxStudents: number;
-  totalSessions: number;
-  /** ISO date (yyyy-mm-dd). Defaults to the batch's start date. */
+  /** Defaults to the sum of the courses' session counts. */
+  totalSessions?: number;
+  /** ISO date (yyyy-mm-dd). */
   startDate?: string | null;
   estimatedEndDate?: string | null;
   meetingProvider: MeetingProvider;
@@ -175,8 +194,12 @@ export type QuickGroupValues = Omit<
   estimatedEndDate: string;
 };
 
-export type GroupPlacement =
-  { levelId: string; cohortId?: string } | { levelId?: string; cohortId: string };
+/** Where a new group goes: its program and level, and optionally the courses it teaches (default: every course of both). */
+export interface GroupPlacement {
+  programId: string;
+  levelId: string;
+  courses?: { courseId: string; sessionCount?: number }[];
+}
 
 export interface IStudentCandidate {
   _id: string;
@@ -223,6 +246,10 @@ export interface ISession {
   groupName?: string;
   teacherId: string;
   sequence: number;
+  /** The course this session teaches, from the group's curriculum. */
+  courseId?: string | null;
+  /** True once someone picked the course by hand: redistribution leaves it alone. */
+  courseManuallySet?: boolean;
   startsAt: string;
   endsAt: string;
   /** The effective status (SCHEDULED turns REPORT_PENDING once the session has ended). */

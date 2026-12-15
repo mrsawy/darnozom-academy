@@ -5,8 +5,8 @@ import { ChevronRight, Network, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/atoms/button';
 
-const steps = ['program', 'course', 'level', 'group'] as const;
-const detailItems = [...steps, 'batch'] as const;
+const steps = ['program', 'level', 'course', 'group'] as const;
+const detailItems = steps;
 
 export function AcademicHierarchyNotice() {
   const t = useTranslations('Academics.hierarchy');

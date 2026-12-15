@@ -20,11 +20,20 @@ import {
   useCancelSession,
   useCreateSession,
   useDeleteSession,
+  useCourses,
   useRescheduleSession,
+  useSetSessionCourse,
   useSessions,
 } from '@/lib/hooks/academics/use-academics.hook';
 import type { IGroupDetail } from '@/lib/types/academics/academics';
 import { formatSessionTime } from '@/lib/utils/academics/session-time';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/atoms/select';
 import { AddSessionDialog } from './add-session-dialog';
 import { CancelSessionDialog } from './cancel-session-dialog';
 import { EvaluateSessionDialog } from './evaluate-session-dialog';
@@ -44,6 +53,13 @@ export function GroupSessionsCard({
   const createSession = useCreateSession();
   const rescheduleSession = useRescheduleSession();
   const deleteSession = useDeleteSession();
+  const setSessionCourse = useSetSessionCourse();
+  const { data: catalog = [] } = useCourses({
+    programId: group.programId,
+    levelId: group.levelId,
+  });
+  const AUTO = 'auto';
+  const courseName = new Map(catalog.map((c) => [c._id, c.name]));
 
   return (
     <Card>
@@ -69,6 +85,7 @@ export function GroupSessionsCard({
               <TableRow>
                 <TableHead>{t('sessions.number')}</TableHead>
                 <TableHead>{t('sessions.when')}</TableHead>
+                <TableHead>{t('sessions.course')}</TableHead>
                 <TableHead>{t('sessions.status')}</TableHead>
                 <TableHead />
               </TableRow>
@@ -79,6 +96,33 @@ export function GroupSessionsCard({
                   <TableCell>{session.sequence}</TableCell>
                   <TableCell>
                     {formatSessionTime(session.startsAt, locale, group.timezone)}
+                  </TableCell>
+                  <TableCell>
+                    {canManage && session.status === SessionStatus.SCHEDULED ? (
+                      <Select
+                        value={session.courseId ?? AUTO}
+                        disabled={setSessionCourse.isPending}
+                        onValueChange={(value) =>
+                          setSessionCourse.mutate({
+                            id: session._id,
+                            courseId: value === AUTO ? null : value,
+                          })
+                        }>
+                        <SelectTrigger className="w-44" aria-label={t('sessions.course')}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={AUTO}>{t('sessions.courseAuto')}</SelectItem>
+                          {group.courses.map((c) => (
+                            <SelectItem key={c.courseId} value={c.courseId}>
+                              {courseName.get(c.courseId) ?? c.courseId}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      (session.courseId && courseName.get(session.courseId)) || '—'
+                    )}
                   </TableCell>
                   <TableCell>
                     <SessionStatusBadge status={session.status} />

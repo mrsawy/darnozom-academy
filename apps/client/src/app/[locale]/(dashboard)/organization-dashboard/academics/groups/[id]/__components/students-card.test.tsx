@@ -27,9 +27,9 @@ vi.mock('./student-detail-dialog', () => ({
 
 const group = (paymentStatus: GroupPaymentStatus): IGroupDetail => ({
   _id: 'g1',
-  cohortId: 'c1',
+  programId: 'p1',
+  courses: [],
   levelId: 'l1',
-  courseId: 'co1',
   name: 'Group 1',
   teacherId: null,
   coordinatorId: null,

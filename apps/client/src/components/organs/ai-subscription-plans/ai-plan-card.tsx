@@ -11,7 +11,7 @@ import { type AiSubscriptionResponse } from '@/lib/actions/ai-subscription/ai-su
 import { BillingCycle } from '@/lib/types/course/enum/BillingCycle.enum';
 import { cn } from '@/lib/utils';
 import { AiSubscribeButton } from './ai-subscribe-button';
-import { ROUTE_SIGNUP } from '@/lib/data/constants/routes.constants';
+import { ROUTE_LOGIN } from '@/lib/data/constants/routes.constants';
 
 interface AiPlanCardProps {
   plan: AiPlanResponse;
@@ -189,7 +189,7 @@ export function AiPlanCard({
             className="w-full"
             size="lg"
             variant={isPopular ? 'default' : 'secondary'}>
-            <Link href={ROUTE_SIGNUP}>{t('getStarted')}</Link>
+            <Link href={ROUTE_LOGIN}>{t('getStarted')}</Link>
           </Button>
         ) : (
           <AiSubscribeButton

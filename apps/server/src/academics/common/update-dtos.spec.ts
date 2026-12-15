@@ -1,10 +1,11 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { UpdateCohortDto } from '../cohort/dto/cohort.dto';
 import { UpdateGroupDto } from '../group/dto/group.dto';
 import { UpdateLevelDto } from '../level/dto/level.dto';
 import { UpdateProgramDto } from '../program/dto/program.dto';
+import { UpdateSubjectDto } from '../subject/dto/subject.dto';
+import { UpdateTrainingCourseDto } from '../training-course/dto/training-course.dto';
 
 type DtoClass = new () => object;
 
@@ -20,8 +21,10 @@ describe('update DTOs', () => {
     ['group', UpdateGroupDto, 'maxStudents'],
     ['group', UpdateGroupDto, 'totalSessions'],
     ['program', UpdateProgramDto, 'name'],
-    ['cohort', UpdateCohortDto, 'name'],
-    ['cohort', UpdateCohortDto, 'startDate'],
+    ['course', UpdateTrainingCourseDto, 'name'],
+    ['course', UpdateTrainingCourseDto, 'order'],
+    ['subject', UpdateSubjectDto, 'name'],
+    ['level', UpdateLevelDto, 'ageRangeIds'],
     ['level', UpdateLevelDto, 'name'],
     ['level', UpdateLevelDto, 'order'],
   ])('%s.%s rejects null', (_label, dto, field) => {

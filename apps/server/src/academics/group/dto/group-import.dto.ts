@@ -7,6 +7,9 @@ import {
   IsBoolean,
   IsDateString,
   IsEmail,
+  IsInt,
+  Max,
+  Min,
   IsNotEmpty,
   IsObject,
   IsOptional,
@@ -94,11 +97,29 @@ export class GroupImportEntryDto extends GroupScheduleDto {
   @MaxLength(120)
   programName!: string;
 
+  /**
+   * The group's courses by name, separated by "|". Missing courses are created in the program and level.
+   * The group gets them in the courses' own order. Empty = every course of the program and level.
+   */
   @Transform(trim)
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
+  @MaxLength(1200)
+  courseName?: string;
+
+  /** Subject given to courses this import creates. */
+  @Transform(trim)
+  @IsOptional()
+  @IsString()
   @MaxLength(120)
-  courseName!: string;
+  subjectName?: string;
+
+  /** Sessions for a group without dated sessions or a date range; defaults to the courses' suggested total. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  totalSessions?: number;
 
   @Transform(trim)
   @IsString()

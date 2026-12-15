@@ -45,6 +45,7 @@ describe('CertificateService', () => {
   let sessionModel: any;
   let orgModel: any;
   let counterService: any;
+  let templates: any;
   let service: CertificateService;
 
   beforeEach(() => {
@@ -171,7 +172,8 @@ describe('CertificateService', () => {
       getNextSequence: jest.fn().mockResolvedValue(1),
     };
 
-    service = new CertificateService(certModel, groupModel, levelModel, courseModel, userModel, sessionModel, orgModel, counterService);
+    templates = { resolve: jest.fn().mockResolvedValue({ _id: 'built-in' }), findOne: jest.fn(), builtIn: jest.fn(), fileUrl: jest.fn() };
+    service = new CertificateService(certModel, groupModel, levelModel, courseModel, userModel, sessionModel, orgModel, counterService, templates);
   });
 
   describe('evaluateGroup', () => {

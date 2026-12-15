@@ -19,13 +19,14 @@ const session = (sequence: number, startsAt: string, over: Record<string, unknow
   ...over,
 });
 
-function setup(existing: ReturnType<typeof session>[]) {
+function setup(existing: object[]) {
   const dbSession = { withTransaction: jest.fn(async (fn: () => Promise<void>) => fn()), endSession: jest.fn() };
   const connection = { startSession: jest.fn().mockResolvedValue(dbSession) };
   const sessionModel = {
     find: jest.fn().mockReturnValue(mockQuery(existing)),
     deleteMany: jest.fn().mockReturnValue(mockQuery({ deletedCount: 0 })),
     insertMany: jest.fn().mockResolvedValue([]),
+    bulkWrite: jest.fn().mockResolvedValue({}),
   };
   const service = new SessionScheduleService(sessionModel as never, connection as never);
   return { service, sessionModel, dbSession };
@@ -115,5 +116,51 @@ describe('SessionScheduleService.regenerateUpcoming', () => {
       created: 0,
     });
     expect(sessionModel.find).not.toHaveBeenCalled();
+  });
+});
+
+describe('SessionScheduleService.redistributeCourses', () => {
+  const A = new Types.ObjectId('64b0000000000000000000c1');
+  const B = new Types.ObjectId('64b0000000000000000000c2');
+  const C = new Types.ObjectId('64b0000000000000000000c3');
+  const curriculum = [
+    { courseId: A, sessionCount: 2 },
+    { courseId: B, sessionCount: 2 },
+    { courseId: C, sessionCount: 2 },
+  ];
+  const writes = (sessionModel: { bulkWrite: jest.Mock }) =>
+    (sessionModel.bulkWrite.mock.calls[0]?.[0] ?? []).map((w: { updateOne: { update: { $set: { courseId: Types.ObjectId } } } }) =>
+      String(w.updateOne.update.$set.courseId)
+    );
+
+  it('continues the blocks after the held sessions and never repeats a finished course after a reorder', async () => {
+    const held = history().map((s, index) => ({ ...s, courseId: index < 2 ? A : B }));
+    const { service, sessionModel } = setup([...held, ...upcoming()]);
+    await service.redistributeCourses(groupId, [curriculum[1], curriculum[0], curriculum[2]], { now });
+    expect(writes(sessionModel)).toEqual([String(B), String(C), String(C)]);
+  });
+
+  it('leaves sessions set by hand alone and counts them against their course', async () => {
+    const manual = { ...upcoming()[0], courseId: C, courseManuallySet: true };
+    const { service, sessionModel } = setup([manual, ...upcoming().slice(1), session(7, '2026-12-07T10:00:00Z'), session(8, '2026-12-14T10:00:00Z')]);
+    await service.redistributeCourses(groupId, curriculum, { now });
+    const updated = sessionModel.bulkWrite.mock.calls[0][0].map((w: { updateOne: { filter: { _id: Types.ObjectId } } }) =>
+      String(w.updateOne.filter._id)
+    );
+    expect(updated).not.toContain(String(manual._id));
+    expect(writes(sessionModel)).toEqual([String(A), String(A), String(B), String(B)]);
+  });
+
+  it('resets hand-set sessions when asked', async () => {
+    const manual = { ...upcoming()[0], courseId: C, courseManuallySet: true };
+    const { service, sessionModel } = setup([manual]);
+    await service.redistributeCourses(groupId, curriculum, { now, resetManual: true });
+    expect(sessionModel.bulkWrite.mock.calls[0][0][0].updateOne.update.$set).toEqual({ courseId: A, courseManuallySet: false });
+  });
+
+  it('writes nothing when every open session already has the right course', async () => {
+    const { service, sessionModel } = setup([{ ...upcoming()[0], courseId: A }]);
+    await expect(service.redistributeCourses(groupId, curriculum, { now })).resolves.toBe(0);
+    expect(sessionModel.bulkWrite).not.toHaveBeenCalled();
   });
 });

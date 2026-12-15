@@ -18,22 +18,24 @@ const fields = {
   meetingProvider: MeetingProvider.AGORA,
 };
 
+const PROGRAM = '64b000000000000000000001';
+const LEVEL = '64b000000000000000000002';
+
 function setup() {
   const session = { withTransaction: jest.fn((callback: () => Promise<unknown>) => callback()), endSession: jest.fn() };
   const connection = { startSession: jest.fn().mockResolvedValue(session) };
   const programs = {
-    create: jest.fn().mockResolvedValue({ _id: 'program' }),
-    createCourse: jest.fn().mockResolvedValue({ _id: 'course' }),
-    findOne: jest.fn().mockResolvedValue({ _id: 'program' }),
-    assertCourseInProgram: jest.fn().mockResolvedValue(undefined as never),
+    findOrCreateByName: jest.fn().mockResolvedValue({ _id: PROGRAM }),
+    findOne: jest.fn().mockResolvedValue({ _id: PROGRAM }),
   };
   const levels = {
-    create: jest.fn().mockResolvedValue({ _id: 'level' }),
-    findOne: jest.fn().mockResolvedValue({ _id: 'existing-level', courseId: 'existing-course' }),
+    findOrCreateByName: jest.fn().mockResolvedValue({ _id: LEVEL }),
+    findOne: jest.fn().mockResolvedValue({ _id: LEVEL }),
   };
+  const courses = { findOrCreateByName: jest.fn().mockResolvedValue({ _id: 'course' }) };
   const groups = { createDocument: jest.fn().mockResolvedValue({ _id: 'group' }) };
-  const service = new QuickGroupService(connection as never, programs as never, levels as never, groups as never);
-  return { service, connection, session, programs, levels, groups };
+  const service = new QuickGroupService(connection as never, programs as never, levels as never, courses as never, groups as never);
+  return { service, connection, session, programs, levels, courses, groups };
 }
 
 describe('quick group creation', () => {
@@ -48,18 +50,20 @@ describe('quick group creation', () => {
     expect(validateSync(invalid).map((error) => error.property)).toEqual(expect.arrayContaining(['programName', 'startDate', 'schedule']));
   });
 
-  it('attaches the group directly to its level and counts sessions through the inclusive end date', async () => {
-    const { service, session, programs, levels, groups } = setup();
+  it('creates what is named, then the group on its program and level, counting sessions through the end date', async () => {
+    const { service, session, programs, levels, courses, groups } = setup();
     await expect(service.create(actor, fields)).resolves.toEqual({ groupId: 'group' });
-    expect(programs.create).toHaveBeenCalledWith(actor, { name: 'Arabic' }, session);
-    expect(programs.createCourse).toHaveBeenCalledWith(actor, 'Reading', { programId: 'program', session });
-    expect(levels.create).toHaveBeenCalledWith(actor, { courseId: 'course', name: 'Beginner', order: 1 }, session);
+    expect(programs.findOrCreateByName).toHaveBeenCalledWith(actor, 'Arabic', session);
+    expect(levels.findOrCreateByName).toHaveBeenCalledWith(actor, 'Beginner', session);
+    const [, courseKey] = courses.findOrCreateByName.mock.calls[0];
+    expect(courseKey.name).toBe('Reading');
+    expect(String(courseKey.programId)).toBe(PROGRAM);
+    expect(String(courseKey.levelId)).toBe(LEVEL);
     expect(groups.createDocument).toHaveBeenCalledWith(
       actor,
-      expect.objectContaining({ levelId: 'level', name: fields.name, minStudents: 1, maxStudents: 1000, totalSessions: 3 }),
+      expect.objectContaining({ programId: PROGRAM, levelId: LEVEL, name: fields.name, minStudents: 1, maxStudents: 1000, totalSessions: 3 }),
       session
     );
-    expect(groups.createDocument.mock.calls[0][1]).not.toHaveProperty('cohortId');
     expect(session.withTransaction).toHaveBeenCalledTimes(1);
     expect(session.endSession).toHaveBeenCalledTimes(1);
   });
@@ -73,38 +77,17 @@ describe('quick group creation', () => {
   });
 
   it('accepts selected IDs without names and creates only the group', async () => {
-    const { service, session, programs, levels, groups } = setup();
+    const { service, session, programs, levels, courses, groups } = setup();
     const { programName: _program, courseName: _course, levelName: _level, ...group } = fields;
-    const dto = plainToInstance(QuickGroupDto, {
-      ...group,
-      programId: '64b000000000000000000001',
-      levelId: '64b000000000000000000002',
-    });
+    const dto = plainToInstance(QuickGroupDto, { ...group, programId: PROGRAM, levelId: LEVEL });
     expect(validateSync(dto)).toEqual([]);
     await service.create(actor, dto);
-    expect(programs.findOne).toHaveBeenCalledWith(actor, dto.programId, session);
-    expect(programs.assertCourseInProgram).toHaveBeenCalledWith(actor, 'program', 'existing-course', session);
-    expect(programs.create).not.toHaveBeenCalled();
-    expect(programs.createCourse).not.toHaveBeenCalled();
-    expect(levels.create).not.toHaveBeenCalled();
-    expect(groups.createDocument).toHaveBeenCalledWith(actor, expect.objectContaining({ levelId: dto.levelId }), session);
-  });
-
-  it('creates a new course and level under a selected program', async () => {
-    const { service, session, programs, levels } = setup();
-    await service.create(actor, { ...fields, programId: 'existing-program' });
-    expect(programs.create).not.toHaveBeenCalled();
-    expect(programs.createCourse).toHaveBeenCalledWith(actor, fields.courseName, { programId: 'program', session });
-    expect(levels.create).toHaveBeenCalled();
-  });
-
-  it('refuses a level outside the selected program before creating the group', async () => {
-    const { service, programs, groups } = setup();
-    programs.assertCourseInProgram.mockRejectedValue(new Error(AcademicsErrors.LEVEL_NOT_IN_PROGRAM));
-    await expect(service.create(actor, { ...fields, programId: 'program', levelId: 'unrelated' })).rejects.toThrow(
-      AcademicsErrors.LEVEL_NOT_IN_PROGRAM
-    );
-    expect(groups.createDocument).not.toHaveBeenCalled();
+    expect(programs.findOne).toHaveBeenCalledWith(actor, PROGRAM, session);
+    expect(levels.findOne).toHaveBeenCalledWith(actor, LEVEL, session);
+    expect(programs.findOrCreateByName).not.toHaveBeenCalled();
+    expect(levels.findOrCreateByName).not.toHaveBeenCalled();
+    expect(courses.findOrCreateByName).not.toHaveBeenCalled();
+    expect(groups.createDocument).toHaveBeenCalledWith(actor, expect.objectContaining({ programId: PROGRAM, levelId: LEVEL }), session);
   });
 
   it('propagates creation failures out of the transaction and closes the session', async () => {

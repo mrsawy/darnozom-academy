@@ -22,6 +22,10 @@ interface GroupFormProps {
   submitLabel: string;
   pending: boolean;
   hierarchyFields?: ReactNode;
+  /** Rendered between the name card and the schedule (the curriculum on the create page). */
+  curriculum?: ReactNode;
+  /** Hides the total-sessions input; the count then comes from the curriculum. */
+  hideTotalSessions?: boolean;
   /** Running groups: the number of sessions and the start date cannot change; the weekly schedule still can. */
   lockSchedule?: boolean;
   fixedSessionPlan?: boolean;
@@ -33,6 +37,8 @@ export function GroupForm({
   submitLabel,
   pending,
   hierarchyFields,
+  curriculum,
+  hideTotalSessions = false,
   lockSchedule = false,
   fixedSessionPlan = false,
   onSubmit,
@@ -139,6 +145,8 @@ export function GroupForm({
         </CardContent>
       </Card>
 
+      {curriculum}
+
       <Card>
         <CardHeader>
           <CardTitle>{t('form.sectionSchedule')}</CardTitle>
@@ -174,19 +182,21 @@ export function GroupForm({
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             {dates}
-            <div className="space-y-1.5">
-              <Label htmlFor="group-total">{t('form.totalSessions')}</Label>
-              <Input
-                id="group-total"
-                type="number"
-                min={1}
-                max={500}
-                value={values.totalSessions}
-                onChange={(e) => set('totalSessions', Number(e.target.value))}
-                disabled={lockSchedule || fixedSessionPlan}
-                required
-              />
-            </div>
+            {hideTotalSessions ? null : (
+              <div className="space-y-1.5">
+                <Label htmlFor="group-total">{t('form.totalSessions')}</Label>
+                <Input
+                  id="group-total"
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={values.totalSessions ?? ''}
+                  onChange={(e) => set('totalSessions', Number(e.target.value))}
+                  disabled={lockSchedule || fixedSessionPlan}
+                  required
+                />
+              </div>
+            )}
           </CardContent>
         </Card>
       )}

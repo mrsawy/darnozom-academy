@@ -4,7 +4,6 @@ import { BullModule } from '@nestjs/bullmq';
 import { User, UserSchema } from '../user/entities/user.entity';
 import { Organization, OrganizationSchema } from '../organization/entities/organization.entity';
 import { Group, GroupSchema } from '../academics/group/entities/group.entity';
-import { Cohort, CohortSchema } from '../academics/cohort/entities/cohort.entity';
 import { Session, SessionSchema } from '../academics/session/entities/session.entity';
 import { BillingSubscription, BillingSubscriptionSchema } from './entities/subscription.entity';
 import { LedgerEntry, LedgerEntrySchema } from './entities/ledger-entry.entity';
@@ -45,7 +44,6 @@ import { RoleModule } from '../role/role.module';
       { name: User.name, schema: UserSchema },
       { name: Organization.name, schema: OrganizationSchema },
       { name: Group.name, schema: GroupSchema },
-      { name: Cohort.name, schema: CohortSchema },
       { name: Session.name, schema: SessionSchema },
       { name: BillingSubscription.name, schema: BillingSubscriptionSchema },
       { name: LedgerEntry.name, schema: LedgerEntrySchema },

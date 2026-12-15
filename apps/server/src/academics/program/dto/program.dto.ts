@@ -35,33 +35,3 @@ export class UpdateProgramPayload {
   @Type(() => UpdateProgramDto)
   data!: UpdateProgramDto;
 }
-
-export class LinkCoursePayload {
-  @IsMongoId()
-  programId!: string;
-
-  @IsMongoId()
-  courseId!: string;
-}
-
-export class CourseIdPayload {
-  @IsMongoId()
-  courseId!: string;
-}
-
-export class UpdateTrainingCoursePayload {
-  @IsMongoId()
-  id!: string;
-
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(120)
-  name!: string;
-}
-
-export class CreateTrainingCourseDto {
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(120)
-  name!: string;
-}

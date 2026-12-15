@@ -1,12 +1,13 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import { AcademicsErrors, UserErrors } from '@darnozom/shared-types';
-import { Connection } from 'mongoose';
+import { Connection, Types } from 'mongoose';
 import { AcademicsActor } from '../common/actor';
 import { countScheduledSessions } from '../domain/session-generation';
 import { isValidSchedule } from '../domain/time';
 import { LevelService } from '../level/level.service';
 import { ProgramService } from '../program/program.service';
+import { TrainingCourseService } from '../training-course/training-course.service';
 import { QuickGroupDto } from './dto/quick-group.dto';
 import { GroupService } from './group.service';
 
@@ -16,13 +17,18 @@ export class QuickGroupService {
     @InjectConnection() private readonly connection: Connection,
     private readonly programs: ProgramService,
     private readonly levels: LevelService,
+    private readonly courses: TrainingCourseService,
     private readonly groups: GroupService
   ) {}
 
+  /**
+   * Creates a group in one step, creating its program, level and a course on the way when they are
+   * given by name. The group then starts with every course of its program and level, and its
+   * sessions (counted from the schedule and dates) are split between them by their suggested counts.
+   */
   async create(actor: AcademicsActor, dto: QuickGroupDto) {
     if (!actor.organizationId) throw new BadRequestException(UserErrors.ORGANIZATION_ID_REQUIRED);
     const { programId, levelId, programName, courseName, levelName, ...groupFields } = dto;
-    if (levelId && !programId) throw new BadRequestException(AcademicsErrors.LEVEL_NOT_IN_PROGRAM);
     if (groupFields.estimatedEndDate < groupFields.startDate) {
       throw new BadRequestException(AcademicsErrors.INVALID_GROUP_DATE_RANGE);
     }
@@ -35,19 +41,14 @@ export class QuickGroupService {
       return await session.withTransaction(async () => {
         const program = programId
           ? await this.programs.findOne(actor, programId, session)
-          : await this.programs.create(actor, { name: programName! }, session);
-        let selectedLevelId = levelId;
-        if (selectedLevelId) {
-          const level = await this.levels.findOne(actor, selectedLevelId, session);
-          await this.programs.assertCourseInProgram(actor, program._id, level.courseId, session);
-        } else {
-          const course = await this.programs.createCourse(actor, courseName!, { programId: program._id, session });
-          const level = await this.levels.create(actor, { courseId: String(course._id), name: levelName!, order: 1 }, session);
-          selectedLevelId = String(level._id);
-        }
+          : await this.programs.findOrCreateByName(actor, programName!, session);
+        const level = levelId ? await this.levels.findOne(actor, levelId, session) : await this.levels.findOrCreateByName(actor, levelName!, session);
+        const programOid = new Types.ObjectId(String(program._id));
+        const levelOid = new Types.ObjectId(String(level._id));
+        if (courseName) await this.courses.findOrCreateByName(actor, { programId: programOid, levelId: levelOid, name: courseName }, session);
         const group = await this.groups.createDocument(
           actor,
-          { ...groupFields, levelId: selectedLevelId, minStudents: 1, maxStudents: 1000, totalSessions },
+          { ...groupFields, programId: String(programOid), levelId: String(levelOid), minStudents: 1, maxStudents: 1000, totalSessions },
           session
         );
         return { groupId: String(group._id) };

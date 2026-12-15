@@ -26,22 +26,13 @@ const group = (over: Record<string, unknown> = {}) => ({
 
 function setup() {
   const groupModel = { findOne: jest.fn(), updateOne: jest.fn() };
-  const cohortModel = { findOne: jest.fn().mockReturnValue(mockQuery(null)) };
   const paymentStatus = { forGroup: jest.fn().mockResolvedValue(new Map()), hasPendingReview: jest.fn().mockResolvedValue(new Set()) };
   const levelModel = { findOne: jest.fn().mockReturnValue(mockQuery(null)) };
-  const ageRangeModel = { findOne: jest.fn().mockReturnValue(mockQuery(null)) };
+  const ageRangeModel = { find: jest.fn().mockReturnValue(mockQuery([])) };
   const taskClosing = { closeDoneItems: jest.fn(async () => 0), closeAll: jest.fn(async () => 0) };
   return {
-    service: new GroupStateService(
-      groupModel as never,
-      cohortModel as never,
-      paymentStatus as never,
-      taskClosing as never,
-      levelModel as never,
-      ageRangeModel as never
-    ),
+    service: new GroupStateService(groupModel as never, paymentStatus as never, taskClosing as never, levelModel as never, ageRangeModel as never),
     groupModel,
-    cohortModel,
     paymentStatus,
     levelModel,
     ageRangeModel,
@@ -142,21 +133,23 @@ describe('GroupStateService.withDerivedPaymentStatus', () => {
     expect(result.students[0].paymentStatus).toBe(GroupPaymentStatus.UNPAID);
   });
 
-  it('inherits the age range from the group level', async () => {
+  it('inherits the age ranges from the group level, in the level order', async () => {
     const { service, levelModel, ageRangeModel } = setup();
-    const ageRangeId = new Types.ObjectId('64b0000000000000000000cc');
-    const range = { _id: ageRangeId, nameEn: '6-8 years', nameAr: '٦-٨ سنوات', minAge: 6, maxAge: 8 };
-    levelModel.findOne.mockReturnValue(mockQuery({ ageRangeId }));
-    ageRangeModel.findOne.mockReturnValue(mockQuery(range));
+    const first = new Types.ObjectId('64b0000000000000000000cc');
+    const second = new Types.ObjectId('64b0000000000000000000ce');
+    const rangeA = { _id: first, nameEn: '6-8 years', nameAr: '٦-٨ سنوات', minAge: 6, maxAge: 8 };
+    const rangeB = { _id: second, nameEn: '9-11 years', nameAr: '٩-١١ سنة', minAge: 9, maxAge: 11 };
+    levelModel.findOne.mockReturnValue(mockQuery({ ageRangeIds: [first, second] }));
+    ageRangeModel.find.mockReturnValue(mockQuery([rangeB, rangeA]));
 
     const view = await service.toView(group({ levelId: new Types.ObjectId('64b0000000000000000000dd') }) as never);
 
-    expect(view.ageRange).toEqual(range);
+    expect(view.ageRanges).toEqual([rangeA, rangeB]);
   });
 
-  it('has no age range when the level has none', async () => {
+  it('has no age ranges when the level has none', async () => {
     const { service } = setup();
     const view = await service.toView(group({ levelId: new Types.ObjectId('64b0000000000000000000dd') }) as never);
-    expect(view.ageRange).toBeNull();
+    expect(view.ageRanges).toEqual([]);
   });
 });

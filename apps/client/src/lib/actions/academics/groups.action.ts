@@ -129,3 +129,18 @@ export async function getGroupAttendanceMatrix(id: string) {
     id,
   });
 }
+
+/** Replaces the group's curriculum (order and per-course session counts). Upcoming sessions follow. */
+export async function setGroupCourses(
+  id: string,
+  courses: { courseId: string; sessionCount: number }[]
+) {
+  return createAuthorizedNatsRequest<IGroup>('academics.groups.setCourses', { id, courses });
+}
+/** Lays the courses over the group's open sessions again; `resetManual` also resets hand-picked ones. */
+export async function redistributeGroupCourses(id: string, resetManual?: boolean) {
+  return createAuthorizedNatsRequest<IGroup>('academics.groups.redistributeCourses', {
+    id,
+    resetManual,
+  });
+}

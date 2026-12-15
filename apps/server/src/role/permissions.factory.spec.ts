@@ -31,10 +31,10 @@ describe('CaslAbilityFactory (multi-role)', () => {
     const ability = factory.createForUser(
       user({
         role: { permissions: [{ action: Actions.READ, subject: Subjects.GROUP }] },
-        additionalRoleDocs: [null, { permissions: undefined }, { permissions: [{ action: Actions.READ, subject: Subjects.COHORT }] }],
+        additionalRoleDocs: [null, { permissions: undefined }, { permissions: [{ action: Actions.READ, subject: Subjects.LEVEL }] }],
       })
     );
     expect(ability.can(Actions.READ, Subjects.GROUP)).toBe(true);
-    expect(ability.can(Actions.READ, Subjects.COHORT)).toBe(true);
+    expect(ability.can(Actions.READ, Subjects.LEVEL)).toBe(true);
   });
 });

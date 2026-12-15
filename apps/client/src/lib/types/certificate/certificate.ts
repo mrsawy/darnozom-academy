@@ -1,5 +1,13 @@
 export {
   CertificateStatus,
+  CertificateType,
+  CertificateTemplateScope,
+  CertificateOrientation,
+  type ICertificateTemplate,
+  type ICertificateTemplateLayout,
+  type ICertificateFieldLayout,
+  type ICertificatePrintData,
+  type AwardCertificateDto,
   FinalResult,
   type ICertificateRules,
   type ICertificateEligibility,

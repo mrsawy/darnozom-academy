@@ -5,13 +5,12 @@ import { MonthlyChargesService } from './monthly-charges.service';
 
 const ORG = new Types.ObjectId();
 const GROUP = new Types.ObjectId();
-const COHORT = new Types.ObjectId();
 const SUB = new Types.ObjectId();
 const STUDENT = new Types.ObjectId();
 const FAMILY = new Types.ObjectId();
 
 const NOW = new Date('2026-03-15T12:00:00.000Z');
-const COHORT_START = new Date('2026-01-01T00:00:00.000Z');
+const GROUP_START = new Date('2026-01-01T00:00:00.000Z');
 
 const sub = (overrides: Record<string, unknown> = {}) => ({
   _id: SUB,
@@ -28,20 +27,14 @@ const sub = (overrides: Record<string, unknown> = {}) => ({
 const group = (overrides: Record<string, unknown> = {}) => ({
   _id: GROUP,
   organizationId: ORG,
-  cohortId: COHORT,
+  startDate: GROUP_START,
   status: GroupStatus.RUNNING,
   timezone: 'UTC',
   students: [{ studentId: STUDENT, status: GroupStudentStatus.ACTIVE }],
   ...overrides,
 });
 
-const cohort = (overrides: Record<string, unknown> = {}) => ({
-  _id: COHORT,
-  startDate: COHORT_START,
-  ...overrides,
-});
-
-const makeService = (subscriptions = [sub()], groups: Record<string, unknown>[] = [group()], cohorts: Record<string, unknown>[] = [cohort()]) => {
+const makeService = (subscriptions = [sub()], groups: Record<string, unknown>[] = [group()]) => {
   const subscriptionModel = {
     find: jest.fn(() => ({
       lean: () => ({
@@ -56,22 +49,15 @@ const makeService = (subscriptions = [sub()], groups: Record<string, unknown>[] 
       }),
     })),
   };
-  const cohortModel = {
-    findOne: jest.fn((filter: { _id?: unknown }) => ({
-      lean: () => ({
-        exec: async () => cohorts.find((c) => String(c._id) === String(filter._id)) ?? null,
-      }),
-    })),
-  };
   const ledger = {
     postCharges: jest.fn(async (input: { charges: unknown[] }) => input.charges),
   };
-  const service = new MonthlyChargesService(subscriptionModel as never, groupModel as never, cohortModel as never, ledger as never);
+  const service = new MonthlyChargesService(subscriptionModel as never, groupModel as never, ledger as never);
   return { service, ledger };
 };
 
 describe('MonthlyChargesService.run', () => {
-  it('posts one charge per month due since cohort start for an active monthly subscription on a running group', async () => {
+  it('posts one charge per month due since the group start for an active monthly subscription on a running group', async () => {
     const { service, ledger } = makeService();
     const count = await service.run(NOW);
     expect(count).toBe(2);

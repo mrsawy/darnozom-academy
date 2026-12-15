@@ -7,7 +7,7 @@ import { ApplyRpcErrorHandling } from 'src/utils/docerators/error-handeling/clas
 import { IUserContext } from 'src/utils/types/IUserContext.interface';
 import { actorFromContext } from '../common/actor';
 import { IdPayload } from '../common/payloads';
-import { CreateLevelDto, FindLevelsPayload, UpdateLevelPayload } from './dto/level.dto';
+import { CreateLevelDto, UpdateLevelPayload } from './dto/level.dto';
 import { LevelService } from './level.service';
 
 @Controller()
@@ -17,8 +17,8 @@ export class LevelControllerMessage {
 
   @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.LEVEL })
   @MessagePattern('academics.levels.findAll')
-  findAll(@Payload(new RpcValidationPipe()) payload: FindLevelsPayload, @Ctx() context: IUserContext) {
-    return this.levelService.findAll(actorFromContext(context), payload.courseId);
+  findAll(@Ctx() context: IUserContext) {
+    return this.levelService.findAll(actorFromContext(context));
   }
 
   @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.LEVEL })

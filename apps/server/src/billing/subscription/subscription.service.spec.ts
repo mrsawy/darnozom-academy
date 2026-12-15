@@ -36,18 +36,8 @@ const makeService = (duplicate = false, customFamiliesResolve?: () => Promise<Ma
     find: jest.fn(() => ({
       lean: () => ({
         exec: async () => [
-          { _id: GROUP_A, organizationId: ORG, cohortId: 'c1', students: [{ studentId: CHILD_A }] },
-          { _id: GROUP_B, organizationId: ORG, cohortId: 'c2', students: [{ studentId: CHILD_B }] },
-        ],
-      }),
-    })),
-  };
-  const cohortModel = {
-    find: jest.fn(() => ({
-      lean: () => ({
-        exec: async () => [
-          { _id: 'c1', startDate: MARCH },
-          { _id: 'c2', startDate: APRIL },
+          { _id: GROUP_A, organizationId: ORG, startDate: MARCH, students: [{ studentId: CHILD_A }] },
+          { _id: GROUP_B, organizationId: ORG, startDate: APRIL, students: [{ studentId: CHILD_B }] },
         ],
       }),
     })),
@@ -67,7 +57,7 @@ const makeService = (duplicate = false, customFamiliesResolve?: () => Promise<Ma
     postSubscriptionAmountChange: jest.fn(async (_input: unknown) => null),
     reverseSubscription: jest.fn(async (_input: unknown) => null),
   };
-  const service = new SubscriptionService(model as never, groupModel as never, cohortModel as never, families as never, ledger as never);
+  const service = new SubscriptionService(model as never, groupModel as never, families as never, ledger as never);
   return { service, model, ledger, created };
 };
 

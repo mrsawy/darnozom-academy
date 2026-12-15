@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { AcademicsErrors, GroupStatus, Roles, SessionStatus } from '@darnozom/shared-types';
 import { mockQuery } from '__test__/academics/mock-query';
@@ -8,13 +8,14 @@ import { GroupStartService } from './group-start.service';
 const ORG = new Types.ObjectId('64b0000000000000000000bb');
 const actor: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: String(ORG), roleName: Roles.COORDINATOR, additionalRoles: [] };
 const groupId = new Types.ObjectId('64b000000000000000000011');
-const cohortId = new Types.ObjectId('64b000000000000000000022');
+const courseA = new Types.ObjectId('64b0000000000000000000c1');
+const courseB = new Types.ObjectId('64b0000000000000000000c2');
 const teacherId = new Types.ObjectId('64b0000000000000000000a1');
 
 const readyGroup = (over: Record<string, unknown> = {}) => ({
   _id: groupId,
   organizationId: ORG,
-  cohortId,
+  startDate: new Date('2026-10-12T00:00:00Z'),
   status: GroupStatus.READY_TO_START,
   teacherId,
   schedule: [{ dayOfWeek: 1, startTime: '10:00', durationMinutes: 60 }],
@@ -27,22 +28,14 @@ function setup(group = readyGroup()) {
   const dbSession = { withTransaction: jest.fn(async (fn: () => Promise<void>) => fn()), endSession: jest.fn() };
   const connection = { startSession: jest.fn().mockResolvedValue(dbSession) };
   const groupModel = { updateOne: jest.fn().mockReturnValue(mockQuery({ modifiedCount: 1 })) };
-  const cohortModel = { findOne: jest.fn().mockReturnValue(mockQuery({ startDate: new Date('2026-10-12T00:00:00Z') })) };
   const sessionModel = { insertMany: jest.fn().mockResolvedValue([]) };
   const state = {
     loadInOrg: jest.fn().mockResolvedValue(group),
     syncReadiness: jest.fn(async (id) => ({ _id: id, status: GroupStatus.RUNNING })),
   };
   const taskClosing = { closeDoneItems: jest.fn(async () => 0), closeAll: jest.fn(async () => 0) };
-  const service = new GroupStartService(
-    groupModel as never,
-    cohortModel as never,
-    sessionModel as never,
-    connection as never,
-    state as never,
-    taskClosing as never
-  );
-  return { service, groupModel, cohortModel, sessionModel, state, dbSession, connection };
+  const service = new GroupStartService(groupModel as never, sessionModel as never, connection as never, state as never, taskClosing as never);
+  return { service, groupModel, sessionModel, state, dbSession, connection };
 }
 
 describe('GroupStartService', () => {
@@ -107,9 +100,23 @@ describe('GroupStartService', () => {
     expect(dbSession.endSession).toHaveBeenCalled();
   });
 
-  it('404s when the cohort is gone', async () => {
-    const { service, cohortModel } = setup();
-    cohortModel.findOne.mockReturnValue(mockQuery(null));
-    await expect(service.start(actor, String(groupId))).rejects.toThrow(new NotFoundException(AcademicsErrors.COHORT_NOT_FOUND));
+  it('asks for a start date when the group has neither one nor imported sessions', async () => {
+    const { service } = setup(readyGroup({ startDate: null }));
+    await expect(service.start(actor, String(groupId))).rejects.toThrow(new ConflictException(AcademicsErrors.GROUP_START_DATE_REQUIRED));
+  });
+
+  it('gives each session its course from the curriculum, in contiguous blocks', async () => {
+    const { service, sessionModel } = setup(
+      readyGroup({
+        courses: [
+          { courseId: courseB, order: 2, sessionCount: 1 },
+          { courseId: courseA, order: 1, sessionCount: 2 },
+        ],
+      })
+    );
+    await service.start(actor, String(groupId));
+    const docs = sessionModel.insertMany.mock.calls[0][0] as { courseId: Types.ObjectId; courseManuallySet: boolean }[];
+    expect(docs.map((d) => String(d.courseId))).toEqual([String(courseA), String(courseA), String(courseB)]);
+    expect(docs.every((d) => d.courseManuallySet === false)).toBe(true);
   });
 });

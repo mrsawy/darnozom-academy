@@ -74,7 +74,7 @@ export const HeaderSection = () => {
         { label: 'Contact', link: '/contact', highlight: 'no' },
       ],
       ctaText: 'Get Started',
-      ctaLink: '/signup',
+      ctaLink: '/login',
       showCta: 'yes',
     },
     render: function HeaderSectionRender({

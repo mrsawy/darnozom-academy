@@ -41,7 +41,6 @@ export function isPlatformHostname(hostname: string): boolean {
 
 export const PLATFORM_ONLY_PREFIXES = [
   '/login',
-  '/signup',
   '/forgot-password',
   '/reset-password',
   '/dashboard',

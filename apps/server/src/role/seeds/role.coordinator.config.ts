@@ -4,7 +4,6 @@ import { RolePermissionRule, RoleSeedEntry } from './role.types';
 export const COORDINATOR_PERMISSIONS: RolePermissionRule[] = [
   { action: Actions.READ, subject: Subjects.PROGRAM },
   { action: Actions.READ, subject: Subjects.LEVEL },
-  { action: Actions.READ, subject: Subjects.COHORT },
   { action: Actions.READ, subject: Subjects.TEACHER_AVAILABILITY },
   { action: Actions.UPDATE, subject: Subjects.TEACHER_AVAILABILITY },
   { action: Actions.MANAGE, subject: Subjects.GROUP },

@@ -84,10 +84,12 @@ export class GroupDetailsDto extends GroupScheduleDto {
   @Max(1000)
   maxStudents!: number;
 
+  /** Defaults to the sum of the courses' suggested sessions; split between them in proportion. */
+  @IsOptional()
   @IsInt()
   @Min(1)
   @Max(500)
-  totalSessions!: number;
+  totalSessions?: number;
 
   @IsOptional()
   @IsDateString()
@@ -98,17 +100,68 @@ export class GroupDetailsDto extends GroupScheduleDto {
   estimatedEndDate?: string | null;
 }
 
-export class CreateGroupDto extends GroupDetailsDto {
-  @IsOptional()
+/** One course of a group's curriculum. Without a sessionCount, the group's total is split by suggested counts. */
+export class GroupCourseInputDto {
   @IsMongoId()
-  levelId?: string;
+  courseId!: string;
 
   @IsOptional()
-  @IsMongoId()
-  cohortId?: string;
+  @IsInt()
+  @Min(0)
+  @Max(500)
+  sessionCount?: number;
 }
 
-/** cohortId cannot change; required fields may be omitted but never nulled. */
+export class CreateGroupDto extends GroupDetailsDto {
+  @IsMongoId()
+  programId!: string;
+
+  @IsMongoId()
+  levelId!: string;
+
+  /** The curriculum in order. Omitted = every course of the program and level, by their order. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => GroupCourseInputDto)
+  courses?: GroupCourseInputDto[];
+}
+
+/** One course of a curriculum edit: the courses run in the order given. */
+export class GroupCourseEditDto {
+  @IsMongoId()
+  courseId!: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(500)
+  sessionCount!: number;
+}
+
+/** Replaces a group's curriculum. totalSessions becomes the sum of the session counts. */
+export class SetGroupCoursesPayload {
+  @IsMongoId()
+  id!: string;
+
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => GroupCourseEditDto)
+  courses!: GroupCourseEditDto[];
+}
+
+export class RedistributeGroupCoursesPayload {
+  @IsMongoId()
+  id!: string;
+
+  /** Also hand sessions whose course was set by hand back to the automatic blocks. */
+  @IsOptional()
+  @IsBoolean()
+  resetManual?: boolean;
+}
+
+/** Program and level cannot change; required fields may be omitted but never nulled. */
 export class UpdateGroupDto {
   @OptionalNonNull()
   @IsString()
@@ -146,7 +199,7 @@ export class UpdateGroupDto {
   @Max(500)
   totalSessions?: number;
 
-  /** ISO date; null resets the group to the batch's start date. */
+  /** ISO date; null clears it. */
   @IsOptional()
   @IsDateString()
   startDate?: string | null;
@@ -195,11 +248,15 @@ export class UpdateGroupPayload {
 export class FindGroupsPayload {
   @IsOptional()
   @IsMongoId()
+  programId?: string;
+
+  @IsOptional()
+  @IsMongoId()
   levelId?: string;
 
   @IsOptional()
   @IsMongoId()
-  cohortId?: string;
+  courseId?: string;
 
   @IsOptional()
   @IsEnum(GroupStatus)

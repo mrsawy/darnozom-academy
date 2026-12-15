@@ -113,7 +113,10 @@ export class SessionCompletionService {
   }
 
   /** Manually add a new session to a group. */
-  async create(actor: AcademicsActor, data: { groupId: string; startsAt: string; endsAt: string; teacherId?: string }): Promise<SessionView> {
+  async create(
+    actor: AcademicsActor,
+    data: { groupId: string; startsAt: string; endsAt: string; teacherId?: string; courseId?: string }
+  ): Promise<SessionView> {
     const group = await this.groupModel
       .findOne({ _id: oid(data.groupId), organizationId: oid(actor.organizationId) })
       .lean<Group>()
@@ -127,6 +130,13 @@ export class SessionCompletionService {
     }
     const teacherId = data.teacherId ? oid(data.teacherId) : group.teacherId;
     if (!teacherId) throw new BadRequestException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE);
+
+    // An added session teaches the course picked for it, else the curriculum's last course.
+    const curriculum = (group.courses ?? []).toSorted((a, b) => a.order - b.order);
+    if (data.courseId && !curriculum.some((entry) => String(entry.courseId) === data.courseId)) {
+      throw new BadRequestException(AcademicsErrors.SESSION_COURSE_NOT_IN_GROUP);
+    }
+    const courseId = data.courseId ? oid(data.courseId) : (curriculum.at(-1)?.courseId ?? null);
 
     const startsAt = new Date(data.startsAt);
     const endsAt = new Date(data.endsAt);
@@ -149,6 +159,8 @@ export class SessionCompletionService {
       groupId: group._id,
       teacherId,
       sequence,
+      courseId,
+      courseManuallySet: Boolean(data.courseId),
       startsAt,
       endsAt,
       status: SessionStatus.SCHEDULED,

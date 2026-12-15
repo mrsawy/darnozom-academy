@@ -24,7 +24,8 @@ export class QuickGroupControllerMessage {
     const ability = context.userAbility;
     if (
       (!dto.programId && !ability?.can(Actions.CREATE, Subjects.PROGRAM)) ||
-      (!dto.levelId && (!ability?.can(Actions.UPDATE, Subjects.PROGRAM) || !ability?.can(Actions.CREATE, Subjects.LEVEL)))
+      (!dto.levelId && !ability?.can(Actions.CREATE, Subjects.LEVEL)) ||
+      (!!dto.courseName && !ability?.can(Actions.CREATE, Subjects.PROGRAM))
     ) {
       throw new ForbiddenException();
     }

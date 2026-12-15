@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles */
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { CertificateStatus } from '@darnozom/shared-types';
+import { CertificateStatus, CertificateType } from '@darnozom/shared-types';
 import type { ICertificate } from '@darnozom/shared-types';
 import { CertificateCard } from './certificate-card';
 import { CertificateNameReviewModal } from './certificate-name-review-modal';
@@ -18,6 +18,8 @@ vi.mock('next-intl', () => ({
 
 vi.mock('@/lib/hooks/certificate/use-certificate.hook', () => ({
   useCertificates: vi.fn(() => ({ data: [], isLoading: false })),
+  useCertificateGroupSummary: vi.fn(() => ({ data: undefined })),
+  useAwardCertificate: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
   useEvaluateCertificates: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
   useIssueCertificate: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
   useUpdateCertificateName: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
@@ -31,7 +33,8 @@ vi.mock('@/lib/hooks/academics/use-academics.hook', () => ({
 const mockCert: ICertificate = {
   _id: 'cert-1',
   organizationId: 'org-1',
-  courseId: 'course-1',
+  programId: 'program-1',
+  type: CertificateType.GROUP,
   levelId: 'level-1',
   groupId: 'group-1',
   studentId: 'student-1',
@@ -57,9 +60,9 @@ const mockCert: ICertificate = {
 
 const mockGroup: IGroupDetail = {
   _id: 'group-1',
-  cohortId: 'cohort-1',
+  programId: 'p1',
+  courses: [],
   levelId: 'level-1',
-  courseId: 'course-1',
   name: 'Group Alpha',
   teacherId: 'teacher-1',
   coordinatorId: null,

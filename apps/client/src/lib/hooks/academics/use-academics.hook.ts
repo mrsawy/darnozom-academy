@@ -6,6 +6,7 @@ import type {
   AttendanceStatus,
   AvailabilitySlot,
   FollowUpDecision,
+  ICertificateRules,
   Roles,
 } from '@darnozom/shared-types';
 import { useMutation, useQuery, useQueryClient } from '@/lib/utils';
@@ -23,6 +24,7 @@ import * as teachersApi from '@/lib/actions/academics/teachers.action';
 import { setAdditionalRoles } from '@/lib/actions/academics/additional-roles.action';
 import type {
   AttendanceEntry,
+  CourseFormValues,
   EvaluationQuery,
   GroupFormValues,
   GroupQuery,
@@ -37,6 +39,12 @@ import type {
 
 const ROOT = 'academics';
 
+export interface CourseFilter {
+  programId?: string;
+  levelId?: string;
+  subjectId?: string;
+}
+
 /**
  * Academics data is edited from several screens (a teacher's availability, a group's roster...), and the app-wide
  * default is `refetchOnMount: false`. Every query below therefore sets `refetchOnMount: true`, which still only
@@ -45,12 +53,9 @@ const ROOT = 'academics';
 export const academicsKeys = {
   programs: [ROOT, 'programs'] as const,
   program: (id: string) => [ROOT, 'program', id] as const,
-  programCourses: (id: string) => [ROOT, 'program-courses', id] as const,
-  courseOptions: [ROOT, 'course-options'] as const,
-  levels: (courseId: string) => [ROOT, 'levels', courseId] as const,
-  organizationLevels: [ROOT, 'organization-levels'] as const,
-  cohorts: (levelId: string) => [ROOT, 'cohorts', levelId] as const,
-  cohort: (id: string) => [ROOT, 'cohort', id] as const,
+  levels: [ROOT, 'levels'] as const,
+  subjects: [ROOT, 'subjects'] as const,
+  courses: (filter: CourseFilter) => [ROOT, 'courses', filter] as const,
   groups: (query: GroupQuery) => [ROOT, 'groups', query] as const,
   group: (id: string) => [ROOT, 'group', id] as const,
   attendanceMatrix: (id: string) => [ROOT, 'attendance-matrix', id] as const,
@@ -68,13 +73,6 @@ export const academicsKeys = {
   sessionEvaluations: (sessionId: string) => [ROOT, 'session-evaluations', sessionId] as const,
 };
 
-export const useCohort = (id: string | null) =>
-  useQuery({
-    queryKey: academicsKeys.cohort(id ?? ''),
-    refetchOnMount: true,
-    queryFn: async () => unwrap(await structureApi.getCohort(id as string)),
-    enabled: !!id,
-  });
 export const usePrograms = () =>
   useQuery({
     queryKey: academicsKeys.programs,
@@ -88,45 +86,24 @@ export const useProgram = (id: string) =>
     queryFn: async () => unwrap(await programsApi.getProgram(id)),
     enabled: !!id,
   });
-export const useProgramCourses = (id: string) =>
+export const useLevels = () =>
   useQuery({
-    queryKey: academicsKeys.programCourses(id),
+    queryKey: academicsKeys.levels,
     refetchOnMount: true,
-    queryFn: async () => unwrap(await programsApi.getProgramCourses(id)),
-    enabled: !!id,
+    queryFn: async () => unwrap(await structureApi.getLevels()),
   });
-export const useCourseOptions = () =>
+export const useSubjects = () =>
   useQuery({
-    queryKey: academicsKeys.courseOptions,
+    queryKey: academicsKeys.subjects,
     refetchOnMount: true,
-    queryFn: async () => unwrap(await programsApi.getCourseOptions()),
+    queryFn: async () => unwrap(await structureApi.getSubjects()),
   });
-export const useTrainingCourse = (id: string) =>
+export const useCourses = (filter: CourseFilter = {}, enabled = true) =>
   useQuery({
-    queryKey: [ROOT, 'training-course', id] as const,
+    queryKey: academicsKeys.courses(filter),
     refetchOnMount: true,
-    queryFn: async () => unwrap(await programsApi.getTrainingCourse(id)),
-    enabled: !!id,
-  });
-export const useLevels = (courseId: string) =>
-  useQuery({
-    queryKey: academicsKeys.levels(courseId),
-    refetchOnMount: true,
-    queryFn: async () => unwrap(await structureApi.getLevels(courseId)),
-    enabled: !!courseId,
-  });
-export const useOrganizationLevels = () =>
-  useQuery({
-    queryKey: academicsKeys.organizationLevels,
-    refetchOnMount: true,
-    queryFn: async () => unwrap(await structureApi.getOrganizationLevels()),
-  });
-export const useCohorts = (levelId: string) =>
-  useQuery({
-    queryKey: academicsKeys.cohorts(levelId),
-    refetchOnMount: true,
-    queryFn: async () => unwrap(await structureApi.getCohorts(levelId)),
-    enabled: !!levelId,
+    queryFn: async () => unwrap(await structureApi.getCourses(filter)),
+    enabled,
   });
 export const useGroups = (query: GroupQuery) =>
   useQuery({
@@ -220,32 +197,13 @@ export const useUpdateProgram = () =>
   );
 export const useDeleteProgram = () =>
   useAcademicsMutation(async (id: string) => unwrap(await programsApi.deleteProgram(id)));
-export const useCreateTrainingCourse = () =>
-  useAcademicsMutation(async (name: string) =>
-    unwrap(await programsApi.createTrainingCourse(name))
-  );
-export const useUpdateTrainingCourse = () =>
-  useAcademicsMutation(async (v: { id: string; name: string }) =>
-    unwrap(await programsApi.updateTrainingCourse(v.id, v.name))
-  );
-export const useDeleteTrainingCourse = () =>
-  useAcademicsMutation(async (id: string) => unwrap(await programsApi.deleteTrainingCourse(id)));
-export const useLinkCourse = () =>
-  useAcademicsMutation(async (v: { programId: string; courseId: string }) =>
-    unwrap(await programsApi.linkCourse(v.programId, v.courseId))
-  );
-export const useUnlinkCourse = () =>
-  useAcademicsMutation(async (courseId: string) =>
-    unwrap(await programsApi.unlinkCourse(courseId))
-  );
 export const useCreateLevel = () =>
   useAcademicsMutation(
     async (v: {
-      courseId: string;
       name: string;
-      order: number;
-      ageRangeId?: string;
-      certificateRules?: import('@darnozom/shared-types').ICertificateRules;
+      order?: number;
+      ageRangeIds?: string[];
+      certificateRules?: ICertificateRules;
     }) => unwrap(await structureApi.createLevel(v))
   );
 export const useUpdateLevel = () =>
@@ -255,23 +213,49 @@ export const useUpdateLevel = () =>
       data: {
         name?: string;
         order?: number;
-        ageRangeId?: string | null;
-        certificateRules?: import('@darnozom/shared-types').ICertificateRules;
+        ageRangeIds?: string[];
+        certificateRules?: ICertificateRules;
       };
     }) => unwrap(await structureApi.updateLevel(v.id, v.data))
   );
 export const useDeleteLevel = () =>
   useAcademicsMutation(async (id: string) => unwrap(await structureApi.deleteLevel(id)));
-export const useCreateCohort = () =>
-  useAcademicsMutation(async (v: { levelId: string; name: string; startDate: string }) =>
-    unwrap(await structureApi.createCohort(v))
+export const useCreateSubject = () =>
+  useAcademicsMutation(async (v: { name: string; description?: string }) =>
+    unwrap(await structureApi.createSubject(v))
   );
-export const useUpdateCohort = () =>
-  useAcademicsMutation(async (v: { id: string; data: { name?: string; startDate?: string } }) =>
-    unwrap(await structureApi.updateCohort(v.id, v.data))
+export const useUpdateSubject = () =>
+  useAcademicsMutation(async (v: { id: string; data: { name?: string; description?: string } }) =>
+    unwrap(await structureApi.updateSubject(v.id, v.data))
   );
-export const useDeleteCohort = () =>
-  useAcademicsMutation(async (id: string) => unwrap(await structureApi.deleteCohort(id)));
+export const useDeleteSubject = () =>
+  useAcademicsMutation(async (id: string) => unwrap(await structureApi.deleteSubject(id)));
+export const useCreateCourse = () =>
+  useAcademicsMutation(async (v: CourseFormValues) => unwrap(await structureApi.createCourse(v)));
+export const useUpdateCourse = () =>
+  useAcademicsMutation(
+    async (v: { id: string; data: Parameters<typeof structureApi.updateCourse>[1] }) =>
+      unwrap(await structureApi.updateCourse(v.id, v.data))
+  );
+export const useReorderCourses = () =>
+  useAcademicsMutation(async (v: { programId: string; levelId: string; courseIds: string[] }) =>
+    unwrap(await structureApi.reorderCourses(v.programId, v.levelId, v.courseIds))
+  );
+export const useDeleteCourse = () =>
+  useAcademicsMutation(async (id: string) => unwrap(await structureApi.deleteCourse(id)));
+export const useSetGroupCourses = () =>
+  useAcademicsMutation(
+    async (v: { id: string; courses: { courseId: string; sessionCount: number }[] }) =>
+      unwrap(await groupsApi.setGroupCourses(v.id, v.courses))
+  );
+export const useRedistributeGroupCourses = () =>
+  useAcademicsMutation(async (v: { id: string; resetManual?: boolean }) =>
+    unwrap(await groupsApi.redistributeGroupCourses(v.id, v.resetManual))
+  );
+export const useSetSessionCourse = () =>
+  useAcademicsMutation(async (v: { id: string; courseId: string | null }) =>
+    unwrap(await sessionsApi.setSessionCourse(v.id, v.courseId))
+  );
 export const useCreateGroup = () =>
   useAcademicsMutation(async (v: Parameters<typeof groupsApi.createGroup>[0]) =>
     unwrap(await groupsApi.createGroup(v))

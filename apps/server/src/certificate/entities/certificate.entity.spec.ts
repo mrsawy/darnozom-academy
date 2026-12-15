@@ -6,11 +6,13 @@ import { GroupStudentSchema } from 'src/academics/group/entities/group.entity';
 import { OrganizationSchema } from 'src/organization/entities/organization.entity';
 
 describe('certificate schemas and entities', () => {
-  it('defines Certificate schema with compound index on { groupId: 1, studentId: 1 }', () => {
+  it('defines Certificate schema with a unique index on { studentId: 1, scopeKey: 1 }', () => {
     expect(CertificateSchema).toBeDefined();
     const indexes = CertificateSchema.indexes();
-    const hasUniqueGroupStudent = indexes.some(([idx, opts]) => idx.groupId === 1 && idx.studentId === 1 && opts?.unique === true);
-    expect(hasUniqueGroupStudent).toBe(true);
+    const hasUniqueScope = indexes.some(([idx, opts]) => idx.studentId === 1 && idx.scopeKey === 1 && opts?.unique === true);
+    expect(hasUniqueScope).toBe(true);
+    // A student can hold a program, a level and a group certificate from one group.
+    expect(indexes.some(([idx, opts]) => idx.groupId === 1 && idx.studentId === 1 && opts?.unique === true)).toBe(false);
 
     const hasOrgStatus = indexes.some(([idx]) => idx.organizationId === 1 && idx.status === 1);
     expect(hasOrgStatus).toBe(true);
