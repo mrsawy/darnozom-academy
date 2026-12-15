@@ -14,30 +14,19 @@ import {
   TableRow,
 } from '@/components/atoms/table';
 import { SearchInput } from '@/components/molecules/search-input';
-import { Link } from '@/i18n/navigation';
-import { ROUTE_ORG_TRAINING_COURSE } from '@/lib/data/constants/routes.constants';
-import {
-  useCourseOptions,
-  useOrganizationLevels,
-  usePrograms,
-} from '@/lib/hooks/academics/use-academics.hook';
+import { Badge } from '@/components/atoms/badge';
+import { useLevels } from '@/lib/hooks/academics/use-academics.hook';
 import { useAuthUser } from '@/lib/hooks/user/use-user.hook';
 import useUserStore from '@/lib/store/userStore';
 import { translateApiMessage } from '@/lib/utils/errors/translateApiMessage';
 import { canUser } from '@/lib/utils/permissions/can';
-import {
-  CreateLevelDialog,
-  LevelActions,
-  LevelAgeRangeEditor,
-} from '../../__components/level-controls';
+import { CreateLevelDialog, LevelActions } from '../../__components/level-controls';
 
 export function LevelsManager() {
   const t = useTranslations('Academics');
   const tErrors = useTranslations('errors');
   const locale = useLocale();
-  const { data: levels = [], isLoading, error, refetch } = useOrganizationLevels();
-  const { data: courses = [] } = useCourseOptions();
-  const { data: programs = [] } = usePrograms();
+  const { data: levels = [], isLoading, error, refetch } = useLevels();
   const storeUser = useUserStore((state) => state.user);
   const { data: authUser } = useAuthUser();
   const user = storeUser ?? authUser;
@@ -50,29 +39,16 @@ export function LevelsManager() {
   const canUpdate = !!can(Actions.UPDATE);
   const canDelete = !!can(Actions.DELETE);
   const showActions = canUpdate || canDelete;
-  const programNames = new Map(programs.map((program) => [program._id, program.name]));
-  const labelledCourses = courses.map((course) => {
-    const program = course.programId ? programNames.get(course.programId) : undefined;
-    return { ...course, name: program ? `${program} / ${course.name}` : course.name };
-  });
-  const courseNames = new Map(labelledCourses.map((course) => [course._id, course.name]));
+  const rangeName = (range: { nameAr: string; nameEn: string }) =>
+    locale === 'ar' ? range.nameAr : range.nameEn;
   const query = search.trim().toLocaleLowerCase(locale);
   const rows = levels
     .filter((level) =>
-      [
-        level.name,
-        courseNames.get(level.courseId),
-        level.ageRange?.nameAr,
-        level.ageRange?.nameEn,
-      ].some((text) => text?.toLocaleLowerCase(locale).includes(query))
+      [level.name, ...(level.ageRanges ?? []).map(rangeName)].some((text) =>
+        text?.toLocaleLowerCase(locale).includes(query)
+      )
     )
-    .toSorted(
-      (a, b) =>
-        (courseNames.get(a.courseId) ?? '').localeCompare(
-          courseNames.get(b.courseId) ?? '',
-          locale
-        ) || a.order - b.order
-    );
+    .toSorted((a, b) => a.order - b.order || a.name.localeCompare(b.name, locale));
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
@@ -81,7 +57,7 @@ export function LevelsManager() {
           <h1 className="text-2xl font-semibold">{t('programs.levels')}</h1>
           <p className="text-muted-foreground mt-1 text-sm">{t('levelsManager.description')}</p>
         </div>
-        {can(Actions.CREATE) && <CreateLevelDialog courses={labelledCourses} levels={levels} />}
+        {can(Actions.CREATE) && <CreateLevelDialog levels={levels} />}
       </div>
       <SearchInput
         className="max-w-md"
@@ -109,43 +85,41 @@ export function LevelsManager() {
           <TableHeader>
             <TableRow>
               <TableHead>{t('name')}</TableHead>
-              <TableHead>{t('hierarchy.course')}</TableHead>
               <TableHead>{t('order')}</TableHead>
-              <TableHead>{t('ageRange')}</TableHead>
+              <TableHead>{t('ageRanges')}</TableHead>
               {showActions ? <TableHead>{t('levelsManager.actions')}</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((level) => {
-              const courseName = courseNames.get(level.courseId);
-              const ageRangeName =
-                locale === 'ar' ? level.ageRange?.nameAr : level.ageRange?.nameEn;
-              return (
-                <TableRow key={level._id}>
-                  <TableCell className="font-medium">{level.name}</TableCell>
+            {rows.map((level) => (
+              <TableRow key={level._id}>
+                <TableCell className="font-medium">{level.name}</TableCell>
+                <TableCell>{level.order}</TableCell>
+                <TableCell>
+                  {level.ageRanges?.length ? (
+                    <div className="flex flex-wrap gap-1">
+                      {level.ageRanges.map((range) => (
+                        <Badge key={range._id} variant="secondary">
+                          {rangeName(range)}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    '—'
+                  )}
+                </TableCell>
+                {showActions ? (
                   <TableCell>
-                    {courseName ? (
-                      <Link
-                        className="hover:underline"
-                        href={ROUTE_ORG_TRAINING_COURSE(level.courseId)}>
-                        {courseName}
-                      </Link>
-                    ) : (
-                      '—'
-                    )}
+                    <LevelActions
+                      level={level}
+                      levels={levels}
+                      canUpdate={canUpdate}
+                      canDelete={canDelete}
+                    />
                   </TableCell>
-                  <TableCell>{level.order}</TableCell>
-                  <TableCell>
-                    {canUpdate ? <LevelAgeRangeEditor level={level} /> : (ageRangeName ?? '—')}
-                  </TableCell>
-                  {showActions ? (
-                    <TableCell>
-                      <LevelActions level={level} canUpdate={canUpdate} canDelete={canDelete} />
-                    </TableCell>
-                  ) : null}
-                </TableRow>
-              );
-            })}
+                ) : null}
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       )}

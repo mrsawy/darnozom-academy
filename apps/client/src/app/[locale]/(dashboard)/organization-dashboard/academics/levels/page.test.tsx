@@ -22,28 +22,35 @@ vi.mock('@/lib/hooks/user/use-user.hook', async () => {
   };
 });
 vi.mock('@/lib/hooks/academics/use-academics.hook', () => ({
-  useOrganizationLevels: () => ({
+  useLevels: () => ({
     data: [
-      { _id: 'first', name: 'Beginner', courseId: 'reading', order: 1 },
-      { _id: 'second', name: 'Intermediate', courseId: 'writing', order: 2 },
+      {
+        _id: 'first',
+        name: 'Beginner',
+        order: 1,
+        ageRanges: [{ _id: 'a', nameEn: 'Kids', nameAr: 'أطفال' }],
+      },
+      {
+        _id: 'second',
+        name: 'Intermediate',
+        order: 2,
+        ageRanges: [{ _id: 'b', nameEn: 'Teens', nameAr: 'مراهقون' }],
+      },
     ],
-  }),
-  useCourseOptions: () => ({
-    data: [
-      { _id: 'reading', name: 'Reading' },
-      { _id: 'writing', name: 'Writing' },
-    ],
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
   }),
   usePrograms: () => ({ data: [] }),
   useCreateLevel: () => ({ mutate: vi.fn() }),
   useUpdateLevel: () => ({ mutate: vi.fn() }),
   useDeleteLevel: () => ({ mutate: vi.fn() }),
 }));
-vi.mock('../programs/[id]/__components/age-range-select', () => ({
-  AgeRangeSelect: () => <button type="button">Age-range editor</button>,
+vi.mock('../__components/age-range-multi-select', () => ({
+  AgeRangeMultiSelect: () => <div>Age-range editor</div>,
 }));
 
-it('renders levels from multiple courses and opens the shared level controls', async () => {
+it('renders shared levels with their age ranges and opens the shared level controls', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const container = document.createElement('div');
   document.body.append(container);
@@ -60,9 +67,10 @@ it('renders levels from multiple courses and opens the shared level controls', a
     });
     const rows = [...container.querySelectorAll('tbody tr')];
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent(/BeginnerReading/);
-    expect(rows[1]).toHaveTextContent(/IntermediateWriting/);
-    expect(rows[1]).toHaveTextContent(/Age-range editor/);
+    expect(rows[0]).toHaveTextContent(/Beginner/);
+    expect(rows[0]).toHaveTextContent(/Kids/);
+    expect(rows[1]).toHaveTextContent(/Intermediate/);
+    expect(rows[1]).toHaveTextContent(/Teens/);
 
     const editLevel = [...rows[1].querySelectorAll('button')].find(
       (button) => button.textContent?.trim() === messages.Academics.programs.editLevel
@@ -70,7 +78,7 @@ it('renders levels from multiple courses and opens the shared level controls', a
     expect(editLevel).toBeDefined();
     await act(async () => editLevel?.click());
     const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog?.querySelector<HTMLInputElement>('input[type="text"]')?.value).toBe(
+    expect(dialog?.querySelector<HTMLInputElement>('input')?.value).toBe(
       'Intermediate'
     );
   } finally {

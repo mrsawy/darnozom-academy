@@ -1,20 +1,17 @@
 'use server';
 
+import type { ICertificateRules } from '@darnozom/shared-types';
 import { createAuthorizedNatsRequest } from '@/lib/utils/createNatsRequest';
-import type { ICohort, ILevel } from '@/lib/types/academics/academics';
+import type { CourseFormValues, ICourse, ILevel, ISubject } from '@/lib/types/academics/academics';
 
-export async function getLevels(courseId: string) {
-  return createAuthorizedNatsRequest<ILevel[]>('academics.levels.findAll', { courseId });
-}
-export async function getOrganizationLevels() {
-  return createAuthorizedNatsRequest<ILevel[]>('academics.levels.findOrganizationLevels');
+export async function getLevels() {
+  return createAuthorizedNatsRequest<ILevel[]>('academics.levels.findAll', {});
 }
 export async function createLevel(data: {
-  courseId: string;
   name: string;
-  order: number;
-  ageRangeId?: string;
-  certificateRules?: import('@darnozom/shared-types').ICertificateRules;
+  order?: number;
+  ageRangeIds?: string[];
+  certificateRules?: ICertificateRules;
 }) {
   return createAuthorizedNatsRequest<ILevel>('academics.levels.create', data);
 }
@@ -23,8 +20,8 @@ export async function updateLevel(
   data: {
     name?: string;
     order?: number;
-    ageRangeId?: string | null;
-    certificateRules?: import('@darnozom/shared-types').ICertificateRules;
+    ageRangeIds?: string[];
+    certificateRules?: ICertificateRules;
   }
 ) {
   return createAuthorizedNatsRequest<ILevel>('academics.levels.update', { id, data });
@@ -32,18 +29,44 @@ export async function updateLevel(
 export async function deleteLevel(id: string) {
   return createAuthorizedNatsRequest<{ message: string }>('academics.levels.delete', { id });
 }
-export async function getCohorts(levelId: string) {
-  return createAuthorizedNatsRequest<ICohort[]>('academics.cohorts.findAll', { levelId });
+
+export async function getSubjects() {
+  return createAuthorizedNatsRequest<ISubject[]>('academics.subjects.findAll', {});
 }
-export async function createCohort(data: { levelId: string; name: string; startDate: string }) {
-  return createAuthorizedNatsRequest<ICohort>('academics.cohorts.create', data);
+export async function createSubject(data: { name: string; description?: string }) {
+  return createAuthorizedNatsRequest<ISubject>('academics.subjects.create', data);
 }
-export async function getCohort(id: string) {
-  return createAuthorizedNatsRequest<ICohort>('academics.cohorts.findOne', { id });
+export async function updateSubject(id: string, data: { name?: string; description?: string }) {
+  return createAuthorizedNatsRequest<ISubject>('academics.subjects.update', { id, data });
 }
-export async function updateCohort(id: string, data: { name?: string; startDate?: string }) {
-  return createAuthorizedNatsRequest<ICohort>('academics.cohorts.update', { id, data });
+export async function deleteSubject(id: string) {
+  return createAuthorizedNatsRequest<{ message: string }>('academics.subjects.delete', { id });
 }
-export async function deleteCohort(id: string) {
-  return createAuthorizedNatsRequest<{ message: string }>('academics.cohorts.delete', { id });
+
+export async function getCourses(
+  filter: { programId?: string; levelId?: string; subjectId?: string } = {}
+) {
+  return createAuthorizedNatsRequest<ICourse[]>('academics.courses.findAll', filter);
+}
+export async function createCourse(data: CourseFormValues) {
+  return createAuthorizedNatsRequest<ICourse>('academics.courses.create', data);
+}
+export async function updateCourse(
+  id: string,
+  data: Partial<Omit<CourseFormValues, 'subjectId' | 'suggestedSessions'>> & {
+    subjectId?: string | null;
+    suggestedSessions?: number | null;
+  }
+) {
+  return createAuthorizedNatsRequest<ICourse>('academics.courses.update', { id, data });
+}
+export async function reorderCourses(programId: string, levelId: string, courseIds: string[]) {
+  return createAuthorizedNatsRequest<ICourse[]>('academics.courses.reorder', {
+    programId,
+    levelId,
+    courseIds,
+  });
+}
+export async function deleteCourse(id: string) {
+  return createAuthorizedNatsRequest<{ message: string }>('academics.courses.delete', { id });
 }

@@ -44,8 +44,6 @@ export const ROUTE_ORG_USERS_ROLE = (role: string) => `/organization-dashboard/u
 export const ROUTE_ORG_USER_EDIT = (id: string) => `/organization-dashboard/users/${id}/edit`;
 export const ROUTE_ORG_TEACHER = (id: string) => `/organization-dashboard/teachers/${id}`;
 export const ROUTE_ORG_COURSES = '/organization-dashboard/courses';
-export const ROUTE_ORG_TRAINING_COURSES = '/organization-dashboard/training-courses';
-export const ROUTE_ORG_TRAINING_COURSE = (id: string) => `${ROUTE_ORG_TRAINING_COURSES}/${id}`;
 export const ROUTE_ORG_COURSES_CREATE = '/organization-dashboard/courses/create';
 export const ROUTE_ORG_CONTENT = '/organization-dashboard/content';
 export const ROUTE_ORG_SHARIA_REVIEW = '/organization-dashboard/sharia-review';
@@ -163,10 +161,17 @@ export const ROUTE_ORG_ACADEMICS_LEVELS = '/organization-dashboard/academics/lev
 export const ROUTE_ORG_ACADEMICS_PROGRAM = (id: string) => `${ROUTE_ORG_ACADEMICS_PROGRAMS}/${id}`;
 export const ROUTE_ORG_ACADEMICS_GROUPS = '/organization-dashboard/academics/groups';
 export const ROUTE_ORG_ACADEMICS_GROUP = (id: string) => `${ROUTE_ORG_ACADEMICS_GROUPS}/${id}`;
-export const ROUTE_ORG_ACADEMICS_GROUP_NEW = (cohortId: string, levelId?: string) =>
-  `${ROUTE_ORG_ACADEMICS_GROUPS}/new?cohortId=${encodeURIComponent(cohortId)}${levelId ? `&levelId=${encodeURIComponent(levelId)}` : ''}`;
-export const ROUTE_ORG_ACADEMICS_GROUP_NEW_FOR_LEVEL = (levelId: string) =>
-  `${ROUTE_ORG_ACADEMICS_GROUPS}/new?levelId=${encodeURIComponent(levelId)}`;
+export const ROUTE_ORG_ACADEMICS_SUBJECTS = '/organization-dashboard/academics/subjects';
+export const ROUTE_ORG_ACADEMICS_COURSES = '/organization-dashboard/academics/courses';
+export const ROUTE_ORG_ACADEMICS_CERTIFICATE_TEMPLATES =
+  '/organization-dashboard/academics/certificate-templates';
+export const ROUTE_ORG_ACADEMICS_GROUP_NEW = (programId?: string, levelId?: string) => {
+  const query = new URLSearchParams();
+  if (programId) query.set('programId', programId);
+  if (levelId) query.set('levelId', levelId);
+  const text = query.toString();
+  return `${ROUTE_ORG_ACADEMICS_GROUPS}/new${text ? `?${text}` : ''}`;
+};
 export const ROUTE_ORG_MY_AVAILABILITY = '/organization-dashboard/my-availability';
 export const ROUTE_ORG_MY_GROUPS = '/organization-dashboard/my-groups';
 export const ROUTE_STUDENT_MY_GROUPS = '/student-dashboard/my-groups';

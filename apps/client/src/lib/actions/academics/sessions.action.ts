@@ -67,3 +67,8 @@ export async function heartbeatSession(id: string) {
 export async function leaveSession(id: string) {
   return createAuthorizedNatsRequest<void>('academics.sessions.leave', { id });
 }
+
+/** Sets which of the group's courses a session teaches; `null` hands it back to the automatic layout. */
+export async function setSessionCourse(id: string, courseId: string | null) {
+  return createAuthorizedNatsRequest<ISession>('academics.sessions.setCourse', { id, courseId });
+}

@@ -15,14 +15,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/atoms/dialog';
-import { Input } from '@/components/atoms/input';
 import { Label } from '@/components/atoms/label';
 import { LoadingState } from '@/components/atoms/loading-state';
 import { useRouter } from '@/i18n/navigation';
 import { ROUTE_ORG_ACADEMICS_GROUP } from '@/lib/data/constants/routes.constants';
 import {
-  useCourseOptions,
-  useOrganizationLevels,
+  useLevels,
   usePrograms,
   useQuickCreateGroup,
 } from '@/lib/hooks/academics/use-academics.hook';
@@ -37,7 +35,6 @@ import { HierarchyAutocomplete, type HierarchySuggestion } from './hierarchy-aut
 interface Hierarchy {
   programName: string;
   programId?: string;
-  courseName: string;
   levelName: string;
   levelId?: string;
 }
@@ -62,8 +59,7 @@ export function QuickGroupDialog() {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Hierarchy>();
   const { data: programs = [], isLoading: loadingPrograms } = usePrograms();
-  const { data: courses = [], isLoading: loadingCourses } = useCourseOptions();
-  const { data: levels = [], isLoading: loadingLevels } = useOrganizationLevels();
+  const { data: levels = [], isLoading: loadingLevels } = useLevels();
   const { data: ageRanges = [] } = useAgeRanges();
   const can = (action: Actions, subject: Subjects) =>
     canUser(user, action, subject) ||
@@ -77,25 +73,19 @@ export function QuickGroupDialog() {
   )
     return null;
 
-  const courseById = new Map(courses.map((course) => [course._id, course]));
   const sortedPrograms = newestFirst(programs);
   const sortedLevels = newestFirst(levels);
   const choicesFor = (program?: IProgram): Hierarchy => {
-    const level = program
-      ? sortedLevels.find((item) => courseById.get(item.courseId)?.programId === program._id)
-      : undefined;
+    const level = program ? sortedLevels[0] : undefined;
     return {
       programId: program?._id,
       programName: program?.name ?? '',
       levelId: level?._id,
       levelName: level?.name ?? '',
-      courseName: level ? (courseById.get(level.courseId)?.name ?? '') : '',
     };
   };
   const names = draft ?? choicesFor(sortedPrograms[0]);
-  const matchingLevels = names.programId
-    ? sortedLevels.filter((level) => courseById.get(level.courseId)?.programId === names.programId)
-    : [];
+  const matchingLevels = sortedLevels;
   const reusableNames = new Set(matchingLevels.map((level) => level.name));
   const suggestedNames = new Set([
     ...sortedLevels.map((level) => level.name),
@@ -108,7 +98,6 @@ export function QuickGroupDialog() {
       key: level._id,
       id: level._id,
       name: level.name,
-      detail: courseById.get(level.courseId)?.name,
     })),
     ...[...suggestedNames]
       .filter((name) => name && !reusableNames.has(name))
@@ -135,7 +124,7 @@ export function QuickGroupDialog() {
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
-        {loadingPrograms || loadingCourses || loadingLevels ? (
+        {loadingPrograms || loadingLevels ? (
           <LoadingState />
         ) : (
           <GroupForm
@@ -197,7 +186,6 @@ export function QuickGroupDialog() {
                           ...names,
                           levelId: undefined,
                           levelName,
-                          courseName: names.levelId ? '' : names.courseName,
                         })
                       }
                       onSelect={(option) => {
@@ -206,25 +194,8 @@ export function QuickGroupDialog() {
                           ...names,
                           levelId: level?._id,
                           levelName: option.name,
-                          courseName: level
-                            ? (courseById.get(level.courseId)?.name ?? '')
-                            : names.levelId
-                              ? ''
-                              : names.courseName,
                         });
                       }}
-                    />
-                  </div>
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor={`${id}-course`}>{t('courseName')}</Label>
-                    <Input
-                      id={`${id}-course`}
-                      value={names.courseName}
-                      onChange={(event) => setDraft({ ...names, courseName: event.target.value })}
-                      readOnly={!!names.levelId}
-                      pattern=".*\S.*"
-                      maxLength={120}
-                      required
                     />
                   </div>
                 </CardContent>
@@ -248,9 +219,7 @@ export function QuickGroupDialog() {
                   ...(names.programId
                     ? { programId: names.programId }
                     : { programName: names.programName }),
-                  ...(names.levelId
-                    ? { levelId: names.levelId }
-                    : { levelName: names.levelName, courseName: names.courseName }),
+                  ...(names.levelId ? { levelId: names.levelId } : { levelName: names.levelName }),
                   name,
                   schedule,
                   timezone,

@@ -7,6 +7,7 @@ import { translateApiMessage } from '@/lib/utils/errors/translateApiMessage';
 import { unwrap } from '@/lib/utils/academics/unwrap';
 import * as certApi from '@/lib/actions/certificate/certificate.action';
 import type {
+  AwardCertificateDto,
   GetCertificatesFilterDto,
   ICertificate,
   PublicCertificateVerification,
@@ -20,6 +21,9 @@ export const certificateKeys = {
   all: [ROOT] as const,
   list: (filter?: GetCertificatesFilterDto) => [ROOT, 'list', filter] as const,
   detail: (id: string) => [ROOT, 'detail', id] as const,
+  print: (id: string) => [ROOT, 'print', id] as const,
+  summary: (groupId: string) => [ROOT, 'summary', groupId] as const,
+  templates: [ROOT, 'templates'] as const,
   verify: (token: string) => [ROOT, 'verify', token] as const,
 };
 
@@ -113,3 +117,42 @@ export function useSetFinalResultMutation() {
     },
   });
 }
+
+export const useAwardCertificate = () =>
+  useCertificateMutation(
+    async (data: AwardCertificateDto) => unwrap(await certApi.awardCertificate(data)),
+    'awarded'
+  );
+
+export const useCertificatePrintData = (id: string) =>
+  useQuery({
+    queryKey: certificateKeys.print(id),
+    queryFn: async () => unwrap(await certApi.getCertificatePrintData(id)),
+    enabled: Boolean(id),
+  });
+
+export const useCertificateGroupSummary = (groupId: string, enabled = true) =>
+  useQuery({
+    queryKey: certificateKeys.summary(groupId),
+    queryFn: async () => unwrap(await certApi.getCertificateGroupSummary(groupId)),
+    enabled: enabled && Boolean(groupId),
+  });
+
+export const useCertificateTemplates = () =>
+  useQuery({
+    queryKey: certificateKeys.templates,
+    queryFn: async () => unwrap(await certApi.getCertificateTemplates()),
+  });
+
+export const useSetCertificateTemplate = () =>
+  useCertificateMutation(
+    async (data: certApi.SetCertificateTemplateInput) =>
+      unwrap(await certApi.setCertificateTemplate(data)),
+    'templateSaved'
+  );
+
+export const useRemoveCertificateTemplate = () =>
+  useCertificateMutation(
+    async (id: string) => unwrap(await certApi.removeCertificateTemplate(id)),
+    'templateRemoved'
+  );

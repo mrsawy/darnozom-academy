@@ -24,6 +24,7 @@ import { GroupForm } from '../../__components/group-form';
 import { StatusBadge } from '../../__components/status-badge';
 import { CancelGroupDialog } from './cancel-group-dialog';
 import { FollowUpsCard } from './follow-ups-card';
+import { GroupCurriculumCard } from './group-curriculum-card';
 import { GroupAttendanceCard } from './group-attendance-card';
 import { GroupPayRuleCard } from './group-pay-rule-card';
 import { GroupSessionsCard } from './group-sessions-card';
@@ -88,11 +89,11 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-semibold">{group.name}</h1>
           <StatusBadge status={group.status} />
-          {group.ageRange ? (
-            <Badge variant="secondary" title={t('ageRange')}>
-              {locale === 'ar' ? group.ageRange.nameAr : group.ageRange.nameEn}
+          {(group.ageRanges ?? []).map((range) => (
+            <Badge key={range._id} variant="secondary" title={t('ageRange')}>
+              {locale === 'ar' ? range.nameAr : range.nameEn}
             </Badge>
-          ) : null}
+          ))}
         </div>
         <div className="flex items-center gap-2">
           {canStart ? (
@@ -147,6 +148,7 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
               />
             </CardContent>
           </Card>
+          <GroupCurriculumCard group={group} disabled={locked} />
           <StudentsCard group={group} disabled={locked} />
           <SubscriptionsCard group={group} disabled={locked} />
           {started ? <GroupSessionsCard group={group} canManage={canManage} /> : null}

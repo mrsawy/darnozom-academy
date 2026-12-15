@@ -35,12 +35,12 @@ export function GroupsManager() {
   const t = useTranslations('Academics');
   const router = useRouter();
   const params = useSearchParams();
-  const cohortId = params.get('cohortId') ?? undefined;
+  const programId = params.get('programId') ?? undefined;
   const levelId = params.get('levelId') ?? undefined;
   const [status, setStatus] = useState<string>(ALL);
   const [atRisk, setAtRisk] = useState(false);
   const { data: groups = [], isLoading } = useGroups({
-    cohortId,
+    programId,
     levelId,
     status: status === ALL ? undefined : (status as GroupStatus),
     atRisk: atRisk || undefined,

@@ -2531,7 +2531,10 @@
       "payroll": "Teacher Payroll",
       "myPayStatements": "My Pay Statements",
       "myCertificates": "My Certificates",
-      "messageTemplates": "Message Templates"
+      "messageTemplates": "Message Templates",
+      "academicsCourses": "Courses",
+      "academicsSubjects": "Subjects",
+      "academicsCertificateTemplates": "Certificate templates"
     },
     "navSecondary": {
       "getHelp": "Get Help",
@@ -4931,7 +4934,6 @@
     "levelNotFound": "Level not found.",
     "levelNotInProgram": "Choose a level that belongs to the selected program.",
     "levelOrderAlreadyExists": "This course already has a level with that order.",
-    "cohortNotFound": "Cohort not found.",
     "courseNotFoundInOrganization": "Course not found in your academy.",
     "academicsHasDependents": "This item cannot be deleted because other items still depend on it.",
     "groupNotFound": "Group not found.",
@@ -5023,7 +5025,21 @@
     "CERTIFICATE_GROUP_NOT_COMPLETED": "Certificates can only be evaluated for running or completed groups",
     "FINAL_RESULT_GROUP_NOT_STARTED": "Final result can only be set for running or completed groups",
     "FINAL_RESULT_NOT_AUTHORIZED": "You are not authorized to grade this student",
-    "FINAL_RESULT_STUDENT_NOT_ACTIVE": "Student is not active in this group"
+    "FINAL_RESULT_STUDENT_NOT_ACTIVE": "Student is not active in this group",
+    "courseNameAlreadyExists": "A course with this name already exists.",
+    "subjectNotFound": "Subject not found.",
+    "subjectNameAlreadyExists": "A subject with this name already exists.",
+    "levelNameAlreadyExists": "A level with this name already exists.",
+    "groupCoursesInvalid": "The group courses are not valid.",
+    "groupCoursesLocked": "The courses of this group can no longer be changed.",
+    "sessionCourseNotInGroup": "That course is not part of this group.",
+    "sessionCourseLocked": "This session's course can no longer be changed.",
+    "STUDENT_NOT_IN_GROUP": "The student is not in this group.",
+    "CERTIFICATE_ALREADY_EXISTS": "This student already has this certificate.",
+    "CERTIFICATE_TEMPLATE_NOT_FOUND": "Certificate template not found.",
+    "CERTIFICATE_TEMPLATE_SCOPE_INVALID": "The template scope is not valid.",
+    "CERTIFICATE_TEMPLATE_FILE_INVALID": "The template image is not valid.",
+    "CERTIFICATE_TEMPLATE_ACCESS_DENIED": "You cannot change this template."
   },
   "mutations": {
     "moduleCreated": "Module created successfully",
@@ -7319,24 +7335,25 @@
       "selectCourse": "Select a course",
       "noResults": "No levels match your search.",
       "retry": "Try again",
-      "actions": "Actions"
+      "actions": "Actions",
+      "noAgeRanges": "No age ranges",
+      "formHint": "A level is shared across programs.",
+      "ageRangesHint": "Pick every age range this level covers."
     },
     "hierarchy": {
       "title": "How academics are organized",
       "program": "Program",
       "course": "Course",
       "level": "Level",
-      "batch": "Batch",
       "group": "Group",
       "showMore": "Show full hierarchy",
       "showLess": "Show less",
       "dismiss": "Dismiss hierarchy notice",
       "details": {
         "program": "A program brings related courses together.",
-        "course": "A course belongs to a program and contains one or more levels.",
-        "level": "A level is a stage within a course and can contain multiple groups.",
-        "batch": "A batch is an optional label for an intake within a level.",
-        "group": "A group belongs directly to a level. Its students attend together on a shared schedule."
+        "course": "A course belongs to a program and a level, has a subject, and a suggested number of sessions.",
+        "level": "A level is a stage shared by every program, and covers one or more age ranges.",
+        "group": "A group is created from a program and a level, gets all matching courses, and its students attend together on a shared schedule."
       }
     },
     "quickGroup": {
@@ -7737,7 +7754,9 @@
         "attendance": "Attendance",
         "evaluation": "Evaluation",
         "notRecorded": "Not recorded yet"
-      }
+      },
+      "course": "Course",
+      "courseAuto": "Automatic"
     },
     "followUps": {
       "title": "First-session follow-up",
@@ -7776,6 +7795,49 @@
         "technicalQuality": "Note on technical quality",
         "general": "General note"
       }
+    },
+    "ageRanges": "Age ranges",
+    "program": "Program",
+    "level": "Level",
+    "structure": "Program and level",
+    "curriculum": {
+      "title": "Curriculum",
+      "hint": "Courses are added from the program and level. Drag to reorder; sessions are split in blocks, in this order.",
+      "groupHint": "Changes affect only this group and its future sessions, never the course catalog.",
+      "pickHint": "Pick a program and a level; every matching course is added automatically.",
+      "drag": "Drag to reorder",
+      "range": "Sessions {from}–{to}",
+      "sessions": "Sessions",
+      "remove": "Remove course",
+      "empty": "No courses yet.",
+      "add": "Add a course",
+      "total": "Total: {count} sessions",
+      "redistribute": "Redistribute future sessions",
+      "resetManual": "Redistribute and reset manual picks"
+    },
+    "subjects": {
+      "title": "Subjects",
+      "description": "A subject groups courses by topic. Each course has one.",
+      "new": "New subject",
+      "edit": "Edit subject",
+      "empty": "No subjects yet.",
+      "confirmDelete": "Delete this subject?",
+      "subject": "Subject"
+    },
+    "courses": {
+      "title": "Courses",
+      "description": "Each course belongs to a program and a level and has a subject, an order and a suggested number of sessions.",
+      "new": "New course",
+      "edit": "Edit course",
+      "allPrograms": "All programs",
+      "allLevels": "All levels",
+      "reorderHint": "Drag courses to change their order.",
+      "reorderNeedsFilter": "Pick a program and a level to reorder.",
+      "empty": "No courses match.",
+      "confirmDelete": "Delete this course?",
+      "suggestedSessions": "Suggested sessions",
+      "manage": "Manage courses",
+      "sessionsCount": "{count} sessions"
     }
   },
   "Sharia": {
@@ -8264,6 +8326,65 @@
       "serial": "Certificate Serial",
       "issueDate": "Date of Issue",
       "officialRecordNotice": "This is a live cryptographic verification confirming that this certificate was issued by the institution."
+    },
+    "awarded": "Certificate issued",
+    "templateSaved": "Template saved",
+    "templateRemoved": "Template removed",
+    "award": {
+      "button": "Issue certificate",
+      "title": "Issue a certificate",
+      "hint": "Choose the student and what the certificate is for.",
+      "type": "Certificate type",
+      "types": {
+        "PROGRAM": "Program",
+        "LEVEL": "Level",
+        "GROUP": "Group"
+      },
+      "nameAr": "Name (Arabic)",
+      "nameEn": "Name (English)",
+      "date": "Date",
+      "nameDateHint": "Leave the name and date empty to use the student's account name and today.",
+      "cancel": "Cancel",
+      "submit": "Issue",
+      "summary": "{issued} issued · {students} of {active} students"
+    },
+    "templates": {
+      "title": "Certificate templates",
+      "description": "One system default. A program, a level or a group can override it with its own background and layout.",
+      "scopes": {
+        "SYSTEM": "System default",
+        "ORGANIZATION": "Academy",
+        "PROGRAM": "Program",
+        "LEVEL": "Level",
+        "GROUP": "Group"
+      },
+      "confirmRemove": "Remove this template?",
+      "remove": "Remove",
+      "new": "New template",
+      "newHint": "Positions are percentages of the page. Leave the background empty for the plain design.",
+      "scope": "Applies to",
+      "target": "Choose",
+      "name": "Template name",
+      "orientation": "Orientation",
+      "landscape": "Landscape",
+      "portrait": "Portrait",
+      "background": "Background image",
+      "backgroundHint": "PNG, JPG or WebP at A4 proportions.",
+      "layoutHint": "For each field: left %, top %, size %, color, alignment.",
+      "fieldName": "Name",
+      "fieldDate": "Date",
+      "fieldSerial": "Serial",
+      "fieldQr": "Verification QR code",
+      "save": "Save template",
+      "sampleName": "Student name",
+      "x": "X",
+      "y": "Y",
+      "size": "Size",
+      "color": "color",
+      "align": "alignment",
+      "alignStart": "Start",
+      "alignCenter": "Center",
+      "alignEnd": "End"
     }
   },
   "MessageTemplates": {

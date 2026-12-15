@@ -18,11 +18,14 @@ import {
   TableRow,
 } from '@/components/atoms/table';
 import {
+  useCertificateGroupSummary,
   useCertificates,
   useEvaluateCertificates,
   useIssueCertificate,
 } from '@/lib/hooks/certificate/use-certificate.hook';
 import type { IGroupDetail } from '@/lib/types/academics/academics';
+import { ROUTE_PUBLIC_CERTIFICATE } from '@/lib/data/constants/routes.constants';
+import { AwardCertificateDialog } from './award-certificate-dialog';
 import { CertificateNameReviewModal } from './certificate-name-review-modal';
 
 export function GroupCertificatesCard({
@@ -34,6 +37,7 @@ export function GroupCertificatesCard({
 }) {
   const t = useTranslations('Certificates');
   const { data: certificates = [], isLoading } = useCertificates({ groupId: group._id });
+  const { data: summary } = useCertificateGroupSummary(group._id, canManage);
   const evaluate = useEvaluateCertificates();
   const issue = useIssueCertificate();
 
@@ -71,14 +75,27 @@ export function GroupCertificatesCard({
         <div>
           <CardTitle>{t('groupTab.title')}</CardTitle>
           <p className="text-muted-foreground text-sm">{t('groupTab.subtitle')}</p>
+          {summary ? (
+            <p className="mt-1 text-sm font-medium">
+              {t('award.summary', {
+                issued: summary.issued,
+                students: summary.studentsWithCertificate,
+                active: summary.activeStudents,
+              })}
+            </p>
+          ) : null}
         </div>
         {canManage ? (
-          <Button
-            size="sm"
-            onClick={() => evaluate.mutate(group._id)}
-            disabled={evaluate.isPending}>
-            {evaluate.isPending ? t('groupTab.evaluating') : t('groupTab.evaluateButton')}
-          </Button>
+          <div className="flex gap-2">
+            <AwardCertificateDialog group={group} />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => evaluate.mutate(group._id)}
+              disabled={evaluate.isPending}>
+              {evaluate.isPending ? t('groupTab.evaluating') : t('groupTab.evaluateButton')}
+            </Button>
+          </div>
         ) : null}
       </CardHeader>
       <CardContent>
@@ -175,7 +192,7 @@ export function GroupCertificatesCard({
 
                         {isIssued ? (
                           <Button asChild size="sm" variant="outline">
-                            <Link href={`/certificates/${cert._id}`} target="_blank">
+                            <Link href={ROUTE_PUBLIC_CERTIFICATE(cert._id)} target="_blank">
                               {t('table.viewCertificate')}
                             </Link>
                           </Button>

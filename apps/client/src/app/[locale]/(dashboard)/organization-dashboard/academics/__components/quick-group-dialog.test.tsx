@@ -36,12 +36,6 @@ vi.mock('@/lib/hooks/academics/use-academics.hook', () => ({
       { _id: 'latest-program', name: 'Latest program', createdAt: '2026-02-01' },
     ],
   }),
-  useCourseOptions: () => ({
-    data: [
-      { _id: 'latest-course', name: 'Current course', programId: 'latest-program' },
-      { _id: 'other-course', name: 'Other course', programId: 'old-program' },
-    ],
-  }),
   useCreateProgram: () => ({}),
   useDeleteProgram: () => ({}),
   useQuickCreateGroup: () => ({ mutate: quickCreate }),
@@ -56,11 +50,11 @@ vi.mock('@/lib/hooks/academics/use-academics.hook', () => ({
       },
     };
   },
-  useOrganizationLevels: () => ({
+  useLevels: () => ({
     data: [
-      { _id: 'level-a', name: 'Beginner', courseId: 'latest-course', createdAt: '2026-02-01' },
-      { _id: 'level-b', name: 'Advanced', courseId: 'latest-course', createdAt: '2026-02-02' },
-      { _id: 'level-c', name: 'Foundations', courseId: 'other-course', createdAt: '2026-02-03' },
+      { _id: 'level-a', name: 'Beginner', createdAt: '2026-02-01' },
+      { _id: 'level-b', name: 'Advanced', createdAt: '2026-02-02' },
+      { _id: 'level-c', name: 'Foundations', createdAt: '2026-02-03' },
     ],
   }),
 }));
@@ -228,8 +222,8 @@ describe.each([
       );
       expect(path).toEqual([
         t.hierarchy.program,
-        t.hierarchy.course,
         t.hierarchy.level,
+        t.hierarchy.course,
         t.hierarchy.group,
       ]);
       await act(async () =>
@@ -247,14 +241,11 @@ describe.each([
       for (const id of ['group-min', 'group-max', 'group-timezone', 'group-total']) {
         expect(dialog?.querySelector(`#${id}`)).toBeNull();
       }
-      expect(dialog?.textContent).not.toContain(t.hierarchy.batch);
       const programInput = dialog?.querySelector<HTMLInputElement>('input[id$="-program"]');
       const levelsInput = dialog?.querySelector<HTMLInputElement>('input[id$="-level"]');
-      const courseInput = dialog?.querySelector<HTMLInputElement>('input[id$="-course"]');
       expect(programInput?.value).toBe('Latest program');
-      expect(levelsInput?.value).toBe('Advanced');
-      expect(courseInput?.value).toBe('Current course');
-      expect(courseInput?.readOnly).toBe(true);
+      expect(levelsInput?.value).toBe('Foundations');
+      expect(dialog?.querySelector('input[id$="-course"]')).toBeNull();
       const today = new Date();
       expect(dialog?.querySelector<HTMLInputElement>('#group-start')?.value).toBe(
         format(today, 'yyyy-MM-dd')
@@ -270,7 +261,6 @@ describe.each([
           ?.click()
       );
       expect(levelsInput?.value).toBe('Foundations');
-      expect(courseInput?.value).toBe('Other course');
 
       function enter(input: HTMLInputElement | null | undefined, value: string) {
         if (!input) throw new Error('Missing input');
