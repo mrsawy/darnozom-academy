@@ -31,6 +31,7 @@
     "migrate:org-onboarding": "pnpm exec tsx -r tsconfig-paths/register src/database/migrations/set-organization-onboarded-existing-super-admins.ts",
     "migrate:seed-age-ranges": "pnpm exec tsx -r tsconfig-paths/register src/database/migrations/seed-age-ranges.ts",
     "migrate:certificate-scope": "pnpm exec tsx -r tsconfig-paths/register src/database/migrations/migrate-certificate-scope.ts",
+    "migrate:merge-duplicate-levels": "pnpm exec tsx -r tsconfig-paths/register src/database/migrations/migrate-merge-duplicate-levels.ts",
     "migrate:seed-academics-catalog": "pnpm exec tsx -r tsconfig-paths/register src/database/migrations/seed-academics-catalog.ts",
     "migrate:private-session-instants": "pnpm exec tsx -r tsconfig-paths/register src/database/migrations/migrate-private-session-instants.ts",
     "migrate:private-session-soft-delete": "pnpm exec tsx -r tsconfig-paths/register src/database/migrations/migrate-private-session-soft-delete.ts",

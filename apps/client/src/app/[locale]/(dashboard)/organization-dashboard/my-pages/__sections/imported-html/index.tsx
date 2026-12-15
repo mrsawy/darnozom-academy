@@ -51,10 +51,7 @@ const FRAME_SCRIPT = `(() => {
   const reportHeight = () => {
     const body = document.body;
     const bounds = body.getBoundingClientRect();
-    const contentHeight = openMenus().length
-      ? bounds.height
-      : Math.max(bounds.height, body.scrollHeight);
-    const height = Math.ceil(bounds.top + scrollY + contentHeight);
+    const height = Math.ceil(bounds.top + scrollY + bounds.height);
     parent.postMessage({ type: 'puck-import-height', height }, '*');
   };
   const reportOverflow = () => {
@@ -104,7 +101,7 @@ const FRAME_SCRIPT = `(() => {
   });
 })();`;
 const FRAME_POLICY =
-  "default-src 'none'; script-src 'sha256-SaTaLZijOyEBQh6DEDmP2uge2nm91q6I3nNKx0u0ZCg='; style-src 'unsafe-inline' https:; img-src https: http: data:; font-src https: data:; media-src https: http: data:; form-action 'none'; base-uri 'none'";
+  "default-src 'none'; script-src 'sha256-zpUCq6/6IwrrPHUYKe9jmKknqYA4ASLwy5KKSxl0tqI='; style-src 'unsafe-inline' https:; img-src https: http: data:; font-src https: data:; media-src https: http: data:; form-action 'none'; base-uri 'none'";
 
 /** Resolves `page:<slug>` links; on the live site they navigate the whole tab, in the editor a new tab. */
 function resolveLinks(props: ImportedHtmlProps, organizationSlug?: string) {
@@ -260,7 +257,7 @@ function ImportedHtmlPreview(props: ImportedHtmlProps) {
       <iframe
         ref={iframe}
         title={props.label || 'Imported HTML section'}
-        className="block w-full border-0"
+        className="absolute inset-x-0 top-0 block w-full border-0"
         style={{ height: Math.max(height, overflow) }}
         sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
         referrerPolicy="no-referrer"
