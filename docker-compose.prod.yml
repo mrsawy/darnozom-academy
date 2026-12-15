@@ -89,5 +89,63 @@ services:
       REDIS_URL: redis://redis:6379
       REDIS_ENABLED: "true"
 
+  # ── Monitoring (optional) ──────────────────────────────────────────
+  # Off by default. Start with:  docker compose --profile monitoring up -d
+  # Each tool listens on 127.0.0.1 only; deploy/setup-monitoring.sh puts them
+  # behind nginx, HTTPS and one shared login. Setup: deploy/MONITORING.md
+  dozzle: # live container logs (server, client, nats, redis)
+    profiles: [monitoring]
+    image: amir20/dozzle:latest
+    container_name: academy-dozzle
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3070:8080"
+    environment:
+      DOZZLE_NO_ANALYTICS: "true"
+      DOZZLE_HOSTNAME: academy-server
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 128m
+
+  uptime-kuma: # is it up: pings the site and the API, alerts when down
+    profiles: [monitoring]
+    image: louislam/uptime-kuma:2-slim
+    container_name: academy-uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3071:3001"
+    volumes:
+      - uptime_kuma_data:/app/data
+    mem_limit: 512m
+
+  beszel: # CPU, memory, disk and per-container metrics over time
+    profiles: [monitoring]
+    image: henrygd/beszel:latest
+    container_name: academy-beszel
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3072:8090"
+    environment:
+      APP_URL: https://${BESZEL_DOMAIN:-beszel.invalid}
+    volumes:
+      - beszel_data:/beszel_data
+    mem_limit: 256m
+
+  beszel-agent:
+    profiles: [monitoring]
+    image: henrygd/beszel-agent:latest
+    container_name: academy-beszel-agent
+    restart: unless-stopped
+    network_mode: host # reads the host's real CPU, memory and disk
+    environment:
+      PORT: "45876"
+      # The public key shown in Beszel's "Add system" dialog (first login).
+      KEY: ${BESZEL_AGENT_KEY:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 128m
+
 volumes:
   redis_data:
+  uptime_kuma_data:
+  beszel_data:
