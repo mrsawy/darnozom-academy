@@ -25,8 +25,9 @@ export default function Provider({ children, locale, messages }: ProviderProps) 
           <QueryClientProvider client={queryClient}>
             <NextThemesProvider
               attribute="class"
-              defaultTheme="system"
-              enableSystem
+              defaultTheme="light"
+              forcedTheme="light"
+              enableSystem={false}
               disableTransitionOnChange>
               <ClickSpark sparkSize={10} sparkRadius={15} sparkCount={8} duration={400}>
                 <AuthSessionListener locale={locale} />
@@ -38,7 +39,7 @@ export default function Provider({ children, locale, messages }: ProviderProps) 
         </NextIntlClientProvider>
       </div>
 
-      <ToastContainer theme="dark" />
+      <ToastContainer theme="light" />
       <Spinner />
     </div>
   );

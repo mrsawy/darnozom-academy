@@ -98,7 +98,7 @@ export async function generateMetadata({
     title: { default: t('homeTitle'), template: `%s | ${t('siteName')}` },
     description: t('homeDescription'),
     applicationName: t('siteName'),
-    icons: { icon: '/favicon.ico', apple: APPLE_ICON_URL },
+    icons: { icon: '/images/logo.png', shortcut: '/favicon.ico', apple: APPLE_ICON_URL },
     openGraph: {
       type: 'website',
       siteName: t('siteName'),

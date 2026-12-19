@@ -6,7 +6,7 @@ import { useRouter } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
 import { handleOAuthCallback } from '@/lib/actions/auth/auth.action';
 import useUserStore from '@/lib/store/userStore';
-import { ROUTE_ONBOARDING, ROUTE_LOGIN } from '@/lib/data/constants/routes.constants';
+import { ROUTE_LOGIN } from '@/lib/data/constants/routes.constants';
 import { getDashboardUrl } from '@/lib/utils/routes/getDashboardUrl';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -43,7 +43,8 @@ export default function OAuthCallbackPage() {
       useUserStore.getState().setUser(result.user);
 
       if (result.user.onboardingComplete === false) {
-        router.replace(ROUTE_ONBOARDING);
+        toast.error(t('signingIn'));
+        router.replace(ROUTE_LOGIN);
       } else {
         router.replace(getDashboardUrl(result.user.roleName));
       }

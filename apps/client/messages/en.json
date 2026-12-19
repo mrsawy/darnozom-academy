@@ -1044,12 +1044,12 @@
     "noCoursesFound": "No courses found in this category"
   },
   "footer": {
-    "title": "darnozom",
-    "description": "Empowering learners worldwide with high-quality courses. Join thousands of students advancing their careers with our expert-led training programs.",
+    "title": "Islam Leaders Academy",
+    "description": "Building future leaders with the Quran and Sunnah through structured Islamic studies and leadership programs.",
     "links": "Quick Links",
     "social": "Follow Us",
     "contact": "Contact Us",
-    "copyright": "Darnozom. All rights reserved.",
+    "copyright": "Islam Leaders Academy. All rights reserved.",
     "platform": "Platform",
     "company": "Company"
   },
@@ -1650,7 +1650,7 @@
     "cancel": "Cancel"
   },
   "Navbar": {
-    "brandName": "Darnozom",
+    "brandName": "Islam Leaders Academy",
     "mobileMenu": "Menu",
     "signIn": "Sign In",
     "getStarted": "Get Started",
@@ -5246,9 +5246,9 @@
     "privacyPolicy": "Privacy Policy"
   },
   "Metadata": {
-    "siteName": "Darnozom",
-    "homeTitle": "Darnozom — Revolutionary LMS Platform",
-    "homeDescription": "Next-generation learning management with AI-powered insights and multi-tenant architecture.",
+    "siteName": "Islam Leaders Academy",
+    "homeTitle": "Islam Leaders Academy",
+    "homeDescription": "Building future leaders with the Quran and Sunnah.",
     "coursesTitle": "Courses",
     "coursesDescription": "Browse our full catalog of courses.",
     "pricingTitle": "Pricing",

@@ -17,7 +17,7 @@ import {
 import { renewEnrollment } from '@/lib/actions/enrollment/renewEnrollment.action';
 import { getEnrollmentByCourse } from '@/lib/actions/enrollment/getEnrollmentByCourse.action';
 import {
-  ROUTE_ONBOARDING,
+  ROUTE_LOGIN,
   ROUTE_PARENT_DASHBOARD,
   ROUTE_STUDENT_COURSE,
   ROUTE_STUDENT_COURSES,
@@ -215,7 +215,7 @@ export function useCourseEnrollment({ course, user }: UseCourseEnrollmentOptions
     pendingEnrollmentAfterAuthRef.current = false;
     setDialogType(null);
     toast.error(tErrors('onboardingRequired'));
-    router.push(ROUTE_ONBOARDING);
+    router.push(ROUTE_LOGIN);
   }, [router, tErrors]);
 
   const handleEnrollmentError = useCallback(

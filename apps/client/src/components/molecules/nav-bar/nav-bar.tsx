@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useEffect, useState, useRef } from 'react';
-import { BookOpenIcon, InfoIcon, Languages, LifeBuoyIcon, LogIn } from 'lucide-react';
+import { BookOpenIcon, InfoIcon, LifeBuoyIcon, LogIn } from 'lucide-react';
 import { Button } from '@/components/atoms/button';
 import {
   NavigationMenu,
@@ -20,21 +20,14 @@ import {
   SheetTrigger,
 } from '@/components/atoms/sheet';
 import { cn } from '@/lib/utils';
-import { ThemeToggler } from '../theme-switcher';
 import { IUser } from '@/lib/types/user/user.interface';
-import { Link, usePathname, useRouter } from '@/i18n/navigation';
+import { Link } from '@/i18n/navigation';
 import { ROUTE_HOME } from '@/lib/data/constants/routes.constants';
 import Image, { ImageProps } from 'next/image';
 import WishlistNavButton from '../wishlist-nav-button';
 import { LOGO_URL } from '@/lib/data/constants';
 import { NavUserMenu } from './nav-user-menu';
 import { useTranslations } from 'next-intl';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../../atoms/dropdown-menu';
 
 // Simple logo component for the navbar
 function Logo(props: Partial<ImageProps>) {
@@ -155,34 +148,6 @@ const defaultNavigationLinks: Navbar02NavItem[] = [
   },
 ];
 
-function LanguageSwitcher() {
-  const t = useTranslations('Navbar');
-  const router = useRouter();
-  const pathname = usePathname();
-  const handleLocaleChange = (newLocale: 'en' | 'ar') => {
-    router.replace(pathname, { locale: newLocale });
-  };
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-9 w-9">
-          <Languages className="h-[1.2rem] w-[1.2rem]" />
-          <span className="sr-only">{t('toggleLanguage')}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => handleLocaleChange('en')}>
-          {t('languageEnglish')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => handleLocaleChange('ar')}>
-          {t('languageArabic')}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 export const Navbar02 = React.forwardRef<HTMLElement, Navbar02Props>(
   (
     {
@@ -293,11 +258,6 @@ export const Navbar02 = React.forwardRef<HTMLElement, Navbar02Props>(
                       )}
                     </nav>
                   </div>
-                  {/* Theme and language at the bottom of the drawer */}
-                  <div className="mt-auto flex items-center gap-1 border-t p-3">
-                    <ThemeToggler />
-                    <LanguageSwitcher />
-                  </div>
                 </SheetContent>
               </Sheet>
             ) : null}
@@ -407,11 +367,6 @@ export const Navbar02 = React.forwardRef<HTMLElement, Navbar02Props>(
           {/* Right side */}
           <div className="flex items-center gap-2">
             <WishlistNavButton />
-            {/* Language and theme only visible on desktop; on mobile they live in the drawer */}
-            <div className="hidden items-center gap-1 md:flex">
-              <LanguageSwitcher />
-              <ThemeToggler />
-            </div>
             {user ? (
               <NavUserMenu user={user} />
             ) : hideAuthButtons ? null : (
