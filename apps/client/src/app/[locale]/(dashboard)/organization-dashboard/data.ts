@@ -159,13 +159,6 @@ export const data = {
           icon: IconListCheck,
           requiredRoles: ACADEMIC_STRUCTURE_ROLES,
         },
-        {
-          titleKey: 'navMain.academicsCertificateTemplates',
-          url: ROUTE_ORG_ACADEMICS_CERTIFICATE_TEMPLATES,
-          key: 'academics-certificate-templates',
-          icon: IconSitemap,
-          requiredRoles: ACADEMIC_STRUCTURE_ROLES,
-        },
       ],
     },
     {
@@ -244,10 +237,25 @@ export const data = {
       requiredRoles: [Roles.INSTRUCTOR, Roles.SUPERVISOR, Roles.MANAGER, Roles.OWNER],
     },
     {
-      titleKey: 'navMain.myCertificates',
+      titleKey: 'navMain.certificates',
       url: ROUTE_ORG_MY_CERTIFICATES,
       icon: IconCertificate,
-      key: 'my-certificates',
+      key: 'certificates',
+      children: [
+        {
+          titleKey: 'navMain.myCertificates',
+          url: ROUTE_ORG_MY_CERTIFICATES,
+          key: 'my-certificates',
+          icon: IconCertificate,
+        },
+        {
+          titleKey: 'navMain.academicsCertificateTemplates',
+          url: ROUTE_ORG_ACADEMICS_CERTIFICATE_TEMPLATES,
+          key: 'academics-certificate-templates',
+          icon: IconSitemap,
+          requiredRoles: ACADEMIC_STRUCTURE_ROLES,
+        },
+      ],
     },
     {
       titleKey: 'navMain.messageTemplates',
