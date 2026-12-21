@@ -142,6 +142,8 @@ export function AdminDashboardSection() {
   const { data: counts } = useAdminDashboard();
   const { data: user } = useAuthUser();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // Must stay above the early returns below: hooks cannot be skipped between renders.
+  const { data: items, isLoading: itemsLoading } = useAttentionItems(selectedKey as AttentionKey | null);
 
   const allUserRoles = new Set([
     ...(user?.roleName ? [user.roleName] : []),
@@ -207,7 +209,6 @@ export function AdminDashboardSection() {
       : [];
 
   const selected = attention.find((a) => a.key === selectedKey) ?? null;
-  const { data: items, isLoading: itemsLoading } = useAttentionItems(selected ? (selected.key as AttentionKey) : null);
   const { totals } = overview;
 
   return (
