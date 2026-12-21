@@ -5296,6 +5296,9 @@
     "payStatementsAwaitingApproval": "Pay Statements Pending",
     "certificatesAwaitingReview": "Certificates to Review",
       "close": "Close",
+    "attentionLoading": "Loading…",
+    "attentionEmpty": "Nothing to show.",
+    "attentionMore": "and {count} more — open the details page to see them all.",
     "attentionOpen": "Open details page",
     "attentionHint": {
       "overdueTasks": "Tasks that were due and are still not done. Open the list to see who owns each one and finish or reassign it.",

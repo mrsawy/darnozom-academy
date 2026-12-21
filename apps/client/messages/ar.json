@@ -5296,6 +5296,9 @@
     "payStatementsAwaitingApproval": "مستحقات بانتظار الاعتماد",
     "certificatesAwaitingReview": "شهادات بانتظار المراجعة",
       "close": "إغلاق",
+    "attentionLoading": "جارٍ التحميل…",
+    "attentionEmpty": "لا يوجد شيء للعرض.",
+    "attentionMore": "و{count} أخرى — افتح صفحة التفاصيل لعرضها كلها.",
     "attentionOpen": "فتح صفحة التفاصيل",
     "attentionHint": {
       "overdueTasks": "مهام انتهى موعدها ولم تُنجز بعد. افتح القائمة لترى صاحب كل مهمة وأنجزها أو أعد إسنادها.",

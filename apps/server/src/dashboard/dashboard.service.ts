@@ -3,6 +3,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
   IAdminDashboardCounts,
+  IAttentionItem,
+  AttentionKey,
   ITeacherDashboardData,
   IParentDashboardData,
   IParentChildCard,
@@ -188,6 +190,92 @@ export class DashboardService {
       topStudents: students.top,
       bottomStudents: students.bottom,
     };
+  }
+
+  /** The first rows behind one "needs follow-up" count, oldest first, so the modal can show what is waiting. */
+  async getAttentionItems(userId: string, orgId: string, key: AttentionKey): Promise<IAttentionItem[]> {
+    const oid = new Types.ObjectId(orgId);
+    const iso = (d?: Date | null) => (d ? new Date(d).toISOString() : null);
+    const LIMIT = 10;
+
+    switch (key) {
+      case 'overdueTasks': {
+        const tasks = await this.taskModel
+          .find({
+            organizationId: oid,
+            status: TaskStatus.OPEN,
+            dueAt: { $lt: new Date() },
+            $or: [{ assigneeId: new Types.ObjectId(userId) }, { assigneeId: null }],
+          })
+          .sort({ dueAt: 1 })
+          .limit(LIMIT)
+          .lean<{ _id: Types.ObjectId; groupId: Types.ObjectId; readinessKey: string; dueAt: Date }[]>();
+        const groups = await this.groupModel
+          .find({ _id: { $in: tasks.map((t) => t.groupId) } })
+          .select('_id name')
+          .lean<{ _id: Types.ObjectId; name: string }[]>();
+        const names = new Map(groups.map((g) => [String(g._id), g.name]));
+        return tasks.map((t) => ({
+          id: String(t._id),
+          title: names.get(String(t.groupId)) ?? '',
+          meta: null,
+          at: iso(t.dueAt),
+        }));
+      }
+      case 'contentAwaitingShariaReview': {
+        const rows = await this.contentVersionModel.aggregate<{ _id: Types.ObjectId; title: string; at: Date }>([
+          { $match: { organizationId: oid, shariaStatus: ShariaStatus.PENDING } },
+          { $sort: { createdAt: 1 } },
+          { $group: { _id: '$contentId', at: { $first: '$createdAt' } } },
+          { $lookup: { from: 'course_contents', localField: '_id', foreignField: '_id', as: 'content' } },
+          { $unwind: '$content' },
+          { $match: { 'content.deletedAt': null } },
+          { $project: { title: '$content.title', at: 1 } },
+          { $sort: { at: 1 } },
+          { $limit: LIMIT },
+        ]);
+        return rows.map((r) => ({ id: String(r._id), title: r.title, meta: null, at: iso(r.at) }));
+      }
+      case 'certificatesAwaitingReview': {
+        const rows = await this.certificateModel
+          .find({ organizationId: oid, status: CertificateStatus.NAME_REVIEW })
+          .sort({ createdAt: 1 })
+          .limit(LIMIT)
+          .lean<{ _id: Types.ObjectId; nameAr: string; nameEn: string; type: string; createdAt?: Date }[]>();
+        return rows.map((c) => ({
+          id: String(c._id),
+          title: c.nameAr || c.nameEn,
+          meta: null,
+          at: iso(c.createdAt),
+        }));
+      }
+      case 'receiptsAwaitingReview': {
+        const rows = await this.familyPaymentModel
+          .find({ organizationId: oid, status: FamilyPaymentState.PENDING_REVIEW })
+          .sort({ createdAt: 1 })
+          .limit(LIMIT)
+          .lean<{ _id: Types.ObjectId; amountMinor: number; currency: string; method: string; createdAt?: Date }[]>();
+        return rows.map((p) => ({
+          id: String(p._id),
+          title: `${(p.amountMinor / 100).toFixed(2)} ${p.currency}`,
+          meta: p.method,
+          at: iso(p.createdAt),
+        }));
+      }
+      case 'payStatementsAwaitingApproval': {
+        const rows = await this.payStatementModel
+          .find({ organizationId: oid, status: PayStatementStatus.DRAFT })
+          .sort({ createdAt: 1 })
+          .limit(LIMIT)
+          .lean<{ _id: Types.ObjectId; total: number; currency?: string; createdAt?: Date }[]>();
+        return rows.map((p) => ({
+          id: String(p._id),
+          title: `${p.total} ${p.currency ?? ''}`.trim(),
+          meta: null,
+          at: iso(p.createdAt),
+        }));
+      }
+    }
   }
 
   /** Contents with a version waiting for review — new content and held-back edits, as the review queue lists them. */

@@ -54,6 +54,23 @@ export interface ITeacherDashboardData {
   sessions: ITeacherSession[];
 }
 
+export type AttentionKey =
+  | 'overdueTasks'
+  | 'contentAwaitingShariaReview'
+  | 'certificatesAwaitingReview'
+  | 'receiptsAwaitingReview'
+  | 'payStatementsAwaitingApproval';
+
+/** One row inside the dashboard's "needs follow-up" details modal. */
+export interface IAttentionItem {
+  id: string;
+  title: string;
+  /** A short second line (what is missing, who, how much). */
+  meta: string | null;
+  /** ISO date the row is about (due date, submission date…). */
+  at: string | null;
+}
+
 export interface IAdminDashboardCounts {
   groupsByStatus: Record<string, number>;
   todaySessions: Record<string, number>;

@@ -4,9 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import {
   getAdminDashboard,
   getAdminOverview,
+  getAttentionItems,
   getTeacherDashboard,
   getParentDashboard,
 } from '@/lib/actions/dashboard/dashboard.action';
+import type { AttentionKey } from '@darnozom/shared-types';
 import { unwrap } from '@/lib/utils/academics/unwrap';
 
 const ROOT = 'dashboard';
@@ -14,6 +16,7 @@ const ROOT = 'dashboard';
 export const dashboardKeys = {
   all: [ROOT] as const,
   admin: () => [ROOT, 'admin'] as const,
+  attention: (key: AttentionKey) => [ROOT, 'attention', key] as const,
   adminOverview: () => [ROOT, 'admin-overview'] as const,
   teacher: () => [ROOT, 'teacher'] as const,
   parent: () => [ROOT, 'parent'] as const,
@@ -37,4 +40,14 @@ export const useParentDashboard = (enabled = true) =>
     queryKey: dashboardKeys.parent(),
     queryFn: async () => unwrap(await getParentDashboard()),
     enabled,
+  });
+
+export const useAttentionItems = (key: AttentionKey | null) =>
+  useQuery({
+    queryKey: dashboardKeys.attention(key ?? 'overdueTasks'),
+    queryFn: async () => {
+      const res = await getAttentionItems(key as AttentionKey);
+      return 'err' in res ? [] : res;
+    },
+    enabled: key !== null,
   });

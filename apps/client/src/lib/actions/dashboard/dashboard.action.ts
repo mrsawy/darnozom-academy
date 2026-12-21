@@ -4,12 +4,18 @@ import { createAuthorizedNatsRequest } from '@/lib/utils/createNatsRequest';
 import type {
   IAdminDashboardCounts,
   IAdminOverview,
+  IAttentionItem,
+  AttentionKey,
   ITeacherDashboardData,
   IParentDashboardData,
 } from '@darnozom/shared-types';
 
 export async function getAdminDashboard() {
   return createAuthorizedNatsRequest<IAdminDashboardCounts>('dashboard.admin', {});
+}
+
+export async function getAttentionItems(key: AttentionKey) {
+  return createAuthorizedNatsRequest<IAttentionItem[]>('dashboard.admin.attention', { key });
 }
 
 export async function getAdminOverview() {
