@@ -23,6 +23,9 @@ export class TaskClosingService {
       .items.filter((item) => item.done)
       .map((item) => item.key);
     if (done.length === 0) return 0;
+    // The minimum-students requirement was retired (a group has no student limits), so tasks
+    // opened for it before then count as done and get closed.
+    done.push(ReadinessKey.MINIMUM_STUDENTS);
 
     const result = await this.taskModel
       .updateMany(

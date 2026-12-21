@@ -14,7 +14,6 @@ const existingStudent = new Types.ObjectId('64b000000000000000000066');
 const group = (over: Record<string, unknown> = {}) => ({
   _id: groupId,
   status: GroupStatus.FORMING,
-  maxStudents: 2,
   students: [{ studentId: existingStudent, paymentStatus: GroupPaymentStatus.UNPAID }],
   ...over,
 });
@@ -79,18 +78,16 @@ describe('GroupStudentsService', () => {
       );
     });
 
-    it('rejects when the conditional push matches nothing because the group is full', async () => {
+    it('rejects when the conditional push matches nothing because the student was added concurrently', async () => {
       const { service, state, userModel, groupModel } = setup();
       state.loadForWrite.mockResolvedValue(group());
       userModel.findOne.mockReturnValue(mockQuery({ _id: new Types.ObjectId(studentId) }));
       groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 0 }));
-      groupModel.findOne.mockReturnValue(mockQuery(group({ students: [{ studentId: existingStudent }, { studentId: new Types.ObjectId() }] })));
+      groupModel.findOne.mockReturnValue(mockQuery(group({ students: [] })));
 
-      await expect(service.addStudent(staff, String(groupId), studentId)).rejects.toThrow(new ConflictException(AcademicsErrors.GROUP_FULL));
+      await expect(service.addStudent(staff, String(groupId), studentId)).rejects.toThrow(new ConflictException(AcademicsErrors.STUDENT_ALREADY_IN_GROUP));
       const filter = groupModel.updateOne.mock.calls[0][0];
-      expect(filter.$expr).toEqual({
-        $lt: [{ $size: { $filter: { input: '$students', cond: { $ne: ['$$this.status', GroupStudentStatus.WITHDRAWN] } } } }, '$maxStudents'],
-      });
+      expect(filter.$expr).toBeUndefined();
       expect(filter.status).toEqual({ $ne: GroupStatus.CANCELLED });
     });
 
@@ -125,14 +122,14 @@ describe('GroupStudentsService with withdrawn students', () => {
     ...(status ? { status } : {}),
   });
 
-  it('counts only ACTIVE students against maxStudents in the conditional push', async () => {
+  it('adds the student as ACTIVE with no capacity limit', async () => {
     const { service, groupModel, state, userModel } = setup();
     state.loadForWrite.mockResolvedValue(group({ students: [] }));
     userModel.findOne.mockReturnValue(mockQuery({ _id: new Types.ObjectId(studentId) }));
     groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 1 }));
     await service.addStudent(staff, String(groupId), studentId);
     const [filter, update] = groupModel.updateOne.mock.calls[0];
-    expect(JSON.stringify(filter.$expr)).toContain('WITHDRAWN');
+    expect(filter.$expr).toBeUndefined();
     expect(update.$push.students.status).toBe(GroupStudentStatus.ACTIVE);
   });
 

@@ -69,8 +69,6 @@ const mockGroup: IGroupDetail = {
   supervisorId: null,
   schedule: [],
   timezone: 'UTC',
-  minStudents: 5,
-  maxStudents: 15,
   contentSent: { done: true },
   students: [],
   status: 'COMPLETED' as any,

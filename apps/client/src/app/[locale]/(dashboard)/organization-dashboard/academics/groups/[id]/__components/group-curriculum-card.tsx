@@ -13,7 +13,8 @@ import type { IGroup } from '@/lib/types/academics/academics';
 import { CurriculumEditor, type CurriculumItem } from '../../../__components/curriculum-editor';
 
 function fromGroup(group: IGroup): CurriculumItem[] {
-  return group.courses
+  // Groups created before the curriculum rework have no `courses` field.
+  return (group.courses ?? [])
     .toSorted((a, b) => a.order - b.order)
     .map(({ courseId, sessionCount }) => ({ courseId, sessionCount }));
 }

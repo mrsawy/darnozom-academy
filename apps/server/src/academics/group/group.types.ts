@@ -32,8 +32,6 @@ export interface GroupLean {
   atRiskReason: AtRiskReason | null;
   schedule: ScheduleSlot[];
   timezone: string;
-  minStudents: number;
-  maxStudents: number;
   totalSessions?: number | null;
   plannedSessions?: { startsAt: Date; endsAt: Date }[];
   startDate?: Date | null;

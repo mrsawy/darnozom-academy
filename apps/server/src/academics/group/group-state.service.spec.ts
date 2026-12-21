@@ -17,7 +17,6 @@ const group = (over: Record<string, unknown> = {}) => ({
   _id: groupId,
   status: GroupStatus.FORMING,
   teacherId: null,
-  minStudents: 1,
   students: [],
   contentSent: { done: false },
   meetingLink: null,

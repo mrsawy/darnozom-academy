@@ -132,8 +132,6 @@ export function QuickGroupDialog() {
               name: '',
               schedule: [{ dayOfWeek: 0, startTime: '17:00', durationMinutes: 60 }],
               timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-              minStudents: 1,
-              maxStudents: 1000,
               totalSessions: 1,
               startDate: format(today, 'yyyy-MM-dd'),
               estimatedEndDate: format(addDays(today, 30), 'yyyy-MM-dd'),

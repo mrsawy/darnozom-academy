@@ -127,7 +127,8 @@ export async function updateSelfUserAction(userData: Partial<EditUserFormData>) 
     // Drop the cached auth user so the next read sees the updated profile (e.g. new currency).
     const idToken = await getCookie(AUTH_COOKIE_NAME);
     if (idToken) await redis.del(`auth-${idToken}`);
-    return result;
+    // Return the uploaded avatar URL so the client can show it without a reload.
+    return { ...result, avatar: avatarUrl as string | undefined };
   } catch (error) {
     if (avatarUrl) await deleteFromS3(avatarUrl);
     throw error;

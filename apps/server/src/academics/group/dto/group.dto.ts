@@ -74,16 +74,6 @@ export class GroupScheduleDto {
 }
 
 export class GroupDetailsDto extends GroupScheduleDto {
-  @IsInt()
-  @Min(1)
-  @Max(1000)
-  minStudents!: number;
-
-  @IsInt()
-  @Min(1)
-  @Max(1000)
-  maxStudents!: number;
-
   /** Defaults to the sum of the courses' suggested sessions; split between them in proportion. */
   @IsOptional()
   @IsInt()
@@ -180,18 +170,6 @@ export class UpdateGroupDto {
   @OptionalNonNull()
   @IsIanaTimeZone()
   timezone?: string;
-
-  @OptionalNonNull()
-  @IsInt()
-  @Min(1)
-  @Max(1000)
-  minStudents?: number;
-
-  @OptionalNonNull()
-  @IsInt()
-  @Min(1)
-  @Max(1000)
-  maxStudents?: number;
 
   @OptionalNonNull()
   @IsInt()

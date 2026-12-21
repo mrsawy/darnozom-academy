@@ -36,8 +36,6 @@ const group = (paymentStatus: GroupPaymentStatus): IGroupDetail => ({
   supervisorId: null,
   schedule: [],
   timezone: 'UTC',
-  minStudents: 1,
-  maxStudents: 10,
   contentSent: { done: false },
   students: [
     {

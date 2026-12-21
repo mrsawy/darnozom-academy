@@ -9,6 +9,7 @@ import { isNavItemVisible } from './filter-nav';
 import { useQuery } from '@/lib/utils';
 import { getFileUrl } from '@/lib/actions/file/getPreSignedUrl';
 import { useOrganizationSettings } from '@/lib/hooks/organization/use-organization-settings.hook';
+import { useSidebarVisibility } from '@/lib/hooks/sidebar/use-sidebar-visibility.hook';
 import { ROUTE_ORGANIZATION_DASHBOARD } from '@/lib/data/constants/routes.constants';
 
 interface RawNavItem {
@@ -25,6 +26,7 @@ interface RawNavItem {
 export function OrgSidebar({ user }: { user?: IUser }) {
   const t = useTranslations('OrgSidebar');
   const tApp = useTranslations('AppSidebar');
+  const { isVisible } = useSidebarVisibility(user?._id);
   const { data: settings } = useOrganizationSettings();
   const logoFileKey = settings?.logoFileKey ?? null;
   const { data: logoUrl } = useQuery({
@@ -46,8 +48,9 @@ export function OrgSidebar({ user }: { user?: IUser }) {
   });
 
   const translatedData = {
-    navMain: data.navMain.filter((item) => isNavItemVisible(item, user)).map(translateItem),
-    navSecondary: data.navSecondary.map((item) => ({
+    navMain: data.navMain
+      .filter((item) => isNavItemVisible(item, user) && isVisible(item.key)).map(translateItem),
+    navSecondary: data.navSecondary.filter((item) => isVisible(item.key)).map((item) => ({
       ...item,
       title: t(item.titleKey),
       children: item.children?.map((child) => ({

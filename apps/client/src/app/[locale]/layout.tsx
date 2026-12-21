@@ -73,7 +73,8 @@ const reemKufi = Reem_Kufi({
 const playfair = Playfair_Display({
   variable: '--font-playfair',
   subsets: ['latin'],
-  weight: ['400', '700'],
+  // Variable font: omitting `weight` loads the variable file, which avoids a Turbopack
+  // "queries have exactly one entry" resolve failure on the static-weight URLs.
   display: 'swap',
   preload: false,
 });

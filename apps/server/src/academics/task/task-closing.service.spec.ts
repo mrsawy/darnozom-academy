@@ -8,7 +8,6 @@ const NOW = new Date('2026-03-10T00:00:00.000Z');
 const group = (overrides: Record<string, unknown> = {}) => ({
   _id: GROUP,
   teacherId: new Types.ObjectId(),
-  minStudents: 1,
   students: [{ studentId: new Types.ObjectId(), paymentStatus: GroupPaymentStatus.PAID, status: GroupStudentStatus.ACTIVE }],
   contentSent: { done: true },
   meetingLink: 'https://meet.example/abc',
@@ -26,7 +25,7 @@ describe('TaskClosingService.closeDoneItems', () => {
     const { service, taskModel } = makeService(2);
     await expect(service.closeDoneItems(group(), NOW)).resolves.toBe(2);
     expect(taskModel.updateMany).toHaveBeenCalledWith(
-      { groupId: GROUP, status: TaskStatus.OPEN, readinessKey: { $in: Object.values(ReadinessKey) } },
+      { groupId: GROUP, status: TaskStatus.OPEN, readinessKey: { $in: [...Object.values(ReadinessKey).filter((k) => k !== ReadinessKey.MINIMUM_STUDENTS), ReadinessKey.MINIMUM_STUDENTS] } },
       { $set: { status: TaskStatus.DONE, closedAt: NOW, closedReason: TaskClosedReason.ITEM_DONE } }
     );
   });

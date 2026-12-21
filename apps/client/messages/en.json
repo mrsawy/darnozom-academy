@@ -2556,6 +2556,7 @@
         "plan": "Plan",
         "payments": "Payment Settings",
         "usage": "Usage",
+        "sidebar": "Sidebar",
         "aiPlan": "AI Plan"
       }
     }
@@ -7503,8 +7504,6 @@
       "duration": "Duration (minutes)",
       "addSlot": "Add time",
       "timezone": "Time zone",
-      "minStudents": "Minimum students",
-      "maxStudents": "Maximum students",
       "meetingLink": "Meeting link",
       "whatsappGroupLink": "WhatsApp group link",
       "meetingProvider": "Where sessions are held",
@@ -7516,6 +7515,7 @@
       "estimatedEndDate": "Estimated end date",
       "startDate": "Start date",
       "startDateHint": "Choose the date this group starts.",
+      "pickDays": "Tap the days the group meets, then set the time and length for each day.",
       "runningScheduleHint": "This group is running. Changing the weekly slots re-plans the sessions that have not started yet; completed, past and cancelled sessions stay as they are.",
       "sectionBasics": "Group details",
       "sectionBasicsHint": "Name the group and set how many students it can hold.",
@@ -7608,6 +7608,17 @@
         "2": "Manager"
       },
       "atRisk": "At risk",
+        "atRiskTitle": "Why is this group at risk?",
+      "whatToDo": "What to do",
+      "atRiskClears": "The warning clears by itself once the group has a coordinator and no open tasks.",
+      "atRiskWhy": {
+        "NO_COORDINATOR": "This group has no coordinator, so the tasks that must be finished before it starts (teacher, payments, content, meeting link) cannot be assigned to anyone.",
+        "TASK_ESCALATED": "A task that must be finished before the group starts was not completed on time and has now reached the manager."
+      },
+      "atRiskAction": {
+        "NO_COORDINATOR": "Choose a coordinator in the Staff card below.",
+        "TASK_ESCALATED": "Complete the open tasks listed on this page."
+      },
       "atRiskReason": {
         "NO_COORDINATOR": "No coordinator assigned",
         "TASK_ESCALATED": "A task reached the manager"
@@ -7869,6 +7880,13 @@
       "superseded": "Replaced by a newer edit",
       "migrated": "Approved automatically when Sharia review was introduced"
     }
+  },
+  "SidebarSettings": {
+    "title": "Sidebar",
+    "subtitle": "Choose which sidebar tabs you see. Only tabs you have access to are listed.",
+    "shown": "Shown",
+    "hidden": "Hidden",
+    "empty": "No optional tabs are available for your account."
   },
   "AcademySettings": {
     "title": "Academy Settings",

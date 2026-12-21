@@ -127,8 +127,6 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
                   name: group.name,
                   schedule: group.schedule,
                   timezone: group.timezone,
-                  minStudents: group.minStudents,
-                  maxStudents: group.maxStudents,
                   totalSessions: group.totalSessions ?? 12,
                   startDate: group.startDate
                     ? new Date(group.startDate).toISOString().slice(0, 10)
