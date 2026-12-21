@@ -26,6 +26,7 @@ import {
 import { Group } from '../academics/group/entities/group.entity';
 import { Session } from '../academics/session/entities/session.entity';
 import { Task } from '../academics/task/entities/task.entity';
+import { ContentVersion } from '../course/entities/content-version.entity';
 import { CourseContent } from '../course/entities/course-content.entity';
 import { FamilyPayment } from '../billing/entities/payment.entity';
 import { LedgerEntry } from '../billing/entities/ledger-entry.entity';
@@ -42,6 +43,7 @@ export class DashboardService {
     @InjectModel(Session.name) private readonly sessionModel: Model<Session>,
     @InjectModel(Task.name) private readonly taskModel: Model<Task>,
     @InjectModel(CourseContent.name) private readonly courseContentModel: Model<CourseContent>,
+    @InjectModel(ContentVersion.name) private readonly contentVersionModel: Model<ContentVersion>,
     @InjectModel(FamilyPayment.name) private readonly familyPaymentModel: Model<FamilyPayment>,
     @InjectModel(LedgerEntry.name) private readonly ledgerEntryModel: Model<LedgerEntry>,
     @InjectModel(PayStatement.name) private readonly payStatementModel: Model<PayStatement>,
@@ -188,7 +190,19 @@ export class DashboardService {
     };
   }
 
-  async getAdminCounts(_userId: string, orgId: string, _userSubjectPermissions: string[]): Promise<IAdminDashboardCounts> {
+  /** Contents with a version waiting for review — new content and held-back edits, as the review queue lists them. */
+  private async _contentAwaitingSharia(oid: Types.ObjectId): Promise<number> {
+    const rows = await this.contentVersionModel.aggregate<{ n: number }>([
+      { $match: { organizationId: oid, shariaStatus: ShariaStatus.PENDING } },
+      { $group: { _id: '$contentId' } },
+      { $lookup: { from: 'course_contents', localField: '_id', foreignField: '_id', as: 'content' } },
+      { $match: { 'content.0': { $exists: true }, 'content.deletedAt': null } },
+      { $count: 'n' },
+    ]);
+    return rows[0]?.n ?? 0;
+  }
+
+  async getAdminCounts(userId: string, orgId: string, _userSubjectPermissions: string[]): Promise<IAdminDashboardCounts> {
     const oid = new Types.ObjectId(orgId);
 
     const [
@@ -211,8 +225,14 @@ export class DashboardService {
         { $group: { _id: '$status', count: { $sum: 1 } } },
       ]),
       this.taskModel.countDocuments({ organizationId: oid, status: TaskStatus.OPEN }),
-      this.taskModel.countDocuments({ organizationId: oid, status: TaskStatus.OPEN, dueAt: { $lt: new Date() } }),
-      this.courseContentModel.countDocuments({ organizationId: oid, shariaStatus: ShariaStatus.PENDING, deletedAt: null }),
+      // Same set the "My tasks" page lists: the caller's own tasks plus the unassigned ones.
+      this.taskModel.countDocuments({
+        organizationId: oid,
+        status: TaskStatus.OPEN,
+        dueAt: { $lt: new Date() },
+        $or: [{ assigneeId: new Types.ObjectId(userId) }, { assigneeId: null }],
+      }),
+      this._contentAwaitingSharia(oid),
       this.familyPaymentModel.countDocuments({ organizationId: oid, status: FamilyPaymentState.PENDING_REVIEW }),
       this._outstandingBalance(oid),
       this.payStatementModel.countDocuments({ organizationId: oid, status: PayStatementStatus.DRAFT }),

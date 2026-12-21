@@ -29,6 +29,7 @@ export class TaskService {
     const filter: FilterQuery<Task> = { organizationId: oid(actor.organizationId), $or: or };
     if (query.status) filter.status = query.status;
     if (query.groupId) filter.groupId = oid(query.groupId);
+    if (query.overdue) Object.assign(filter, { status: TaskStatus.OPEN, dueAt: { $lt: new Date() } });
 
     // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query.prototype.sort, not Array#sort
     return this.withGroupNames(await this.taskModel.find(filter).sort({ dueAt: 1 }).lean<TaskLean[]>().exec());

@@ -156,6 +156,7 @@ export type ITasks = ITask[];
 export interface TaskQuery {
   status?: TaskStatus;
   groupId?: string;
+  overdue?: boolean;
 }
 
 export interface GroupFormValues {

@@ -8,6 +8,7 @@ import { Group } from '../academics/group/entities/group.entity';
 import { Session } from '../academics/session/entities/session.entity';
 import { Task } from '../academics/task/entities/task.entity';
 import { CourseContent } from '../course/entities/course-content.entity';
+import { ContentVersion } from '../course/entities/content-version.entity';
 import { FamilyPayment } from '../billing/entities/payment.entity';
 import { LedgerEntry } from '../billing/entities/ledger-entry.entity';
 import { PayStatement } from '../payroll/entities/pay-statement.entity';
@@ -58,6 +59,7 @@ describe('DashboardService', () => {
         { provide: getModelToken(Session.name), useFactory: mockModel },
         { provide: getModelToken(Task.name), useFactory: mockModel },
         { provide: getModelToken(CourseContent.name), useFactory: mockModel },
+        { provide: getModelToken(ContentVersion.name), useFactory: mockModel },
         { provide: getModelToken(FamilyPayment.name), useFactory: mockModel },
         { provide: getModelToken(LedgerEntry.name), useFactory: mockModel },
         { provide: getModelToken(PayStatement.name), useFactory: mockModel },
@@ -72,7 +74,7 @@ describe('DashboardService', () => {
   });
 
   it('getAdminCounts returns zero counts for empty collections', async () => {
-    const result = await service.getAdminCounts('userId', '507f1f77bcf86cd799439011', []);
+    const result = await service.getAdminCounts('507f1f77bcf86cd799439012', '507f1f77bcf86cd799439011', []);
     expect(result.openTasks).toBe(0);
   });
 
