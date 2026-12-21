@@ -21,6 +21,12 @@ interface TeacherLean {
   additionalRoles?: Roles[];
 }
 
+/**
+ * Availability and overlaps are advisory: staff may assign any instructor whatever their declared
+ * times. Only a person who isn't an instructor can't teach a group.
+ */
+const isBlocked = (fit: TeacherFitResult) => fit.reasons.includes(TeacherFitReason.NOT_INSTRUCTOR);
+
 type FitGroup = Pick<GroupLean, 'schedule' | 'timezone'> & { _id?: Types.ObjectId; startDate?: Date | null };
 
 @Injectable()
@@ -67,7 +73,7 @@ export class GroupTeacherService {
     if (group.status === GroupStatus.RUNNING) throw new ConflictException(AcademicsErrors.GROUP_RUNNING_TEACHER_LOCKED);
     const teacher = await this.loadTeacher(actor, teacherId);
     const fit = await this.evaluateFit(group, teacher);
-    if (!fit.ok) throw new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE);
+    if (isBlocked(fit)) throw new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE);
     await this.groupModel.updateOne({ _id: group._id }, { $set: { teacherId: teacher._id } }).exec();
     return this.state.syncReadiness(group._id);
   }
@@ -117,6 +123,6 @@ export class GroupTeacherService {
     // undefined = unchanged.
     const startDate = next.startDate === undefined ? group.startDate : next.startDate;
     const fit = await this.evaluateFit({ ...group, schedule: next.schedule, timezone: next.timezone, startDate }, teacher);
-    if (!fit.ok) throw new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE);
+    if (isBlocked(fit)) throw new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE);
   }
 }

@@ -44,11 +44,22 @@ describe('GroupTeacherService', () => {
     expect(String(userModel.findOne.mock.calls[0][0].organizationId)).toBe(ORG);
   });
 
-  it('refuses a teacher without availability', async () => {
+  it('assigns a teacher without availability (advisory only)', async () => {
     const { service, state, userModel, availabilityModel, groupModel } = setup();
     state.loadForWrite.mockResolvedValue(group());
     userModel.findOne.mockReturnValue(mockQuery(instructor));
     availabilityModel.findOne.mockReturnValue(mockQuery(null));
+    groupModel.find.mockReturnValue(mockQuery([]));
+    groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 1 }));
+    await service.assign(staff, String(groupId), String(teacherId));
+    expect(groupModel.updateOne).toHaveBeenCalled();
+  });
+
+  it('refuses a user who is not an instructor', async () => {
+    const { service, state, userModel, availabilityModel, groupModel } = setup();
+    state.loadForWrite.mockResolvedValue(group());
+    userModel.findOne.mockReturnValue(mockQuery({ ...instructor, roleName: Roles.STUDENT, additionalRoles: [] }));
+    availabilityModel.findOne.mockReturnValue(mockQuery(mondayMorning));
     groupModel.find.mockReturnValue(mockQuery([]));
     await expect(service.assign(staff, String(groupId), String(teacherId))).rejects.toThrow(
       new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE)
@@ -90,7 +101,7 @@ describe('GroupTeacherService', () => {
     ]);
   });
 
-  it('blocks a schedule change that moves outside the assigned teacher availability', async () => {
+  it('allows a schedule change outside the assigned teacher availability', async () => {
     const { service, userModel, availabilityModel, groupModel } = setup();
     userModel.findOne.mockReturnValue(mockQuery(instructor));
     availabilityModel.findOne.mockReturnValue(mockQuery(mondayMorning));
@@ -100,7 +111,7 @@ describe('GroupTeacherService', () => {
         schedule: [{ dayOfWeek: 2, startTime: '10:00', durationMinutes: 60 }],
         timezone: 'UTC',
       })
-    ).rejects.toThrow(new ConflictException(AcademicsErrors.TEACHER_NOT_ASSIGNABLE));
+    ).resolves.toBeUndefined();
   });
 
   it('skips the schedule re-check when no teacher is assigned', async () => {
