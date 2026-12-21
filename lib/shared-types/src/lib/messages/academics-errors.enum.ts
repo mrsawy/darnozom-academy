@@ -16,6 +16,7 @@ export enum AcademicsErrors {
   GROUP_COURSES_LOCKED = 'groupCoursesLocked',
   SESSION_COURSE_NOT_IN_GROUP = 'sessionCourseNotInGroup',
   SESSION_COURSE_LOCKED = 'sessionCourseLocked',
+  GROUP_COURSE_ALREADY_TAUGHT = 'groupCourseAlreadyTaught',
   HAS_DEPENDENTS = 'academicsHasDependents',
   GROUP_NOT_FOUND = 'groupNotFound',
   GROUP_NOT_READY = 'groupNotReady',

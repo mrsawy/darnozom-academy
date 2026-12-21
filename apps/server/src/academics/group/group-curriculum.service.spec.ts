@@ -44,7 +44,9 @@ function setup() {
     findMany: jest.fn(async (_actor: unknown, ids: string[]) => ids.map((id) => course(new Types.ObjectId(id), 5))),
   };
   const state = { loadForWrite: jest.fn(async () => group()), syncReadiness: jest.fn(async (id) => ({ _id: id })) };
-  const schedule = { regenerateUpcoming: jest.fn(async () => ({ removed: 0, created: 0 })), redistributeCourses: jest.fn(async () => 0) };
+  const schedule = { regenerateUpcoming: jest.fn(async () => ({ removed: 0, created: 0 })), redistributeCourses: jest.fn(async () => 0),
+    heldCountsByCourse: jest.fn(async () => new Map<string, number>()),
+  };
   const service = new GroupCurriculumService(groupModel as never, courses as never, state as never, schedule as never);
   return { service, groupModel, courses, state, schedule };
 }
@@ -116,6 +118,22 @@ describe('GroupCurriculumService.setCourses', () => {
       [String(A), 2],
     ]);
     expect(schedule.regenerateUpcoming).not.toHaveBeenCalled();
+    expect(schedule.redistributeCourses).not.toHaveBeenCalled();
+  });
+
+  it('refuses to drop or shrink a course that has already been taught', async () => {
+    const { service, state, schedule } = setup();
+    state.loadForWrite.mockResolvedValue(group({ status: GroupStatus.RUNNING, totalSessions: 10 }));
+    schedule.heldCountsByCourse.mockResolvedValue(new Map([[String(A), 3]]));
+    await expect(service.setCourses(staff, String(groupId), [{ courseId: String(B), sessionCount: 10 }])).rejects.toMatchObject({
+      message: AcademicsErrors.GROUP_COURSE_ALREADY_TAUGHT,
+    });
+    await expect(
+      service.setCourses(staff, String(groupId), [
+        { courseId: String(A), sessionCount: 2 },
+        { courseId: String(B), sessionCount: 8 },
+      ])
+    ).rejects.toMatchObject({ message: AcademicsErrors.GROUP_COURSE_ALREADY_TAUGHT });
     expect(schedule.redistributeCourses).not.toHaveBeenCalled();
   });
 

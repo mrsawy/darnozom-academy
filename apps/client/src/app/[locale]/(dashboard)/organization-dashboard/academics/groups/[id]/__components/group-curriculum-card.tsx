@@ -1,16 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { SessionStatus } from '@darnozom/shared-types';
 import { Button } from '@/components/atoms/button';
+import { Link } from '@/i18n/navigation';
+import { ROUTE_ORG_ACADEMICS_PROGRAM } from '@/lib/data/constants/routes.constants';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
 import {
   useCourses,
   useRedistributeGroupCourses,
+  useSessions,
   useSetGroupCourses,
 } from '@/lib/hooks/academics/use-academics.hook';
 import type { IGroup } from '@/lib/types/academics/academics';
-import { CurriculumEditor, type CurriculumItem } from '../../../__components/curriculum-editor';
+import { DEFAULT_SESSION_COUNT, CurriculumEditor, type CurriculumItem } from '../../../__components/curriculum-editor';
 
 function fromGroup(group: IGroup): CurriculumItem[] {
   // Groups created before the curriculum rework have no `courses` field.
@@ -28,6 +32,17 @@ export function GroupCurriculumCard({ group, disabled }: { group: IGroup; disabl
     programId: group.programId,
     levelId: group.levelId,
   });
+  const { data: sessions = [] } = useSessions({ groupId: group._id });
+  // Courses that already have held sessions are history: pinned in the editor and protected by the server.
+  const taught = useMemo(() => {
+    const counts: Record<string, number> = {};
+    const now = Date.now();
+    for (const s of sessions) {
+      const held = s.status !== SessionStatus.SCHEDULED || new Date(s.startsAt).getTime() <= now;
+      if (held && s.status !== SessionStatus.CANCELLED && s.courseId) counts[s.courseId] = (counts[s.courseId] ?? 0) + 1;
+    }
+    return counts;
+  }, [sessions]);
   const dirty = JSON.stringify(items) !== JSON.stringify(fromGroup(group));
   const busy = setCourses.isPending || redistribute.isPending;
 
@@ -38,7 +53,37 @@ export function GroupCurriculumCard({ group, disabled }: { group: IGroup; disabl
         <CardDescription>{t('curriculum.groupHint')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <CurriculumEditor value={items} onChange={setItems} catalog={catalog} disabled={disabled} />
+        {items.length === 0 && !disabled ? (
+          <div className="space-y-3 rounded-lg border border-dashed p-4 text-sm">
+            <p className="font-medium">{t('curriculum.noneTitle')}</p>
+            {catalog.length > 0 ? (
+              <>
+                <p className="text-muted-foreground">{t('curriculum.noneFillHint', { count: catalog.length })}</p>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() =>
+                    setItems(
+                      catalog
+                        .toSorted((a, b) => a.order - b.order)
+                        .map((c) => ({ courseId: c._id, sessionCount: c.suggestedSessions ?? DEFAULT_SESSION_COUNT }))
+                    )
+                  }>
+                  {t('curriculum.fillFromProgram')}
+                </Button>
+              </>
+            ) : (
+              <>
+                <p className="text-muted-foreground">{t('curriculum.noneNoCatalog')}</p>
+                <Button asChild type="button" size="sm" variant="outline">
+                  <Link href={ROUTE_ORG_ACADEMICS_PROGRAM(group.programId)}>{t('curriculum.openProgram')}</Link>
+                </Button>
+              </>
+            )}
+          </div>
+        ) : null}
+        <CurriculumEditor value={items} onChange={setItems} catalog={catalog} disabled={disabled} taught={taught} />
+        {dirty && !disabled ? <p className="text-muted-foreground text-xs">{t('curriculum.unsaved')}</p> : null}
         {disabled ? null : (
           <div className="flex flex-wrap gap-2">
             <Button

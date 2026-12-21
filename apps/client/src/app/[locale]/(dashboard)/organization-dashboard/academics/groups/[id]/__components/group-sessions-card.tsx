@@ -1,5 +1,6 @@
 'use client';
 
+import { Lock } from 'lucide-react';
 import { LoadingState } from '@/components/atoms/loading-state';
 import { useLocale, useTranslations } from 'next-intl';
 import { SessionStatus } from '@darnozom/shared-types';
@@ -42,9 +43,12 @@ import { RescheduleSessionDialog } from './reschedule-session-dialog';
 export function GroupSessionsCard({
   group,
   canManage,
+  canPickCourse = canManage,
 }: {
   group: IGroupDetail;
   canManage: boolean;
+  /** The group's own teacher may re-plan courses too, not only group editors. */
+  canPickCourse?: boolean;
 }) {
   const t = useTranslations('Academics');
   const locale = useLocale();
@@ -54,10 +58,8 @@ export function GroupSessionsCard({
   const rescheduleSession = useRescheduleSession();
   const deleteSession = useDeleteSession();
   const setSessionCourse = useSetSessionCourse();
-  const { data: catalog = [] } = useCourses({
-    programId: group.programId,
-    levelId: group.levelId,
-  });
+  // Every course of the org, so a course borrowed from another level still shows its name.
+  const { data: catalog = [] } = useCourses({});
   const AUTO = 'auto';
   const courseName = new Map(catalog.map((c) => [c._id, c.name]));
 
@@ -98,7 +100,7 @@ export function GroupSessionsCard({
                     {formatSessionTime(session.startsAt, locale, group.timezone)}
                   </TableCell>
                   <TableCell>
-                    {canManage && session.status === SessionStatus.SCHEDULED ? (
+                    {canPickCourse && session.status === SessionStatus.SCHEDULED ? (
                       <Select
                         value={session.courseId ?? AUTO}
                         disabled={setSessionCourse.isPending}
@@ -121,7 +123,14 @@ export function GroupSessionsCard({
                         </SelectContent>
                       </Select>
                     ) : (
-                      (session.courseId && courseName.get(session.courseId)) || '—'
+                      <span
+                        className="inline-flex items-center gap-1"
+                        title={session.status === SessionStatus.SCHEDULED ? undefined : t('sessions.courseLocked')}>
+                        {(session.courseId && courseName.get(session.courseId)) || '—'}
+                        {session.status === SessionStatus.SCHEDULED ? null : (
+                          <Lock className="text-muted-foreground size-3" aria-label={t('sessions.courseLocked')} />
+                        )}
+                      </span>
                     )}
                   </TableCell>
                   <TableCell>

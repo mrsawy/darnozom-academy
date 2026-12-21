@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingState } from '@/components/atoms/loading-state';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -40,7 +40,16 @@ import { RecordPaymentDialog } from './record-payment-dialog';
 import { PaymentDetailsDialog } from './payment-details-dialog';
 import { Link } from '@/i18n/navigation';
 
-export function SubscriptionsCard({ group, disabled }: { group: IGroupDetail; disabled: boolean }) {
+export function SubscriptionsCard({
+  group,
+  disabled,
+  embedded = false,
+}: {
+  group: IGroupDetail;
+  disabled: boolean;
+  /** Render without its own Card so a parent card can group it with siblings. */
+  embedded?: boolean;
+}) {
   const t = useTranslations('Billing');
   const locale = useLocale();
   const { data: subscriptions = [], isLoading } = useGroupSubscriptions(group._id);
@@ -66,8 +75,10 @@ export function SubscriptionsCard({ group, disabled }: { group: IGroupDetail; di
 
   const paymentStatusMap = new Map(group.students.map((s) => [s.studentId, s.paymentStatus]));
 
+  const Wrapper = embedded ? Fragment : Card;
+
   return (
-    <Card>
+    <Wrapper>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>{t('subscriptions')}</CardTitle>
         <div className="flex items-center gap-2">
@@ -239,6 +250,6 @@ export function SubscriptionsCard({ group, disabled }: { group: IGroupDetail; di
           }}
         />
       ) : null}
-    </Card>
+    </Wrapper>
   );
 }

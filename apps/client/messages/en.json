@@ -5037,6 +5037,7 @@
     "groupCoursesInvalid": "The group courses are not valid.",
     "groupCoursesLocked": "The courses of this group can no longer be changed.",
     "sessionCourseNotInGroup": "That course is not part of this group.",
+    "groupCourseAlreadyTaught": "This course has already been taught in this group, so it cannot be removed or given fewer sessions than were held.",
     "sessionCourseLocked": "This session's course can no longer be changed.",
     "STUDENT_NOT_IN_GROUP": "The student is not in this group.",
     "CERTIFICATE_ALREADY_EXISTS": "This student already has this certificate.",
@@ -7687,6 +7688,7 @@
       }
     },
     "sessions": {
+      "courseLocked": "This session has been held, so its course can no longer be changed.",
       "title": "Sessions",
       "empty": "No sessions yet.",
       "start": "Start group",
@@ -7838,6 +7840,15 @@
       "empty": "No courses yet.",
       "add": "Add a course",
       "total": "Total: {count} sessions",
+      "noneTitle": "This group has no courses yet",
+      "noneFillHint": "The program has {count} courses for this level. Add them in one click, then drag to reorder; the sessions are shared between them in blocks, in this order.",
+      "fillFromProgram": "Add the program's courses",
+      "noneNoCatalog": "The program has no courses for this level yet. Add them on the program page, then come back.",
+      "openProgram": "Open the program",
+      "unsaved": "You have unsaved changes. Press Save to apply them to the upcoming sessions.",
+      "taughtSome": "{done} of {total} sessions taught — pinned",
+      "taughtDone": "All {total} sessions taught — pinned",
+      "cannotRemoveTaught": "This course has already been taught, so it stays.",
       "redistribute": "Redistribute future sessions",
       "resetManual": "Redistribute and reset manual picks"
     },

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { FinalResult, GroupStatus, GroupStudentStatus } from '@darnozom/shared-types';
 import { Button } from '@/components/atoms/button';
@@ -28,7 +28,16 @@ import { StudentDetailDialog } from './student-detail-dialog';
 
 const isWithdrawn = (student: IGroupStudent) => student.status === GroupStudentStatus.WITHDRAWN;
 
-export function StudentsCard({ group, disabled }: { group: IGroupDetail; disabled: boolean }) {
+export function StudentsCard({
+  group,
+  disabled,
+  embedded = false,
+}: {
+  group: IGroupDetail;
+  disabled: boolean;
+  /** Render without its own Card so a parent card can group it with siblings. */
+  embedded?: boolean;
+}) {
   const t = useTranslations('Academics');
   const tCert = useTranslations('Certificates');
   const [search, setSearch] = useState('');
@@ -64,8 +73,10 @@ export function StudentsCard({ group, disabled }: { group: IGroupDetail; disable
 
   const started = group.status === GroupStatus.RUNNING || group.status === GroupStatus.COMPLETED;
 
+  const Wrapper = embedded ? Fragment : Card;
+
   return (
-    <Card>
+    <Wrapper>
       <CardHeader>
         <CardTitle>{`${t('students.title')} (${group.students.length})`}</CardTitle>
       </CardHeader>
@@ -192,6 +203,6 @@ export function StudentsCard({ group, disabled }: { group: IGroupDetail; disable
           if (!open) setSelectedStudentId(null);
         }}
       />
-    </Card>
+    </Wrapper>
   );
 }

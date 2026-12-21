@@ -96,6 +96,14 @@ export class GroupCurriculumService {
     const courses = input.map((entry, index) => ({ courseId: oid(entry.courseId), order: index + 1, sessionCount: entry.sessionCount }));
     const totalSessions = this.totalOf(courses);
     const running = group.status === GroupStatus.RUNNING;
+    if (running) {
+      // A course that has already been taught stays, and keeps at least the sessions already held.
+      const held = await this.schedule.heldCountsByCourse(group._id);
+      for (const [courseId, count] of held) {
+        const entry = courses.find((c) => String(c.courseId) === courseId);
+        if (!entry || entry.sessionCount < count) throw new ConflictException(AcademicsErrors.GROUP_COURSE_ALREADY_TAUGHT);
+      }
+    }
     const totalChanged = totalSessions !== (group.totalSessions ?? null);
     if (totalChanged && group.plannedSessions?.length && !running) throw new ConflictException(AcademicsErrors.IMPORTED_SESSION_PLAN_LOCKED);
     if (running && totalSessions === null) throw new BadRequestException(AcademicsErrors.GROUP_TOTAL_SESSIONS_REQUIRED);
