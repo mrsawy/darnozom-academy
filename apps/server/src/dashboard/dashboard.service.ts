@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { FilterQuery, Model, Types } from 'mongoose';
 import {
   IAdminDashboardCounts,
   IAttentionItem,
@@ -192,8 +192,13 @@ export class DashboardService {
     };
   }
 
+  /** Managers and owners see every task of the organization; everyone else only their own (as on the My tasks page). */
+  private _taskScope(userId: string, seesAll: boolean): FilterQuery<Task> {
+    return seesAll ? {} : { assigneeId: new Types.ObjectId(userId) };
+  }
+
   /** The first rows behind one "needs follow-up" count, oldest first, so the modal can show what is waiting. */
-  async getAttentionItems(userId: string, orgId: string, key: AttentionKey): Promise<IAttentionItem[]> {
+  async getAttentionItems(userId: string, orgId: string, key: AttentionKey, seesAllTasks = false): Promise<IAttentionItem[]> {
     const oid = new Types.ObjectId(orgId);
     const iso = (d?: Date | null) => (d ? new Date(d).toISOString() : null);
     const LIMIT = 10;
@@ -205,7 +210,7 @@ export class DashboardService {
             organizationId: oid,
             status: TaskStatus.OPEN,
             dueAt: { $lt: new Date() },
-            $or: [{ assigneeId: new Types.ObjectId(userId) }, { assigneeId: null }],
+            ...this._taskScope(userId, seesAllTasks),
           })
           .sort({ dueAt: 1 })
           .limit(LIMIT)
@@ -290,7 +295,7 @@ export class DashboardService {
     return rows[0]?.n ?? 0;
   }
 
-  async getAdminCounts(userId: string, orgId: string, _userSubjectPermissions: string[]): Promise<IAdminDashboardCounts> {
+  async getAdminCounts(userId: string, orgId: string, _userSubjectPermissions: string[], seesAllTasks = false): Promise<IAdminDashboardCounts> {
     const oid = new Types.ObjectId(orgId);
 
     const [
@@ -313,12 +318,12 @@ export class DashboardService {
         { $group: { _id: '$status', count: { $sum: 1 } } },
       ]),
       this.taskModel.countDocuments({ organizationId: oid, status: TaskStatus.OPEN }),
-      // Same set the "My tasks" page lists: the caller's own tasks plus the unassigned ones.
+      // Same set the "My tasks" page lists for this user.
       this.taskModel.countDocuments({
         organizationId: oid,
         status: TaskStatus.OPEN,
         dueAt: { $lt: new Date() },
-        $or: [{ assigneeId: new Types.ObjectId(userId) }, { assigneeId: null }],
+        ...this._taskScope(userId, seesAllTasks),
       }),
       this._contentAwaitingSharia(oid),
       this.familyPaymentModel.countDocuments({ organizationId: oid, status: FamilyPaymentState.PENDING_REVIEW }),

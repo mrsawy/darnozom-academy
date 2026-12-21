@@ -27,6 +27,8 @@ export class TaskService {
     if (isManager(actor)) or.push({ assigneeId: null });
 
     const filter: FilterQuery<Task> = { organizationId: oid(actor.organizationId), $or: or };
+    // The dashboard's overdue chip counts every task for managers, so its page must list them too.
+    if (query.overdue && isManager(actor)) delete filter.$or;
     if (query.status) filter.status = query.status;
     if (query.groupId) filter.groupId = oid(query.groupId);
     if (query.overdue) Object.assign(filter, { status: TaskStatus.OPEN, dueAt: { $lt: new Date() } });

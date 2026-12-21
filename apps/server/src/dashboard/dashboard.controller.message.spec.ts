@@ -38,7 +38,7 @@ describe('DashboardController', () => {
       userPayload: { _id: 'u1', organizationId: 'o1', roleName: 'OWNER', permissions: [] },
     } as unknown as IUserContext;
     const result = await controller.getAdminDashboard(ctx);
-    expect(mockService.getAdminCounts).toHaveBeenCalledWith('u1', 'o1', []);
+    expect(mockService.getAdminCounts).toHaveBeenCalledWith('u1', 'o1', [], true);
   });
 
   it('getTeacherDashboard delegates to service', async () => {
