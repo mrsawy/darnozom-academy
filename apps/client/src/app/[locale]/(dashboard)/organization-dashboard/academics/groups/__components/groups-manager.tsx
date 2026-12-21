@@ -6,7 +6,6 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { GroupStatus } from '@darnozom/shared-types';
 import { Link, useRouter } from '@/i18n/navigation';
-import { Checkbox } from '@/components/atoms/checkbox';
 import {
   Select,
   SelectContent,
@@ -38,12 +37,10 @@ export function GroupsManager() {
   const programId = params.get('programId') ?? undefined;
   const levelId = params.get('levelId') ?? undefined;
   const [status, setStatus] = useState<string>(ALL);
-  const [atRisk, setAtRisk] = useState(false);
   const { data: groups = [], isLoading } = useGroups({
     programId,
     levelId,
     status: status === ALL ? undefined : (status as GroupStatus),
-    atRisk: atRisk || undefined,
   });
 
   return (
@@ -57,10 +54,6 @@ export function GroupsManager() {
       </div>
       <AcademicHierarchyNotice />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={atRisk} onCheckedChange={(value) => setAtRisk(value === true)} />
-          {t('tasks.atRisk')}
-        </label>
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger className="w-48" aria-label={t('groups.status')}>
             <SelectValue />

@@ -73,7 +73,6 @@ describe('DashboardService', () => {
 
   it('getAdminCounts returns zero counts for empty collections', async () => {
     const result = await service.getAdminCounts('userId', '507f1f77bcf86cd799439011', []);
-    expect(result.atRiskGroups).toBe(0);
     expect(result.openTasks).toBe(0);
   });
 

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { AtRiskReason, GroupStatus, ReadinessKey, TaskKind, TaskStatus, TASK_ESCALATION_HOURS } from '@darnozom/shared-types';
+import { GroupStatus, ReadinessKey, TaskKind, TaskStatus, TASK_ESCALATION_HOURS } from '@darnozom/shared-types';
 import { withNotDeletedFilter } from 'src/utils/soft-delete';
 import { computeReadiness } from '../domain/readiness';
 import { reachedMilestones } from '../domain/milestones';
@@ -10,7 +10,6 @@ import { GroupLean } from '../group/group.types';
 import { Task } from './entities/task.entity';
 import { TaskLean } from './task.types';
 import { TaskNotificationService } from './task-notification.service';
-import { TaskRiskService } from './task-risk.service';
 import { TaskUserService } from './task-user.service';
 
 const DUPLICATE_KEY = 11_000;
@@ -23,8 +22,7 @@ export class TaskGenerationService {
     @InjectModel(Task.name) private readonly taskModel: Model<Task>,
     @InjectModel(Group.name) private readonly groupModel: Model<Group>,
     private readonly notifications: TaskNotificationService,
-    private readonly users: TaskUserService,
-    private readonly risk: TaskRiskService
+    private readonly users: TaskUserService
   ) {}
 
   /** Creates a task for every missing readiness item of every group past a milestone. Returns how many. */
@@ -57,8 +55,7 @@ export class TaskGenerationService {
       .map((item) => item.key);
 
     if (group.coordinatorId == null) {
-      // Nobody can receive the tasks, so the group itself is the problem (spec §5.1, assumption A3).
-      await this.risk.flag(group._id, AtRiskReason.NO_COORDINATOR, now);
+      // Nobody can receive the tasks, so none are created until a coordinator is assigned.
       return 0;
     }
     if (missing.length === 0) return 0;

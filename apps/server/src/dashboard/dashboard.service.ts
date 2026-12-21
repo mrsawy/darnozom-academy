@@ -57,7 +57,7 @@ export class DashboardService {
       this.programModel.find({ organizationId: oid, deletedAt: null }, { name: 1 }).lean(),
       this.groupModel
         .find({ organizationId: oid, deletedAt: null, status: { $ne: GroupStatus.CANCELLED } })
-        .select('programId teacherId status atRisk students.studentId students.status')
+        .select('programId teacherId status students.studentId students.status')
         .lean(),
       this.sessionModel
         .find({
@@ -97,13 +97,11 @@ export class DashboardService {
     const teacherStudents = new Map<string, Set<string>>();
     const perProgram = new Map<string, { groups: number; running: number; students: Set<string>; groupIds: string[] }>();
     let runningGroups = 0;
-    let atRiskGroups = 0;
 
     for (const g of groups) {
       const active = (g.students ?? []).filter((st) => st.status === GroupStudentStatus.ACTIVE).map((st) => String(st.studentId));
       const isRunning = g.status === GroupStatus.RUNNING;
       if (isRunning) runningGroups += 1;
-      if (g.atRisk) atRiskGroups += 1;
       active.forEach((id) => activeStudentIds.add(id));
       if (g.teacherId) {
         const tid = String(g.teacherId);
@@ -158,7 +156,6 @@ export class DashboardService {
         runningGroups,
         activeStudents: activeStudentIds.size,
         teachers: teacherIds.length,
-        atRiskGroups,
       },
       certificates: { issued: issuedCertificates.length, byType: certificatesByType },
       programs: programs
@@ -196,7 +193,6 @@ export class DashboardService {
 
     const [
       groupsByStatus,
-      atRiskGroups,
       todaySessions,
       openTasks,
       overdueTasks,
@@ -210,7 +206,6 @@ export class DashboardService {
         { $match: { organizationId: oid, deletedAt: null } },
         { $group: { _id: '$status', count: { $sum: 1 } } },
       ]),
-      this.groupModel.countDocuments({ organizationId: oid, atRisk: true, deletedAt: null }),
       this.sessionModel.aggregate<{ _id: string; count: number }>([
         { $match: { organizationId: oid, startsAt: this._todayRange(), deletedAt: null } },
         { $group: { _id: '$status', count: { $sum: 1 } } },
@@ -226,7 +221,6 @@ export class DashboardService {
 
     return {
       groupsByStatus: Object.fromEntries(groupsByStatus.map((g) => [g._id, g.count])),
-      atRiskGroups,
       todaySessions: Object.fromEntries(todaySessions.map((s) => [s._id, s.count])),
       openTasks,
       overdueTasks,

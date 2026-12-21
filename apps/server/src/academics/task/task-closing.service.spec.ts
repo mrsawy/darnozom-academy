@@ -16,8 +16,7 @@ const group = (overrides: Record<string, unknown> = {}) => ({
 
 const makeService = (modifiedCount = 1) => {
   const taskModel = { updateMany: jest.fn(() => ({ exec: async () => ({ modifiedCount }) })) };
-  const risk = { refresh: jest.fn().mockResolvedValue(null), flag: jest.fn().mockResolvedValue(null) };
-  return { service: new TaskClosingService(taskModel as never, risk as never), taskModel, risk };
+  return { service: new TaskClosingService(taskModel as never), taskModel };
 };
 
 describe('TaskClosingService.closeDoneItems', () => {
@@ -40,18 +39,12 @@ describe('TaskClosingService.closeDoneItems', () => {
   });
 
   it('writes nothing when every item is still missing', async () => {
-    const { service, taskModel, risk } = makeService();
+    const { service, taskModel } = makeService();
     const nothingDone = group({ teacherId: null, students: [], contentSent: { done: false }, meetingLink: null });
     await expect(service.closeDoneItems(nothingDone, NOW)).resolves.toBe(0);
     expect(taskModel.updateMany).not.toHaveBeenCalled();
-    expect(risk.refresh).not.toHaveBeenCalled();
   });
 
-  it('refreshes the at-risk flag after closing, so a cleared group stops being flagged', async () => {
-    const { service, risk } = makeService(2);
-    await service.closeDoneItems(group(), NOW);
-    expect(risk.refresh).toHaveBeenCalledWith(GROUP, NOW);
-  });
 });
 
 describe('TaskClosingService.closeAll', () => {
@@ -73,9 +66,4 @@ describe('TaskClosingService.closeAll', () => {
     expect(update.$set['status']).toBe(TaskStatus.CANCELLED);
   });
 
-  it('refreshes the at-risk flag so a started group is not left flagged', async () => {
-    const { service, risk } = makeService(2);
-    await service.closeAll(GROUP, TaskClosedReason.GROUP_STARTED, NOW);
-    expect(risk.refresh).toHaveBeenCalledWith(GROUP, NOW);
-  });
 });

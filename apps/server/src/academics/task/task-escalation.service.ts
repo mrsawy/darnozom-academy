@@ -1,12 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { AtRiskReason, TaskStatus, TASK_ESCALATION_HOURS, TASK_MAX_ESCALATION_LEVEL } from '@darnozom/shared-types';
+import { TaskStatus, TASK_ESCALATION_HOURS, TASK_MAX_ESCALATION_LEVEL } from '@darnozom/shared-types';
 import { Group } from '../group/entities/group.entity';
 import { Task } from './entities/task.entity';
 import { TaskLean } from './task.types';
 import { TaskNotificationService } from './task-notification.service';
-import { TaskRiskService } from './task-risk.service';
 import { TaskUserService } from './task-user.service';
 
 interface GroupForEscalation {
@@ -25,8 +24,7 @@ export class TaskEscalationService {
     @InjectModel(Task.name) private readonly taskModel: Model<Task>,
     @InjectModel(Group.name) private readonly groupModel: Model<Group>,
     private readonly notifications: TaskNotificationService,
-    private readonly users: TaskUserService,
-    private readonly risk: TaskRiskService
+    private readonly users: TaskUserService
   ) {}
 
   /** Moves every overdue task one level up the chain. Returns how many were moved or reassigned. */
@@ -63,10 +61,7 @@ export class TaskEscalationService {
     if (task.escalationLevel >= TASK_MAX_ESCALATION_LEVEL) return false;
 
     if (task.escalationLevel === 0) {
-      if (group.coordinatorId == null) {
-        // Seat is empty — the group itself is the problem (Review Focus 5).
-        await this.risk.flag(group._id, AtRiskReason.NO_COORDINATOR, now);
-      } else if (String(group.coordinatorId) !== String(task.assigneeId)) {
+      if (group.coordinatorId != null && String(group.coordinatorId) !== String(task.assigneeId)) {
         // Seat changed hands; give the new coordinator their own window before escalating.
         await this.apply(task, { assigneeId: group.coordinatorId, dueAt: nextDue });
         await this.notifications.taskAssigned(task, group.name, [String(group.coordinatorId)]);
@@ -81,7 +76,6 @@ export class TaskEscalationService {
     const recipients = toLevel === 1 ? [String(group.supervisorId)] : await this.users.managerIdsInOrg(group.organizationId);
     await this.notifications.taskEscalated({ ...task, escalationLevel: toLevel }, group.name, recipients);
 
-    if (toLevel === TASK_MAX_ESCALATION_LEVEL) await this.risk.flag(group._id, AtRiskReason.TASK_ESCALATED, now);
     return true;
   }
 

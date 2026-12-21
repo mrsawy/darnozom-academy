@@ -4,7 +4,6 @@ import { Model, Types } from 'mongoose';
 import { ReadinessKey, TaskClosedReason, TaskStatus } from '@darnozom/shared-types';
 import { computeReadiness, ReadinessInput } from '../domain/readiness';
 import { Task } from './entities/task.entity';
-import { TaskRiskService } from './task-risk.service';
 
 const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 
@@ -13,8 +12,7 @@ type GroupForClosing = ReadinessInput & { _id: Types.ObjectId };
 @Injectable()
 export class TaskClosingService {
   constructor(
-    @InjectModel(Task.name) private readonly taskModel: Model<Task>,
-    private readonly risk: TaskRiskService
+    @InjectModel(Task.name) private readonly taskModel: Model<Task>
   ) {}
 
   /** Closes the open tasks whose readiness item is now done. Returns how many closed (spec §5.2). */
@@ -33,7 +31,6 @@ export class TaskClosingService {
         { $set: { status: TaskStatus.DONE, closedAt: now, closedReason: TaskClosedReason.ITEM_DONE } }
       )
       .exec();
-    await this.risk.refresh(group._id, now);
     return result.modifiedCount;
   }
 
@@ -49,7 +46,6 @@ export class TaskClosingService {
     const result = await this.taskModel
       .updateMany({ groupId: oid(groupId), status: TaskStatus.OPEN }, { $set: { status: TaskStatus.CANCELLED, closedAt: now, closedReason: reason } })
       .exec();
-    await this.risk.refresh(groupId, now);
     return result.modifiedCount;
   }
 }

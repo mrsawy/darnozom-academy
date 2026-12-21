@@ -56,7 +56,6 @@ export interface ITeacherDashboardData {
 
 export interface IAdminDashboardCounts {
   groupsByStatus: Record<string, number>;
-  atRiskGroups: number;
   todaySessions: Record<string, number>;
   openTasks: number;
   overdueTasks: number;
@@ -105,8 +104,7 @@ export interface IAdminOverview {
     runningGroups: number;
     activeStudents: number;
     teachers: number;
-    atRiskGroups: number;
-  };
+    };
   /** Issued certificates, in total and by what they certify. */
   certificates: { issued: number; byType: Record<CertificateType, number> };
   programs: IOverviewProgramStat[];

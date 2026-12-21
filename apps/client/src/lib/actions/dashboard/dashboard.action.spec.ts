@@ -16,10 +16,10 @@ describe('dashboard actions', () => {
   });
 
   it('getAdminDashboard calls dashboard.admin', async () => {
-    mockNats.mockResolvedValueOnce({ atRiskGroups: 2 } as any);
+    mockNats.mockResolvedValueOnce({ openTasks: 2 } as any);
     const result = await getAdminDashboard();
     expect(mockNats).toHaveBeenCalledWith('dashboard.admin', {});
-    expect(result).toEqual({ atRiskGroups: 2 });
+    expect(result).toEqual({ openTasks: 2 });
   });
 
   it('getTeacherDashboard calls dashboard.teacher', async () => {

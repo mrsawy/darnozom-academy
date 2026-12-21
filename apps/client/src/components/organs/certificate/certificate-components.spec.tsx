@@ -73,9 +73,6 @@ const mockGroup: IGroupDetail = {
   students: [],
   status: 'COMPLETED' as any,
   readiness: { ready: true } as any,
-  atRisk: false,
-  atRiskSince: null,
-  atRiskReason: null,
   people: { 'student-1': 'Ahmed Ali' },
 };
 

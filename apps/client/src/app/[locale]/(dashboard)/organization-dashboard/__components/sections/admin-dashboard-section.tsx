@@ -162,7 +162,7 @@ export function AdminDashboardSection() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
           title={t('overview.programs')}
           value={totals.programs}
@@ -179,11 +179,6 @@ export function AdminDashboardSection() {
           href={ROUTE_ORG_USERS}
         />
         <Kpi title={t('overview.teachers')} value={totals.teachers} href={ROUTE_ORG_USERS} />
-        <Kpi
-          title={t('atRiskGroups')}
-          value={totals.atRiskGroups}
-          href={`${ROUTE_ORG_ACADEMICS_GROUPS}?atRisk=true`}
-        />
       </div>
 
       {attention.length > 0 && (

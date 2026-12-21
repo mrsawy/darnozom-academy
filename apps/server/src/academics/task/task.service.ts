@@ -7,7 +7,6 @@ import { computeReadiness, ReadinessInput } from '../domain/readiness';
 import { Group } from '../group/entities/group.entity';
 import { Task } from './entities/task.entity';
 import { TaskLean, TaskView } from './task.types';
-import { TaskRiskService } from './task-risk.service';
 import { FindTasksPayload } from './dto/task.dto';
 
 const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
@@ -19,8 +18,7 @@ type GroupForTask = ReadinessInput & { _id: Types.ObjectId; name: string };
 export class TaskService {
   constructor(
     @InjectModel(Task.name) private readonly taskModel: Model<Task>,
-    @InjectModel(Group.name) private readonly groupModel: Model<Group>,
-    private readonly risk: TaskRiskService
+    @InjectModel(Group.name) private readonly groupModel: Model<Group>
   ) {}
 
   /** The caller's queue: their own tasks, plus the manager queue when they hold MANAGER or OWNER. */
@@ -75,7 +73,6 @@ export class TaskService {
         { $set: { status: TaskStatus.DONE, closedAt: now, closedReason: TaskClosedReason.ITEM_DONE } }
       )
       .exec();
-    await this.risk.refresh(task.groupId, now);
     return { ...task, status: TaskStatus.DONE, closedAt: now, closedReason: TaskClosedReason.ITEM_DONE, groupName: group.name };
   }
 

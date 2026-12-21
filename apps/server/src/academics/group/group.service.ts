@@ -25,7 +25,6 @@ import { GroupCurriculumService } from './group-curriculum.service';
 import { CreateGroupDto, FindGroupsPayload, UpdateGroupDto } from './dto/group.dto';
 import { Group } from './entities/group.entity';
 import { GroupStateService } from './group-state.service';
-import { buildGroupFilter } from './group-filter';
 import { assertStaffAssignable } from './group-staff';
 import { GroupTeacherService } from './group-teacher.service';
 import { GroupDetailView, GroupLean, GroupView } from './group.types';
@@ -108,7 +107,7 @@ export class GroupService {
   async findAll(actor: AcademicsActor, query: FindGroupsPayload): Promise<GroupView[]> {
     const resolved = await this.resolveScope(actor, query.childId);
     if (!resolved) return [];
-    const requested: FilterQuery<Group> = { ...buildGroupFilter(query) };
+    const requested: FilterQuery<Group> = {};
     if (query.programId) requested.programId = oid(query.programId);
     if (query.levelId) requested.levelId = oid(query.levelId);
     if (query.courseId) requested['courses.courseId'] = oid(query.courseId);

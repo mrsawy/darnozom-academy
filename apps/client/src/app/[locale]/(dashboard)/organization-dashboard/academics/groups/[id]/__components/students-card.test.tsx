@@ -48,9 +48,6 @@ const group = (paymentStatus: GroupPaymentStatus): IGroupDetail => ({
   ],
   status: GroupStatus.FORMING,
   readiness: { ready: false, items: [] },
-  atRisk: false,
-  atRiskSince: null,
-  atRiskReason: null,
   people: { s1: 'Student One' },
 });
 

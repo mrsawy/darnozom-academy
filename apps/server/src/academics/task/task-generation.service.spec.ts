@@ -1,4 +1,4 @@
-import { AtRiskReason, GroupPaymentStatus, GroupStatus, GroupStudentStatus, ReadinessKey, TaskStatus } from '@darnozom/shared-types';
+import { GroupPaymentStatus, GroupStatus, GroupStudentStatus, ReadinessKey, TaskStatus } from '@darnozom/shared-types';
 import { Types } from 'mongoose';
 import { TaskGenerationService } from './task-generation.service';
 
@@ -49,9 +49,8 @@ const makeService = (groups: Record<string, unknown>[], startDate: Date, existin
   };
   const notifications = { taskAssigned: jest.fn().mockResolvedValue(null), taskEscalated: jest.fn().mockResolvedValue(null) };
   const users = { managerIdsInOrg: jest.fn(async () => []) };
-  const risk = { flag: jest.fn().mockResolvedValue(null), refresh: jest.fn().mockResolvedValue(null) };
-  const service = new TaskGenerationService(taskModel as never, groupModel as never, notifications as never, users as never, risk as never);
-  return { service, taskModel, groupModel, notifications, created, risk };
+  const service = new TaskGenerationService(taskModel as never, groupModel as never, notifications as never, users as never);
+  return { service, taskModel, groupModel, notifications, created };
 };
 
 const START = new Date('2026-03-15T00:00:00.000Z');
@@ -117,13 +116,12 @@ describe('TaskGenerationService.run', () => {
     expect(created.every((t) => String(t.groupId) === String(healthy._id))).toBe(true);
   });
 
-  it('flags a group with no coordinator at risk and creates no tasks', async () => {
+  it('creates no tasks for a group with no coordinator', async () => {
     const now = new Date('2026-03-08T00:00:00.000Z');
     const doc = groupDoc({ coordinatorId: null });
-    const { service, created, risk } = makeService([doc], START);
+    const { service, created } = makeService([doc], START);
     await expect(service.run(now)).resolves.toBe(0);
     expect(created).toHaveLength(0);
-    expect(risk.flag).toHaveBeenCalledWith(doc._id, AtRiskReason.NO_COORDINATOR, now);
   });
 
   it('notifies the coordinator once per created task', async () => {

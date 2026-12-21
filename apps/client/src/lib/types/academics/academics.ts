@@ -1,5 +1,4 @@
 import type {
-  AtRiskReason,
   AttendanceSource,
   AttendanceStatus,
   AvailabilitySlot,
@@ -120,9 +119,6 @@ export interface IGroup {
   readiness: Readiness;
   /** Inherited from the group's level. */
   ageRanges?: IAgeRangeSummary[];
-  atRisk: boolean;
-  atRiskSince: string | null;
-  atRiskReason: AtRiskReason | null;
 }
 
 export interface IGroupDetail extends IGroup {
@@ -136,7 +132,6 @@ export interface GroupQuery {
   status?: GroupStatus;
   childId?: string;
   teacherId?: string;
-  atRisk?: boolean;
 }
 
 export interface ITask {

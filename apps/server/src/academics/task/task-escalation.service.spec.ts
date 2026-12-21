@@ -1,4 +1,4 @@
-import { AtRiskReason, ReadinessKey, TaskStatus, TASK_ESCALATION_HOURS } from '@darnozom/shared-types';
+import { ReadinessKey, TaskStatus, TASK_ESCALATION_HOURS } from '@darnozom/shared-types';
 import { Types } from 'mongoose';
 import { TaskEscalationService } from './task-escalation.service';
 
@@ -40,9 +40,8 @@ const makeService = (tasks: Record<string, unknown>[], groupOverrides: Record<st
   };
   const notifications = { taskAssigned: jest.fn().mockResolvedValue(null), taskEscalated: jest.fn().mockResolvedValue(null) };
   const users = { managerIdsInOrg: jest.fn(async () => ['m1', 'm2']) };
-  const risk = { flag: jest.fn().mockResolvedValue(null), refresh: jest.fn().mockResolvedValue(null) };
-  const service = new TaskEscalationService(taskModel as never, groupModel as never, notifications as never, users as never, risk as never);
-  return { service, taskModel, notifications, users, risk };
+  const service = new TaskEscalationService(taskModel as never, groupModel as never, notifications as never, users as never);
+  return { service, taskModel, notifications, users };
 };
 
 describe('TaskEscalationService.run', () => {
@@ -55,21 +54,19 @@ describe('TaskEscalationService.run', () => {
   });
 
   it('skips the supervisor level when the group has none', async () => {
-    const { service, taskModel, notifications, users, risk } = makeService([overdueTask()], { supervisorId: null });
+    const { service, taskModel, notifications, users } = makeService([overdueTask()], { supervisorId: null });
     await expect(service.run(NOW)).resolves.toBe(1);
     const [, update] = taskModel.updateOne.mock.calls[0] as unknown[] as [unknown, { $set: Record<string, unknown> }];
     expect(update.$set).toEqual({ escalationLevel: 2, assigneeId: null, dueAt: NEXT_DUE });
     expect(users.managerIdsInOrg).toHaveBeenCalledWith(ORG);
     expect(notifications.taskEscalated).toHaveBeenCalledWith(expect.anything(), 'Group A', ['m1', 'm2']);
-    expect(risk.flag).toHaveBeenCalledWith(GROUP, AtRiskReason.TASK_ESCALATED, NOW);
   });
 
-  it('escalates a level-1 task to the manager queue and flags the group at risk', async () => {
-    const { service, taskModel, risk } = makeService([overdueTask({ escalationLevel: 1, assigneeId: SUPERVISOR })]);
+  it('escalates a level-1 task to the manager queue', async () => {
+    const { service, taskModel } = makeService([overdueTask({ escalationLevel: 1, assigneeId: SUPERVISOR })]);
     await expect(service.run(NOW)).resolves.toBe(1);
     const [, update] = taskModel.updateOne.mock.calls[0] as unknown[] as [unknown, { $set: Record<string, unknown> }];
     expect(update.$set).toEqual({ escalationLevel: 2, assigneeId: null, dueAt: NEXT_DUE });
-    expect(risk.flag).toHaveBeenCalledWith(GROUP, AtRiskReason.TASK_ESCALATED, NOW);
   });
 
   it('leaves a level-2 task where it is', async () => {
@@ -88,10 +85,9 @@ describe('TaskEscalationService.run', () => {
     expect(notifications.taskAssigned).toHaveBeenCalledWith(expect.anything(), 'Group A', [String(newCoordinator)]);
   });
 
-  it('flags the group and escalates when the coordinator seat is now empty', async () => {
-    const { service, taskModel, risk } = makeService([overdueTask()], { coordinatorId: null });
+  it('escalates when the coordinator seat is now empty', async () => {
+    const { service, taskModel } = makeService([overdueTask()], { coordinatorId: null });
     await expect(service.run(NOW)).resolves.toBe(1);
-    expect(risk.flag).toHaveBeenCalledWith(GROUP, AtRiskReason.NO_COORDINATOR, NOW);
     const [, upd2] = taskModel.updateOne.mock.calls[0] as unknown[] as [unknown, { $set: Record<string, unknown> }];
     expect(upd2.$set['escalationLevel']).toBe(1);
   });

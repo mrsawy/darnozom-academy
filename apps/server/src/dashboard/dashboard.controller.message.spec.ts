@@ -8,7 +8,6 @@ describe('DashboardController', () => {
   let controller: DashboardController;
   const mockService = {
     getAdminCounts: jest.fn().mockResolvedValue({
-      atRiskGroups: 0,
       openTasks: 0,
       overdueTasks: 0,
       groupsByStatus: {},
@@ -40,7 +39,6 @@ describe('DashboardController', () => {
     } as unknown as IUserContext;
     const result = await controller.getAdminDashboard(ctx);
     expect(mockService.getAdminCounts).toHaveBeenCalledWith('u1', 'o1', []);
-    expect(result.atRiskGroups).toBe(0);
   });
 
   it('getTeacherDashboard delegates to service', async () => {

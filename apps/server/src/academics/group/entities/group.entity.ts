@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
-import { AtRiskReason, FinalResult, GroupPaymentStatus, GroupStatus, GroupStudentStatus, MeetingProvider } from '@darnozom/shared-types';
+import { FinalResult, GroupPaymentStatus, GroupStatus, GroupStudentStatus, MeetingProvider } from '@darnozom/shared-types';
 import { applySoftDeleteMiddleware } from 'src/utils/soft-delete';
 
 @Schema({ _id: false })
@@ -135,15 +135,6 @@ export class Group extends Document<Types.ObjectId> {
   @Prop({ type: Types.ObjectId, ref: 'User', required: false, default: null })
   supervisorId: Types.ObjectId | null;
 
-  @Prop({ type: Boolean, default: false, index: true })
-  atRisk: boolean;
-
-  @Prop({ type: Date, required: false, default: null })
-  atRiskSince: Date | null;
-
-  @Prop({ type: String, enum: Object.values(AtRiskReason), required: false, default: null })
-  atRiskReason: AtRiskReason | null;
-
   @Prop({ type: [GroupScheduleSlotSchema], required: true })
   schedule: GroupScheduleSlot[];
 
@@ -198,7 +189,6 @@ export class Group extends Document<Types.ObjectId> {
 
 export const GroupSchema = SchemaFactory.createForClass(Group);
 GroupSchema.index({ organizationId: 1, status: 1 });
-GroupSchema.index({ organizationId: 1, atRisk: 1 });
 GroupSchema.index({ teacherId: 1, status: 1 });
 GroupSchema.index({ organizationId: 1, programId: 1, levelId: 1 });
 GroupSchema.index({ 'courses.courseId': 1 });
