@@ -229,6 +229,14 @@ export class GroupService {
         ...(startDateChanged ? { startDate: dto.startDate ? new Date(dto.startDate) : null } : {}),
       });
     }
+    if (dto.programId !== undefined && dto.programId !== String(group.programId)) {
+      const found = await this.programModel.exists(withNotDeletedFilter({ _id: oid(dto.programId), organizationId: oid(actor.organizationId) })).exec();
+      if (!found) throw new NotFoundException(AcademicsErrors.PROGRAM_NOT_FOUND);
+    }
+    if (dto.levelId !== undefined && dto.levelId !== String(group.levelId)) {
+      const found = await this.levelModel.exists(withNotDeletedFilter({ _id: oid(dto.levelId), organizationId: oid(actor.organizationId) })).exec();
+      if (!found) throw new NotFoundException(AcademicsErrors.LEVEL_NOT_FOUND);
+    }
     if (dto.coordinatorId !== undefined && dto.coordinatorId !== null) {
       assertStaffAssignable(
         await this.findOrgUser(actor, dto.coordinatorId),
@@ -243,6 +251,8 @@ export class GroupService {
     const { startDate: _startDate, ...rest } = dto;
     const changes: Record<string, unknown> = {
       ...rest,
+      ...(dto.programId === undefined ? {} : { programId: oid(dto.programId) }),
+      ...(dto.levelId === undefined ? {} : { levelId: oid(dto.levelId) }),
       ...(dto.name === undefined ? {} : { name: dto.name.trim() }),
       ...(startDateChanged ? { startDate: dto.startDate ? new Date(dto.startDate) : null } : {}),
       ...(dto.estimatedEndDate === undefined ? {} : { estimatedEndDate: dto.estimatedEndDate ? new Date(dto.estimatedEndDate) : null }),

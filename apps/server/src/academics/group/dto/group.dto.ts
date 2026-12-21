@@ -151,8 +151,16 @@ export class RedistributeGroupCoursesPayload {
   resetManual?: boolean;
 }
 
-/** Program and level cannot change; required fields may be omitted but never nulled. */
+/** Required fields may be omitted but never nulled. Program and level can change; the courses are updated separately. */
 export class UpdateGroupDto {
+  @IsOptional()
+  @IsMongoId()
+  programId?: string;
+
+  @IsOptional()
+  @IsMongoId()
+  levelId?: string;
+
   @OptionalNonNull()
   @IsString()
   @IsNotEmpty()

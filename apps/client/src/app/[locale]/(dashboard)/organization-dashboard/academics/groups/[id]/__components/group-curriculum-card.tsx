@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { SessionStatus } from '@darnozom/shared-types';
 import { Button } from '@/components/atoms/button';
@@ -14,6 +14,7 @@ import {
   useSetGroupCourses,
 } from '@/lib/hooks/academics/use-academics.hook';
 import type { IGroup } from '@/lib/types/academics/academics';
+import { ChangeGroupTrackDialog } from './change-group-track-dialog';
 import { DEFAULT_SESSION_COUNT, CurriculumEditor, type CurriculumItem } from '../../../__components/curriculum-editor';
 
 function fromGroup(group: IGroup): CurriculumItem[] {
@@ -43,14 +44,20 @@ export function GroupCurriculumCard({ group, disabled }: { group: IGroup; disabl
     }
     return counts;
   }, [sessions]);
+  // Follow the server after a save or a program/level change, unless the user has edits in flight.
+  const serverKey = JSON.stringify(fromGroup(group));
+  useEffect(() => setItems(fromGroup(group)), [serverKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(items) !== JSON.stringify(fromGroup(group));
   const busy = setCourses.isPending || redistribute.isPending;
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('curriculum.title')}</CardTitle>
-        <CardDescription>{t('curriculum.groupHint')}</CardDescription>
+      <CardHeader className="flex flex-row items-start justify-between gap-3">
+        <div className="space-y-1.5">
+          <CardTitle>{t('curriculum.title')}</CardTitle>
+          <CardDescription>{t('curriculum.groupHint')}</CardDescription>
+        </div>
+        {disabled ? null : <ChangeGroupTrackDialog group={group} taught={taught} />}
       </CardHeader>
       <CardContent className="space-y-4">
         {items.length === 0 && !disabled ? (

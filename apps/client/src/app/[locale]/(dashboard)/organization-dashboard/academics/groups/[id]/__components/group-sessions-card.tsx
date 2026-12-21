@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Lock } from 'lucide-react';
 import { LoadingState } from '@/components/atoms/loading-state';
 import { useLocale, useTranslations } from 'next-intl';
@@ -60,13 +61,40 @@ export function GroupSessionsCard({
   const setSessionCourse = useSetSessionCourse();
   // Every course of the org, so a course borrowed from another level still shows its name.
   const { data: catalog = [] } = useCourses({});
+  const [view, setView] = useState<'upcoming' | 'history'>('upcoming');
+  const now = Date.now();
+  const isUpcoming = (s: { status: SessionStatus; startsAt: string }) =>
+    s.status === SessionStatus.SCHEDULED && new Date(s.startsAt).getTime() > now;
+  const upcomingCount = sessions.filter((s) => isUpcoming(s)).length;
+  const shown = sessions
+    .filter((s) => (view === 'upcoming' ? isUpcoming(s) : !isUpcoming(s)))
+    .toSorted((a, b) => a.sequence - b.sequence);
   const AUTO = 'auto';
   const courseName = new Map(catalog.map((c) => [c._id, c.name]));
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>{t('sessions.title')}</CardTitle>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1.5">
+          <CardTitle>{t(view === 'upcoming' ? 'sessions.upcomingTitle' : 'sessions.title')}</CardTitle>
+          <p className="text-muted-foreground text-sm">{t('sessions.upcomingHint')}</p>
+          <div className="flex gap-2 pt-1">
+            <Button
+              type="button"
+              size="sm"
+              variant={view === 'upcoming' ? 'default' : 'outline'}
+              onClick={() => setView('upcoming')}>
+              {t('sessions.viewUpcoming', { count: upcomingCount })}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={view === 'history' ? 'default' : 'outline'}
+              onClick={() => setView('history')}>
+              {t('sessions.viewHistory', { count: sessions.length - upcomingCount })}
+            </Button>
+          </div>
+        </div>
         {canManage ? (
           <AddSessionDialog
             pending={createSession.isPending}
@@ -79,8 +107,10 @@ export function GroupSessionsCard({
       <CardContent>
         {isLoading ? (
           <LoadingState />
-        ) : sessions.length === 0 ? (
-          <p className="text-muted-foreground">{t('sessions.empty')}</p>
+        ) : shown.length === 0 ? (
+          <p className="text-muted-foreground">
+            {t(view === 'upcoming' ? 'sessions.noUpcoming' : 'sessions.empty')}
+          </p>
         ) : (
           <Table>
             <TableHeader>
@@ -93,7 +123,7 @@ export function GroupSessionsCard({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sessions.map((session) => (
+              {shown.map((session) => (
                 <TableRow key={session._id}>
                   <TableCell>{session.sequence}</TableCell>
                   <TableCell>

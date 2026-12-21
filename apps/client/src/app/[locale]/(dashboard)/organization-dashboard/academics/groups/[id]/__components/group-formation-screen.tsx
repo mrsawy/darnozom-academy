@@ -28,6 +28,7 @@ import { GroupCurriculumCard } from './group-curriculum-card';
 import { GroupAttendanceCard } from './group-attendance-card';
 import { GroupPayRuleCard } from './group-pay-rule-card';
 import { GroupSessionsCard } from './group-sessions-card';
+import { GroupSessionsPreview } from './group-sessions-preview';
 import { OpenTasksCard } from './open-tasks-card';
 import { ReadinessPanel } from './readiness-panel';
 import { StaffCard } from './staff-card';
@@ -149,13 +150,17 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
               />
             </CardContent>
           </Card>
+          {started ? (
+            <GroupSessionsCard group={group} canManage={canManage} canPickCourse={canPlanCourses} />
+          ) : (
+            <GroupSessionsPreview group={group} />
+          )}
           <GroupCurriculumCard group={group} disabled={!canPlanCourses} />
           <Card>
             <StudentsCard group={group} disabled={locked} embedded />
             <div className="border-t" />
             <SubscriptionsCard group={group} disabled={locked} embedded />
           </Card>
-          {started ? <GroupSessionsCard group={group} canManage={canManage} canPickCourse={canPlanCourses} /> : null}
           {planned.length > 0 && (
             <Card>
               <CardHeader>

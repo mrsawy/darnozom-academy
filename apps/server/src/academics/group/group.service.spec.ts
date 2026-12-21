@@ -271,6 +271,30 @@ describe('GroupService', () => {
       expect(state.syncReadiness).toHaveBeenCalledWith(groupId);
     });
 
+    it('moves a group to another program and level without touching its courses', async () => {
+      const { service, state, groupModel, programModel } = setup();
+      state.loadForWrite.mockResolvedValue(baseGroup());
+      groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 1 }));
+      const newProgram = new Types.ObjectId();
+      const newLevel = new Types.ObjectId();
+      await service.update(staff, String(groupId), { programId: String(newProgram), levelId: String(newLevel) });
+      const set = groupModel.updateOne.mock.calls[0][1].$set;
+      expect(String(set.programId)).toBe(String(newProgram));
+      expect(String(set.levelId)).toBe(String(newLevel));
+      expect(set.courses).toBeUndefined();
+      expect(programModel.exists).toHaveBeenCalled();
+    });
+
+    it('rejects a program that is not in the organization', async () => {
+      const { service, state, groupModel, programModel } = setup();
+      state.loadForWrite.mockResolvedValue(baseGroup());
+      programModel.exists.mockReturnValue(mockQuery(null));
+      await expect(service.update(staff, String(groupId), { programId: String(new Types.ObjectId()) })).rejects.toThrow(
+        new NotFoundException(AcademicsErrors.PROGRAM_NOT_FOUND)
+      );
+      expect(groupModel.updateOne).not.toHaveBeenCalled();
+    });
+
     it('only deletes forming or cancelled groups', async () => {
       const { service, state, groupModel } = setup();
       state.loadInOrg.mockResolvedValue(baseGroup({ status: GroupStatus.READY_TO_START }));
