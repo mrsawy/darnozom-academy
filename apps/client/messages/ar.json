@@ -2531,7 +2531,7 @@
       "payroll": "مستحقات المعلمين",
       "myPayStatements": "مستحقاتي الشهرية",
       "myCertificates": "شهاداتي",
-      "messageTemplates": "قوالب الرسائل",
+      "messageTemplates": "القوالب",
       "academicsCourses": "الدورات",
       "academicsSubjects": "المواد",
       "academicsCertificateTemplates": "قوالب الشهادات"
@@ -8515,6 +8515,7 @@
     }
   },
   "MessageTemplates": {
+    "tabs": { "messages": "الرسائل", "certificates": "الشهادات" },
     "pageTitle": "قوالب الرسائل",
     "pageSubtitle": "إنشاء وإدارة قوالب رسائل واتساب قابلة لإعادة الاستخدام",
     "createButton": "قالب جديد",

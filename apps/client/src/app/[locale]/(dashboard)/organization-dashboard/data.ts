@@ -67,7 +67,6 @@ import {
   ROUTE_ORG_WALLET,
   ROUTE_ORG_PRIVATE_SESSIONS,
   ROUTE_ORG_CHAT,
-  ROUTE_ORG_ACADEMICS_CERTIFICATE_TEMPLATES,
   ROUTE_ORG_ACADEMICS_COURSES,
   ROUTE_ORG_ACADEMICS_GROUPS,
   ROUTE_ORG_ACADEMICS_SUBJECTS,
@@ -86,6 +85,7 @@ import {
   ROUTE_ORG_MY_CERTIFICATES,
   ROUTE_ORG_MESSAGE_TEMPLATES,
 } from '@/lib/data/constants/routes.constants';
+import { CERTIFICATE_TEMPLATE_ROLES } from '@/lib/data/constants/template-roles.constants';
 import { CourseContentType, ORG_WIDE_GROUP_READER_ROLES, Roles } from '@darnozom/shared-types';
 
 const ACADEMIC_STRUCTURE_ROLES = [
@@ -157,13 +157,6 @@ export const data = {
           url: ROUTE_ORG_ACADEMICS_SUBJECTS,
           key: 'academics-subjects',
           icon: IconListCheck,
-          requiredRoles: ACADEMIC_STRUCTURE_ROLES,
-        },
-        {
-          titleKey: 'navMain.academicsCertificateTemplates',
-          url: ROUTE_ORG_ACADEMICS_CERTIFICATE_TEMPLATES,
-          key: 'academics-certificate-templates',
-          icon: IconSitemap,
           requiredRoles: ACADEMIC_STRUCTURE_ROLES,
         },
       ],
@@ -254,13 +247,8 @@ export const data = {
       url: ROUTE_ORG_MESSAGE_TEMPLATES,
       icon: IconMessageDots,
       key: 'message-templates',
-      requiredRoles: [
-        Roles.SUPER_ADMIN,
-        Roles.ADMIN,
-        Roles.OWNER,
-        Roles.MANAGER,
-        Roles.COORDINATOR,
-      ],
+      // The Templates page holds message and certificate templates; each tab checks its own roles.
+      requiredRoles: CERTIFICATE_TEMPLATE_ROLES,
     },
     {
       titleKey: 'navMain.courses',
