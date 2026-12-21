@@ -97,6 +97,7 @@ export class AcademicsCatalogSeeder {
         const optional = {
           ...(course.subject ? { subjectId: subjectIds.get(course.subject) } : {}),
           ...(course.suggestedSessions === undefined ? {} : { suggestedSessions: course.suggestedSessions }),
+          ...(course.description ? { description: course.description } : {}),
         };
         await this.models.courses.findOneAndUpdate({ ...key, ...active }, { $set: { order, ...optional }, $setOnInsert: key }, upsert).exec();
         courses++;
