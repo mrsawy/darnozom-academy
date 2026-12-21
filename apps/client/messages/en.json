@@ -7515,6 +7515,7 @@
       "estimatedEndDate": "Estimated end date",
       "startDate": "Start date",
       "startDateHint": "Choose the date this group starts.",
+      "pickDays": "Tap the days the group meets, then set the time and length for each day.",
       "runningScheduleHint": "This group is running. Changing the weekly slots re-plans the sessions that have not started yet; completed, past and cancelled sessions stay as they are.",
       "sectionBasics": "Group details",
       "sectionBasicsHint": "Name the group and set how many students it can hold.",
