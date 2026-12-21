@@ -7608,6 +7608,17 @@
         "2": "Manager"
       },
       "atRisk": "At risk",
+        "atRiskTitle": "Why is this group at risk?",
+      "whatToDo": "What to do",
+      "atRiskClears": "The warning clears by itself once the group has a coordinator and no open tasks.",
+      "atRiskWhy": {
+        "NO_COORDINATOR": "This group has no coordinator, so the tasks that must be finished before it starts (teacher, payments, content, meeting link) cannot be assigned to anyone.",
+        "TASK_ESCALATED": "A task that must be finished before the group starts was not completed on time and has now reached the manager."
+      },
+      "atRiskAction": {
+        "NO_COORDINATOR": "Choose a coordinator in the Staff card below.",
+        "TASK_ESCALATED": "Complete the open tasks listed on this page."
+      },
       "atRiskReason": {
         "NO_COORDINATOR": "No coordinator assigned",
         "TASK_ESCALATED": "A task reached the manager"

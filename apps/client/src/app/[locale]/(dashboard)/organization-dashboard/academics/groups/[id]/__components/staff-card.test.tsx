@@ -37,7 +37,7 @@ describe('StaffCard', () => {
     expect(screen.queryByText('tasks.atRisk')).not.toBeInTheDocument();
   });
 
-  it('shows the at-risk badge and its reason', () => {
+  it('shows the at-risk badge with why it happened and what to do', () => {
     render(
       <StaffCard
         group={{ ...group, atRisk: true, atRiskReason: AtRiskReason.NO_COORDINATOR }}
@@ -46,6 +46,7 @@ describe('StaffCard', () => {
       />
     );
     expect(screen.getByText('tasks.atRisk')).toBeInTheDocument();
-    expect(screen.getByText('tasks.atRiskReason.NO_COORDINATOR')).toBeInTheDocument();
+    expect(screen.getByText('tasks.atRiskWhy.NO_COORDINATOR')).toBeInTheDocument();
+    expect(screen.getByText('tasks.atRiskAction.NO_COORDINATOR')).toBeInTheDocument();
   });
 });
