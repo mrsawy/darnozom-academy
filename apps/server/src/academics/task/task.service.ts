@@ -61,7 +61,8 @@ export class TaskService {
 
     const mine = task.assigneeId != null && String(task.assigneeId) === actor._id;
     const managerQueue = task.assigneeId == null && isManager(actor);
-    if (!mine && !managerQueue) throw new ForbiddenException(AcademicsErrors.TASK_NOT_ASSIGNED_TO_YOU);
+    // Oversight roles (super admin, admin, owner, manager) may close any task.
+    if (!mine && !managerQueue && !hasAnyRole(actor, TASK_OVERSIGHT_ROLES)) throw new ForbiddenException(AcademicsErrors.TASK_NOT_ASSIGNED_TO_YOU);
 
     const group = await this.groupModel.findOne({ _id: task.groupId }).lean<GroupForTask>().exec();
     if (!group) throw new NotFoundException(AcademicsErrors.GROUP_NOT_FOUND);

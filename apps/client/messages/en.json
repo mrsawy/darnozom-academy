@@ -3461,6 +3461,9 @@
       "leaveConfirmMessage": "Leaving now may cancel the upload. Are you sure you want to leave?"
     },
     "errors": {
+    "taskNotAssignedToYou": "This task is assigned to someone else, so you cannot close it.",
+    "taskNotFound": "The task could not be found. It may already be closed.",
+    "readinessItemStillMissing": "The problem this task reports is still there. Fix it first, then close the task.",
       "organizationNotFound": "Organization not found",
       "videoUploadCancelledOrFailed": "Video upload was cancelled or failed",
       "assignmentTemplateFileRequired": "Please upload a template file (PDF or image) for the assignment.",
@@ -7622,6 +7625,16 @@
       "coordinator": "Coordinator",
       "supervisor": "Supervisor",
       "staff": "Staff",
+      "readinessKey": {
+        "TEACHER_ASSIGNED": { "title": "Assign a teacher", "description": "The group has no teacher yet. Open the group and pick a teacher before it starts." },
+        "MINIMUM_STUDENTS": { "title": "Add students", "description": "The group has no students yet. Add at least one student." },
+        "PAYMENTS_MADE": { "title": "Collect payments", "description": "Some students in the group have not paid yet. Follow up with them and mark their payment as paid in the group." },
+        "CONTENT_SENT": { "title": "Send the course content", "description": "The course content has not been sent to the students yet. Send it, then mark it as sent in the group." },
+        "MEETING_LINK": { "title": "Create the meeting link", "description": "The group has no meeting link. Create one so teacher and students can join the sessions." }
+      },
+      "overdueBy": "Overdue by {days, plural, one {# day} other {# days}}",
+      "openGroup": "Open the group",
+      "whatToDo": "What to do",
       "unassigned": "Not assigned"
     },
     "additionalRoles": {

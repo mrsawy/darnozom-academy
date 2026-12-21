@@ -3461,6 +3461,9 @@
       "leaveConfirmMessage": "المغادرة الآن قد تلغي الرفع. هل أنت متأكد أنك تريد المغادرة؟"
     },
     "errors": {
+    "taskNotAssignedToYou": "هذه المهمة مسندة لشخص آخر، لذلك لا يمكنك إغلاقها.",
+    "taskNotFound": "لم يتم العثور على المهمة. ربما تم إغلاقها بالفعل.",
+    "readinessItemStillMissing": "المشكلة التي تشير إليها المهمة ما زالت قائمة. عالجها أولاً ثم أغلق المهمة.",
       "organizationNotFound": "لم يتم العثور على المنظمة",
       "videoUploadCancelledOrFailed": "تم إلغاء رفع الفيديو أو فشل",
       "assignmentTemplateFileRequired": "يرجى رفع ملف نموذج (PDF أو صورة) للواجب.",
@@ -7622,6 +7625,16 @@
       "coordinator": "المنسق",
       "supervisor": "المشرف",
       "staff": "الطاقم",
+      "readinessKey": {
+        "TEACHER_ASSIGNED": { "title": "تعيين معلم", "description": "لا يوجد معلم للمجموعة بعد. افتح المجموعة واختر معلماً قبل بدايتها." },
+        "MINIMUM_STUDENTS": { "title": "إضافة طلاب", "description": "لا يوجد طلاب في المجموعة بعد. أضف طالباً واحداً على الأقل." },
+        "PAYMENTS_MADE": { "title": "تحصيل المدفوعات", "description": "بعض طلاب المجموعة لم يدفعوا بعد. تابع معهم وسجّل الدفع في المجموعة." },
+        "CONTENT_SENT": { "title": "إرسال محتوى الدورة", "description": "لم يتم إرسال محتوى الدورة للطلاب بعد. أرسله ثم علّمه كمُرسل في المجموعة." },
+        "MEETING_LINK": { "title": "إنشاء رابط الاجتماع", "description": "لا يوجد رابط اجتماع للمجموعة. أنشئ رابطاً ليتمكن المعلم والطلاب من دخول الجلسات." }
+      },
+      "overdueBy": "متأخرة بـ {days, plural, one {يوم} two {يومين} few {# أيام} other {# يوماً}}",
+      "openGroup": "فتح المجموعة",
+      "whatToDo": "المطلوب",
       "unassigned": "غير معيّن"
     },
     "additionalRoles": {
