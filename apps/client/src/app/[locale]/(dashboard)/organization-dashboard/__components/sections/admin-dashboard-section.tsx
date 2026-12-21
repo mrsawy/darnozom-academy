@@ -1,5 +1,15 @@
 'use client';
 
+import { useState } from 'react';
+import { Button } from '@/components/atoms/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/atoms/dialog';
 import { LoadingState } from '@/components/atoms/loading-state';
 import { Link } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
@@ -94,6 +104,7 @@ export function AdminDashboardSection() {
   const { data: overview, isLoading } = useAdminOverview();
   const { data: counts } = useAdminDashboard();
   const { data: user } = useAuthUser();
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   const allUserRoles = new Set([
     ...(user?.roleName ? [user.roleName] : []),
@@ -158,6 +169,7 @@ export function AdminDashboardSection() {
         ].filter((a) => a.value > 0)
       : [];
 
+  const selected = attention.find((a) => a.key === selectedKey) ?? null;
   const { totals } = overview;
 
   return (
@@ -187,15 +199,38 @@ export function AdminDashboardSection() {
             {t('overview.needsAttention')}
           </span>
           {attention.map((a) => (
-            <Link
+            <button
               key={a.key}
-              href={a.href}
+              type="button"
+              onClick={() => setSelectedKey(a.key)}
               className="bg-accent hover:bg-accent/70 rounded-full border px-3 py-1 text-xs font-medium">
               {t(a.key)}: <span className="font-bold tabular-nums">{a.value}</span>
-            </Link>
+            </button>
           ))}
         </div>
       )}
+
+      <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelectedKey(null)}>
+        <DialogContent>
+          {selected ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>{t(selected.key)}</DialogTitle>
+                <DialogDescription>{t(`attentionHint.${selected.key}`)}</DialogDescription>
+              </DialogHeader>
+              <p className="text-4xl font-bold tabular-nums">{selected.value}</p>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setSelectedKey(null)}>
+                  {t('close')}
+                </Button>
+                <Button asChild>
+                  <Link href={selected.href}>{t('attentionOpen')}</Link>
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardHeader>

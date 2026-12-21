@@ -5295,6 +5295,15 @@
     "outstandingBalance": "الرصيد المستحق",
     "payStatementsAwaitingApproval": "مستحقات بانتظار الاعتماد",
     "certificatesAwaitingReview": "شهادات بانتظار المراجعة",
+      "close": "إغلاق",
+    "attentionOpen": "فتح صفحة التفاصيل",
+    "attentionHint": {
+      "overdueTasks": "مهام انتهى موعدها ولم تُنجز بعد. افتح القائمة لترى صاحب كل مهمة وأنجزها أو أعد إسنادها.",
+      "contentAwaitingShariaReview": "محتوى دورات ينتظر موافقة المراجع الشرعي قبل أن يراه الطلاب.",
+      "certificatesAwaitingReview": "شهادات تحتاج مراجعة أسماء الطلاب قبل إصدارها.",
+      "receiptsAwaitingReview": "إيصالات دفع رفعتها الأسر وما زالت بانتظار القبول أو الرفض.",
+      "payStatementsAwaitingApproval": "كشوف مستحقات المعلمين التي ما زالت مسودة وتحتاج إلى اعتماد."
+    },
     "viewAll": "عرض الكل",
     "loading": "جاري تحميل لوحة التحكم…",
     "scheduled": "مجدولة",

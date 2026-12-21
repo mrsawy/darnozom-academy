@@ -5295,6 +5295,15 @@
     "outstandingBalance": "Outstanding Balance",
     "payStatementsAwaitingApproval": "Pay Statements Pending",
     "certificatesAwaitingReview": "Certificates to Review",
+      "close": "Close",
+    "attentionOpen": "Open details page",
+    "attentionHint": {
+      "overdueTasks": "Tasks that were due and are still not done. Open the list to see who owns each one and finish or reassign it.",
+      "contentAwaitingShariaReview": "Course content waiting for a Sharia reviewer to approve it before students can see it.",
+      "certificatesAwaitingReview": "Certificates whose student names need checking before they are issued.",
+      "receiptsAwaitingReview": "Payment receipts families uploaded that still need to be accepted or rejected.",
+      "payStatementsAwaitingApproval": "Teacher pay statements that are still drafts and need approval."
+    },
     "viewAll": "View All",
     "loading": "Loading dashboard…",
     "scheduled": "Scheduled",
