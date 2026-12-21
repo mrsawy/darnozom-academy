@@ -606,7 +606,7 @@ const MultipleSelector = React.forwardRef<MultipleSelectorRef, MultipleSelectorP
               inputRef?.current?.focus();
             }
           }}>
-          <div className="relative flex flex-wrap gap-1">
+          <div className="relative flex min-w-0 flex-1 flex-wrap gap-1">
             {selected.map((option) => {
               return (
                 <Badge

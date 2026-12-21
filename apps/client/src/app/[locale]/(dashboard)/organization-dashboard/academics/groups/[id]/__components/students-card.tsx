@@ -206,3 +206,5 @@ export function StudentsCard({
     </Wrapper>
   );
 }
+            className="bg-background border-primary/40 hover:border-primary min-h-11 border-2 shadow-sm"
+            inputProps={{ className: 'placeholder:text-foreground/60 min-w-40' }}
