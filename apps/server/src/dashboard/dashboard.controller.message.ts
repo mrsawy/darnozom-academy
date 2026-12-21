@@ -6,11 +6,11 @@ import { actorFromContext } from 'src/academics/common/actor';
 import { AuthGuard } from 'src/auth/guards/auth.guard';
 import { RpcValidationPipe } from 'src/utils/RpcValidationPipe';
 import { AttentionItemsPayload } from './dto/attention-items.dto';
-import { hasRole, Roles } from '@darnozom/shared-types';
+import { hasAnyRole, TASK_OVERSIGHT_ROLES } from '@darnozom/shared-types';
 import { DashboardService } from './dashboard.service';
 
 const isManagerOrOwner = (actor: ReturnType<typeof actorFromContext>) =>
-  hasRole(actor, Roles.MANAGER) || hasRole(actor, Roles.OWNER);
+  hasAnyRole(actor, TASK_OVERSIGHT_ROLES);
 
 @Controller()
 @UseGuards(AuthGuard)

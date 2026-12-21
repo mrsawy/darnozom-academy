@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, Types } from 'mongoose';
-import { AcademicsErrors, hasRole, Roles, TaskClosedReason, TaskStatus } from '@darnozom/shared-types';
+import { AcademicsErrors, hasAnyRole, hasRole, Roles, TASK_OVERSIGHT_ROLES, TaskClosedReason, TaskStatus } from '@darnozom/shared-types';
 import { AcademicsActor } from '../common/actor';
 import { computeReadiness, ReadinessInput } from '../domain/readiness';
 import { Group } from '../group/entities/group.entity';
@@ -28,7 +28,7 @@ export class TaskService {
 
     const filter: FilterQuery<Task> = { organizationId: oid(actor.organizationId), $or: or };
     // The dashboard's overdue chip counts every task for managers, so its page must list them too.
-    if (query.overdue && isManager(actor)) delete filter.$or;
+    if (query.overdue && hasAnyRole(actor, TASK_OVERSIGHT_ROLES)) delete filter.$or;
     if (query.status) filter.status = query.status;
     if (query.groupId) filter.groupId = oid(query.groupId);
     if (query.overdue) Object.assign(filter, { status: TaskStatus.OPEN, dueAt: { $lt: new Date() } });
