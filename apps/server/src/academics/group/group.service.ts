@@ -180,10 +180,11 @@ export class GroupService {
       ...(dto.meetingProvider ? { meetingProvider: dto.meetingProvider } : {}),
       meetingLink: dto.meetingLink ?? null,
       whatsappGroupLink: dto.whatsappGroupLink ?? null,
+      // Content counts as sent unless an import explicitly says it was not.
+      contentSent: imported && imported.contentSent !== true ? { done: false } : { done: true, by: oid(actor._id), at: new Date() },
       ...(imported
         ? {
             ...(imported.teacherId ? { teacherId: imported.teacherId } : {}),
-            ...(imported.contentSent ? { contentSent: { done: true, by: oid(actor._id), at: new Date() } } : {}),
             ...(timetableOnly ? { importedTimetable: true } : { plannedSessions: imported.sessions }),
             students: imported.studentIds.map((studentId) => ({
               studentId,

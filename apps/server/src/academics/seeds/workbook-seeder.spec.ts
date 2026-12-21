@@ -1,4 +1,4 @@
-import { dedupeGroups, nameKey, parseSlot, workbookPrograms } from './workbook-seeder';
+import { mergeGroups, nameKey, parseSlot, workbookPrograms } from './workbook-seeder';
 import { WORKBOOK_GROUPS } from './workbook-data.config';
 
 describe('workbook seeder helpers', () => {
@@ -16,11 +16,17 @@ describe('workbook seeder helpers', () => {
     expect(nameKey('آيه زكي')).not.toBe(nameKey('آيه فرج'));
   });
 
-  it('drops the group row typed twice', () => {
+  it('folds the sheet rows of one group (several days, repeated, or missing a time) into one', () => {
     expect(WORKBOOK_GROUPS).toHaveLength(16);
-    const unique = dedupeGroups(WORKBOOK_GROUPS);
-    expect(unique).toHaveLength(15);
-    expect(unique.map((row) => row.no)).not.toContain(3);
+    const groups = mergeGroups(WORKBOOK_GROUPS);
+    expect(groups).toHaveLength(11);
+    const byNumber = (no: number) => groups.find((group) => group.numbers.includes(no))!;
+    expect(byNumber(5).numbers).toEqual([5, 6]);
+    expect(byNumber(5).slots).toEqual(['الأحد ٥م', 'الثلاثاء ٥:٣٠م']);
+    expect(byNumber(2).numbers).toEqual([2, 3]);
+    expect(byNumber(2).slots).toEqual(['الثلاثاء ٥م']);
+    expect(byNumber(4).numbers).toEqual([4, 15]);
+    expect(byNumber(10).numbers).toEqual([10, 16]);
   });
 
   it('gives every seeded course a unique name within its program', () => {

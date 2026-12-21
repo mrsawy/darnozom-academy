@@ -51,15 +51,29 @@ export function nameKey(name: string): string {
     .trim();
 }
 
-/** Rows that repeat another row's stage, courses, teacher and time are the same group typed twice. */
-export function dedupeGroups(rows: WorkbookGroupRow[]): WorkbookGroupRow[] {
-  const seen = new Set<string>();
-  return rows.filter((row) => {
-    const key = [row.level, row.current, row.next, nameKey(row.teacher), row.slot].join('|');
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+export interface MergedGroup {
+  numbers: number[];
+  program: string;
+  level: string;
+  courses: string[];
+  teacher: string;
+  slots: string[];
+}
+
+/**
+ * The sheet lists one row per weekly slot, and some groups twice. Rows with the same stage, current course
+ * and teacher are one group meeting on several days; a row without a time belongs to the row that has one.
+ */
+export function mergeGroups(rows: WorkbookGroupRow[]): MergedGroup[] {
+  const merged = new Map<string, MergedGroup>();
+  for (const row of rows) {
+    const key = [row.level, row.current, nameKey(row.teacher)].join('|');
+    const group = merged.get(key) ?? { numbers: [], program: SHARIA_PROGRAM, level: row.level, courses: [row.current, row.next], teacher: row.teacher, slots: [] };
+    group.numbers.push(row.no);
+    if (row.slot && !group.slots.includes(row.slot)) group.slots.push(row.slot);
+    merged.set(key, group);
+  }
+  return [...merged.values()];
 }
 
 export function workbookPrograms(): { levels: CatalogLevelEntry[]; programs: CatalogProgramEntry[] } {
@@ -102,14 +116,32 @@ export interface WorkbookSummary {
   courses: number;
   groupsCreated: number;
   groupsExisting: number;
-  groupsSkippedDuplicate: number;
+  groupsMerged: number;
+  groupsCompleted: number;
+  groupsReplaced: number;
   groupsWithoutTeacher: string[];
   groupsWithoutSchedule: string[];
 }
 
 const active = { deletedAt: null };
 
+interface Instructor {
+  _id: Types.ObjectId;
+  firstName?: string;
+  lastName?: string;
+}
+
 export class WorkbookSeeder {
+  /** Exact name first; a single-word name (the sheet's «مريم») matches the one instructor with that first name. */
+  private findTeacher(instructors: Instructor[], name: string): Types.ObjectId | null {
+    const key = nameKey(name);
+    const exact = instructors.filter((user) => nameKey(`${user.firstName ?? ''} ${user.lastName ?? ''}`) === key);
+    if (exact.length === 1) return exact[0]._id;
+    if (exact.length > 1 || key.includes(' ')) return null;
+    const byFirst = instructors.filter((user) => nameKey(user.firstName ?? '') === key);
+    return byFirst.length === 1 ? byFirst[0]._id : null;
+  }
+
   constructor(private readonly models: WorkbookModels) {}
 
   async seed(organizationId: Types.ObjectId, timezone: string): Promise<WorkbookSummary> {
@@ -119,37 +151,31 @@ export class WorkbookSeeder {
     const instructors = await this.models.users
       .find({ organizationId, deletedAt: null, $or: [{ roleName: Roles.INSTRUCTOR }, { additionalRoles: Roles.INSTRUCTOR }] })
       .select('firstName lastName')
-      .lean<{ _id: Types.ObjectId; firstName?: string; lastName?: string }[]>()
+      .lean<Instructor[]>()
       .exec();
-    const teacherByName = new Map(instructors.map((user) => [nameKey(`${user.firstName ?? ''} ${user.lastName ?? ''}`), user._id]));
-
     const summary: WorkbookSummary = {
       courses: catalog.courses,
       groupsCreated: 0,
       groupsExisting: 0,
-      groupsSkippedDuplicate: 0,
+      groupsMerged: 0,
+      groupsCompleted: 0,
+      groupsReplaced: 0,
       groupsWithoutTeacher: [],
       groupsWithoutSchedule: [],
     };
 
-    const shariaRows = dedupeGroups(WORKBOOK_GROUPS);
-    summary.groupsSkippedDuplicate = WORKBOOK_GROUPS.length - shariaRows.length;
-    const planned = [
-      ...shariaRows.map((row) => ({ no: row.no, name: `مجموعة ${row.no}`, program: SHARIA_PROGRAM, level: row.level, courses: [row.current, row.next], teacher: row.teacher, slot: row.slot })),
-      ...WORKBOOK_QURAN_GROUPS.map((row) => ({ no: row.no, name: `مجموعة القرآن ${row.no}`, program: QURAN_PROGRAM, level: ALL_STAGES_LEVEL, courses: [row.name], teacher: row.teacher, slot: row.slot })),
+    const planned: MergedGroup[] = [
+      ...mergeGroups(WORKBOOK_GROUPS),
+      ...WORKBOOK_QURAN_GROUPS.map((row) => ({ numbers: [row.no], program: QURAN_PROGRAM, level: ALL_STAGES_LEVEL, courses: [row.name], teacher: row.teacher, slots: row.slot ? [row.slot] : [] })),
     ];
+    summary.groupsMerged = WORKBOOK_GROUPS.length + WORKBOOK_QURAN_GROUPS.length - planned.length;
 
     for (const entry of planned) {
       const [program, level] = await Promise.all([
         this.models.programs.findOne({ organizationId, name: entry.program, ...active }).select('_id').lean().exec(),
         this.models.levels.findOne({ organizationId, name: entry.level, ...active }).select('_id').lean().exec(),
       ]);
-      if (!program || !level) throw new Error(`Group "${entry.name}": program "${entry.program}" or level "${entry.level}" not found`);
-      const existing = await this.models.groups.exists({ organizationId, programId: program._id, levelId: level._id, name: entry.name, ...active }).exec();
-      if (existing) {
-        summary.groupsExisting++;
-        continue;
-      }
+      if (!program || !level) throw new Error(`Group ${entry.numbers[0]}: program "${entry.program}" or level "${entry.level}" not found`);
 
       const courseDocs: { _id: Types.ObjectId; suggestedSessions?: number | null }[] = [];
       for (const name of entry.courses) {
@@ -160,26 +186,68 @@ export class WorkbookSeeder {
           .lean<{ _id: Types.ObjectId; levelId: Types.ObjectId; suggestedSessions?: number | null }[]>()
           .exec();
         const doc = matches.find((match) => String(match.levelId) === String(level._id)) ?? matches[0];
-        if (!doc) throw new Error(`Group "${entry.name}": course "${name}" not found in ${entry.program}`);
+        if (!doc) throw new Error(`Group ${entry.numbers[0]}: course "${name}" not found in ${entry.program}`);
         courseDocs.push(doc);
       }
       const courses = courseDocs.map((doc, index) => ({ courseId: doc._id, order: index + 1, sessionCount: doc.suggestedSessions ?? DEFAULT_SESSIONS }));
+      const totalSessions = courses.reduce((sum, course) => sum + course.sessionCount, 0);
+      const contentSent = { done: true, at: new Date() };
 
-      const slot = parseSlot(entry.slot);
-      if (!slot) summary.groupsWithoutSchedule.push(entry.name);
-      const teacherId = teacherByName.get(nameKey(entry.teacher)) ?? null;
-      if (!teacherId) summary.groupsWithoutTeacher.push(`${entry.name} (${entry.teacher})`);
+      const slots = entry.slots.flatMap((text) => parseSlot(text) ?? []);
+      const teacherId = this.findTeacher(instructors, entry.teacher);
 
+      // Seeded by an earlier run of this script under a placeholder name: replaced below.
+      const seededNames = entry.numbers.map((no) => (entry.program === QURAN_PROGRAM ? `مجموعة القرآن ${no}` : `مجموعة ${no}`));
+
+      // The group was probably imported before: same teacher, a shared weekly slot. Complete it instead of adding a twin.
+      const candidates = teacherId
+        ? await this.models.groups
+            .find({ organizationId, teacherId, status: GroupStatus.FORMING, name: { $nin: seededNames }, ...active })
+            .sort({ createdAt: 1 })
+            .select('_id schedule')
+            .lean<{ _id: Types.ObjectId; schedule: { dayOfWeek: number; startTime: string }[] }[]>()
+            .exec()
+        : [];
+      const legacy = candidates.find((group) => group.schedule.some((slot) => slots.some((mine) => mine.dayOfWeek === slot.dayOfWeek && mine.startTime === slot.startTime)));
+      const placeholders = {
+        organizationId,
+        name: { $in: seededNames },
+        'students.0': { $exists: false },
+        'plannedSessions.0': { $exists: false },
+        ...active,
+      };
+
+      if (legacy) {
+        await this.models.groups.updateOne({ _id: legacy._id }, { $set: { programId: program._id, levelId: level._id, courses, totalSessions, contentSent } }).exec();
+        const removed = await this.models.groups.deleteMany(placeholders).exec();
+        summary.groupsCompleted++;
+        summary.groupsReplaced += removed.deletedCount ?? 0;
+        continue;
+      }
+
+      // Rows folded into the first one were seeded as groups of their own before: drop those twins.
+      const twins = await this.models.groups.deleteMany({ ...placeholders, name: { $in: seededNames.slice(1) } }).exec();
+      summary.groupsReplaced += twins.deletedCount ?? 0;
+
+      const existing = await this.models.groups.findOne({ organizationId, programId: program._id, levelId: level._id, name: seededNames[0], ...active }).select('_id').lean().exec();
+      if (existing) {
+        await this.models.groups.updateOne({ _id: existing._id }, { $set: { courses, totalSessions, contentSent } }).exec();
+        summary.groupsExisting++;
+        continue;
+      }
+      if (slots.length === 0) summary.groupsWithoutSchedule.push(seededNames[0]);
+      if (!teacherId) summary.groupsWithoutTeacher.push(`${seededNames[0]} (${entry.teacher})`);
       await this.models.groups.create({
         organizationId,
         programId: program._id,
         levelId: level._id,
-        name: entry.name,
+        name: seededNames[0],
         courses,
-        totalSessions: courses.reduce((sum, course) => sum + course.sessionCount, 0),
+        totalSessions,
         teacherId,
-        schedule: slot ? [{ ...slot, durationMinutes: DEFAULT_DURATION_MINUTES }] : [],
+        schedule: slots.map((slot) => ({ ...slot, durationMinutes: DEFAULT_DURATION_MINUTES })),
         timezone,
+        contentSent,
         status: GroupStatus.FORMING,
       });
       summary.groupsCreated++;
