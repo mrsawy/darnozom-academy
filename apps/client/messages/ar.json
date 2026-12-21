@@ -5302,6 +5302,8 @@
     "attentionLoading": "جارٍ التحميل…",
     "attentionEmpty": "لا يوجد شيء للعرض.",
     "attentionMore": "و{count} أخرى — افتح صفحة التفاصيل لعرضها كلها.",
+    "detail": {"group": "المجموعة", "assignee": "مسندة إلى", "coordinator": "منسق المجموعة", "level": "حالياً لدى", "created": "تاريخ الإنشاء", "author": "قدّمها", "kind": "النوع", "version": "الإصدار", "student": "الطالب", "type": "نوع الشهادة", "payer": "دفعها", "method": "طريقة الدفع", "teacher": "المعلم", "month": "الشهر", "reviewer": "يجب أن يراجعها"},
+    "detailValue": {"level": {"0": "المنسق", "1": "المشرف", "2": "المدير"}, "kind": {"new": "محتوى جديد", "edit": "تعديل على محتوى معتمد"}, "reviewer": {"sharia": "مراجع شرعي", "staff": "موظفو الأكاديمية", "billing": "موظفو المحاسبة", "payroll": "موظفو الرواتب"}},
     "attentionOpen": "فتح صفحة التفاصيل",
     "attentionHint": {
       "overdueTasks": "مهام انتهى موعدها ولم تُنجز بعد. افتح القائمة لترى صاحب كل مهمة وأنجزها أو أعد إسنادها.",
@@ -7625,6 +7627,11 @@
       "coordinator": "المنسق",
       "supervisor": "المشرف",
       "staff": "الطاقم",
+      "assignedTo": "مسندة إلى",
+      "groupCoordinator": "منسق المجموعة",
+      "createdOn": "تاريخ الإنشاء",
+      "raisedBy": "أُنشئت بواسطة",
+      "raisedBySystem": "فحص تلقائي (جاهزية المجموعة)",
       "readinessKey": {
         "TEACHER_ASSIGNED": { "title": "تعيين معلم", "description": "لا يوجد معلم للمجموعة بعد. افتح المجموعة واختر معلماً قبل بدايتها." },
         "MINIMUM_STUDENTS": { "title": "إضافة طلاب", "description": "لا يوجد طلاب في المجموعة بعد. أضف طالباً واحداً على الأقل." },

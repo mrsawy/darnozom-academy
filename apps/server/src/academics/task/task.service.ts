@@ -6,6 +6,7 @@ import { AcademicsActor } from '../common/actor';
 import { computeReadiness, ReadinessInput } from '../domain/readiness';
 import { Group } from '../group/entities/group.entity';
 import { Task } from './entities/task.entity';
+import { User } from 'src/user/entities/user.entity';
 import { TaskLean, TaskView } from './task.types';
 import { FindTasksPayload } from './dto/task.dto';
 
@@ -18,7 +19,8 @@ type GroupForTask = ReadinessInput & { _id: Types.ObjectId; name: string };
 export class TaskService {
   constructor(
     @InjectModel(Task.name) private readonly taskModel: Model<Task>,
-    @InjectModel(Group.name) private readonly groupModel: Model<Group>
+    @InjectModel(Group.name) private readonly groupModel: Model<Group>,
+    @InjectModel(User.name) private readonly userModel: Model<User>
   ) {}
 
   /** The caller's queue: their own tasks, plus the manager queue when they hold MANAGER or OWNER. */
@@ -84,10 +86,37 @@ export class TaskService {
     if (tasks.length === 0) return [];
     const groups = await this.groupModel
       .find({ _id: { $in: tasks.map((t) => t.groupId) } })
-      .select('_id name')
-      .lean<{ _id: Types.ObjectId; name: string }[]>()
+      .select('_id name coordinatorId')
+      .lean<{ _id: Types.ObjectId; name: string; coordinatorId?: Types.ObjectId | null }[]>()
       .exec();
-    const names = new Map(groups.map((g) => [String(g._id), g.name]));
-    return tasks.map((t) => ({ ...t, groupName: names.get(String(t.groupId)) ?? '' }));
+    const byGroup = new Map(groups.map((g) => [String(g._id), g]));
+
+    const userIds = [
+      ...new Set(
+        [...tasks.map((t) => t.assigneeId), ...groups.map((g) => g.coordinatorId ?? null)]
+          .filter((id): id is Types.ObjectId => id != null)
+          .map(String)
+      ),
+    ];
+    const users =
+      userIds.length === 0
+        ? []
+        : await this.userModel
+            .find({ _id: { $in: userIds.map((id) => new Types.ObjectId(id)) } })
+            .select('_id firstName lastName')
+            .lean<{ _id: Types.ObjectId; firstName?: string; lastName?: string }[]>()
+            .exec();
+    const names = new Map(users.map((u) => [String(u._id), `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim()]));
+    const nameOf = (id?: Types.ObjectId | null) => (id ? (names.get(String(id)) ?? null) : null);
+
+    return tasks.map((t) => {
+      const group = byGroup.get(String(t.groupId));
+      return {
+        ...t,
+        groupName: group?.name ?? '',
+        assigneeName: nameOf(t.assigneeId),
+        coordinatorName: nameOf(group?.coordinatorId),
+      };
+    });
   }
 }

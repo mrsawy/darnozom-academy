@@ -202,6 +202,26 @@ export class DashboardService {
     const oid = new Types.ObjectId(orgId);
     const iso = (d?: Date | null) => (d ? new Date(d).toISOString() : null);
     const LIMIT = 10;
+    type Detail = IAttentionItem['details'][number];
+    const add = (list: Detail[], key: Detail['key'], value: string | null | undefined, format: Detail['format'] = 'text') => {
+      if (value) list.push({ key, value, format });
+    };
+    const userNames = async (ids: (Types.ObjectId | null | undefined)[]) => {
+      const wanted = [...new Set(ids.filter((id): id is Types.ObjectId => id != null).map(String))];
+      if (wanted.length === 0) return new Map<string, string>();
+      const users = await this.userModel
+        .find({ _id: { $in: wanted.map((id) => new Types.ObjectId(id)) } })
+        .select('_id firstName lastName')
+        .lean<{ _id: Types.ObjectId; firstName?: string; lastName?: string }[]>();
+      return new Map(users.map((u) => [String(u._id), `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim()]));
+    };
+    const groupInfo = async (ids: Types.ObjectId[]) => {
+      const groups = await this.groupModel
+        .find({ _id: { $in: ids } })
+        .select('_id name coordinatorId')
+        .lean<{ _id: Types.ObjectId; name: string; coordinatorId: Types.ObjectId | null }[]>();
+      return new Map(groups.map((g) => [String(g._id), g]));
+    };
 
     switch (key) {
       case 'overdueTasks': {
@@ -214,71 +234,110 @@ export class DashboardService {
           })
           .sort({ dueAt: 1 })
           .limit(LIMIT)
-          .lean<{ _id: Types.ObjectId; groupId: Types.ObjectId; readinessKey: string; dueAt: Date }[]>();
-        const groups = await this.groupModel
-          .find({ _id: { $in: tasks.map((t) => t.groupId) } })
-          .select('_id name')
-          .lean<{ _id: Types.ObjectId; name: string }[]>();
-        const names = new Map(groups.map((g) => [String(g._id), g.name]));
-        return tasks.map((t) => ({
-          id: String(t._id),
-          title: names.get(String(t.groupId)) ?? '',
-          meta: null,
-          at: iso(t.dueAt),
-        }));
+          .lean<
+            {
+              _id: Types.ObjectId;
+              groupId: Types.ObjectId;
+              assigneeId: Types.ObjectId | null;
+              escalationLevel: number;
+              dueAt: Date;
+              createdAt?: Date;
+            }[]
+          >();
+        const groups = await groupInfo(tasks.map((t) => t.groupId));
+        const names = await userNames([...tasks.map((t) => t.assigneeId), ...[...groups.values()].map((g) => g.coordinatorId)]);
+        return tasks.map((t) => {
+          const group = groups.get(String(t.groupId));
+          const details: Detail[] = [];
+          add(details, 'group', group?.name);
+          add(details, 'assignee', t.assigneeId ? names.get(String(t.assigneeId)) : null);
+          add(details, 'coordinator', group?.coordinatorId ? names.get(String(group.coordinatorId)) : null);
+          add(details, 'level', String(t.escalationLevel));
+          add(details, 'created', iso(t.createdAt), 'date');
+          return { id: String(t._id), title: group?.name ?? '', meta: null, at: iso(t.dueAt), details };
+        });
       }
       case 'contentAwaitingShariaReview': {
-        const rows = await this.contentVersionModel.aggregate<{ _id: Types.ObjectId; title: string; at: Date }>([
+        const rows = await this.contentVersionModel.aggregate<{
+          _id: Types.ObjectId;
+          title: string;
+          at: Date;
+          version: number;
+          createdBy: Types.ObjectId | null;
+          contentStatus: ShariaStatus;
+        }>([
           { $match: { organizationId: oid, shariaStatus: ShariaStatus.PENDING } },
           { $sort: { createdAt: 1 } },
-          { $group: { _id: '$contentId', at: { $first: '$createdAt' } } },
+          { $group: { _id: '$contentId', at: { $first: '$createdAt' }, version: { $first: '$version' }, createdBy: { $first: '$createdBy' } } },
           { $lookup: { from: 'course_contents', localField: '_id', foreignField: '_id', as: 'content' } },
           { $unwind: '$content' },
           { $match: { 'content.deletedAt': null } },
-          { $project: { title: '$content.title', at: 1 } },
+          { $project: { title: '$content.title', contentStatus: '$content.shariaStatus', at: 1, version: 1, createdBy: 1 } },
           { $sort: { at: 1 } },
           { $limit: LIMIT },
         ]);
-        return rows.map((r) => ({ id: String(r._id), title: r.title, meta: null, at: iso(r.at) }));
+        const names = await userNames(rows.map((r) => r.createdBy));
+        return rows.map((r) => {
+          const details: Detail[] = [];
+          add(details, 'kind', r.contentStatus === ShariaStatus.APPROVED ? 'edit' : 'new');
+          add(details, 'author', r.createdBy ? names.get(String(r.createdBy)) : null);
+          add(details, 'version', String(r.version));
+          add(details, 'created', iso(r.at), 'date');
+          add(details, 'reviewer', 'sharia');
+          return { id: String(r._id), title: r.title, meta: null, at: iso(r.at), details };
+        });
       }
       case 'certificatesAwaitingReview': {
         const rows = await this.certificateModel
           .find({ organizationId: oid, status: CertificateStatus.NAME_REVIEW })
           .sort({ createdAt: 1 })
           .limit(LIMIT)
-          .lean<{ _id: Types.ObjectId; nameAr: string; nameEn: string; type: string; createdAt?: Date }[]>();
-        return rows.map((c) => ({
-          id: String(c._id),
-          title: c.nameAr || c.nameEn,
-          meta: null,
-          at: iso(c.createdAt),
-        }));
+          .lean<
+            { _id: Types.ObjectId; nameAr: string; nameEn: string; type: string; groupId: Types.ObjectId; studentId: Types.ObjectId; createdAt?: Date }[]
+          >();
+        const groups = await groupInfo(rows.map((c) => c.groupId));
+        const names = await userNames(rows.map((c) => c.studentId));
+        return rows.map((c) => {
+          const details: Detail[] = [];
+          add(details, 'student', names.get(String(c.studentId)));
+          add(details, 'group', groups.get(String(c.groupId))?.name);
+          add(details, 'type', c.type);
+          add(details, 'created', iso(c.createdAt), 'date');
+          add(details, 'reviewer', 'staff');
+          return { id: String(c._id), title: c.nameAr || c.nameEn, meta: null, at: iso(c.createdAt), details };
+        });
       }
       case 'receiptsAwaitingReview': {
         const rows = await this.familyPaymentModel
           .find({ organizationId: oid, status: FamilyPaymentState.PENDING_REVIEW })
           .sort({ createdAt: 1 })
           .limit(LIMIT)
-          .lean<{ _id: Types.ObjectId; amountMinor: number; currency: string; method: string; createdAt?: Date }[]>();
-        return rows.map((p) => ({
-          id: String(p._id),
-          title: `${(p.amountMinor / 100).toFixed(2)} ${p.currency}`,
-          meta: p.method,
-          at: iso(p.createdAt),
-        }));
+          .lean<{ _id: Types.ObjectId; amountMinor: number; currency: string; method: string; payerId: Types.ObjectId; createdAt?: Date }[]>();
+        const names = await userNames(rows.map((p) => p.payerId));
+        return rows.map((p) => {
+          const details: Detail[] = [];
+          add(details, 'payer', names.get(String(p.payerId)));
+          add(details, 'method', p.method);
+          add(details, 'created', iso(p.createdAt), 'date');
+          add(details, 'reviewer', 'billing');
+          return { id: String(p._id), title: `${(p.amountMinor / 100).toFixed(2)} ${p.currency}`, meta: null, at: iso(p.createdAt), details };
+        });
       }
       case 'payStatementsAwaitingApproval': {
         const rows = await this.payStatementModel
           .find({ organizationId: oid, status: PayStatementStatus.DRAFT })
           .sort({ createdAt: 1 })
           .limit(LIMIT)
-          .lean<{ _id: Types.ObjectId; total: number; currency?: string; createdAt?: Date }[]>();
-        return rows.map((p) => ({
-          id: String(p._id),
-          title: `${p.total} ${p.currency ?? ''}`.trim(),
-          meta: null,
-          at: iso(p.createdAt),
-        }));
+          .lean<{ _id: Types.ObjectId; total: number; currency?: string; teacherId: Types.ObjectId; month: string; createdAt?: Date }[]>();
+        const names = await userNames(rows.map((p) => p.teacherId));
+        return rows.map((p) => {
+          const details: Detail[] = [];
+          add(details, 'teacher', names.get(String(p.teacherId)));
+          add(details, 'month', p.month);
+          add(details, 'created', iso(p.createdAt), 'date');
+          add(details, 'reviewer', 'payroll');
+          return { id: String(p._id), title: `${p.total} ${p.currency ?? ''}`.trim(), meta: null, at: iso(p.createdAt), details };
+        });
       }
     }
   }

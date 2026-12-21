@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Button } from '@/components/atoms/button';
 import {
   Dialog,
@@ -116,10 +116,24 @@ function AttentionList({
     <div className="space-y-2">
       <ul className="max-h-72 divide-y overflow-y-auto rounded-md border">
         {items.map((item) => (
-          <li key={item.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+          <li key={item.id} className="flex items-start justify-between gap-3 px-3 py-2 text-sm">
             <div className="min-w-0">
               <p className="truncate font-medium">{item.title}</p>
               {item.meta ? <p className="text-muted-foreground truncate text-xs">{item.meta}</p> : null}
+              <dl className="text-muted-foreground mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-xs">
+                {item.details.map((d) => (
+                  <Fragment key={d.key}>
+                    <dt>{t(`detail.${d.key}`)}</dt>
+                    <dd className="text-foreground">
+                      {d.format === 'date'
+                        ? format.dateTime(new Date(d.value), { dateStyle: 'medium' })
+                        : ['level', 'kind', 'reviewer'].includes(d.key)
+                          ? t(`detailValue.${d.key}.${d.value}`)
+                          : d.value}
+                    </dd>
+                  </Fragment>
+                ))}
+              </dl>
             </div>
             {item.at ? (
               <span className="text-muted-foreground shrink-0 text-xs">

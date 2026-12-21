@@ -139,6 +139,8 @@ export interface ITask {
   organizationId: string;
   groupId: string;
   groupName: string;
+  assigneeName?: string | null;
+  coordinatorName?: string | null;
   kind: TaskKind;
   readinessKey: ReadinessKey;
   milestoneDays: number;

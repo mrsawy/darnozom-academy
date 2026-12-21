@@ -32,6 +32,20 @@ export function MyTasksList({ tasks, isLoading, onMarkDone }: Props) {
             <p className="text-muted-foreground text-sm">
               {t(`tasks.readinessKey.${task.readinessKey}.description` as 'tasks.title')}
             </p>
+            <dl className="text-muted-foreground grid grid-cols-[auto_1fr] gap-x-2 text-xs">
+              <dt>{t('tasks.assignedTo')}</dt>
+              <dd className="text-foreground">{task.assigneeName ?? t('tasks.unassigned')}</dd>
+              {task.coordinatorName ? (
+                <>
+                  <dt>{t('tasks.groupCoordinator')}</dt>
+                  <dd className="text-foreground">{task.coordinatorName}</dd>
+                </>
+              ) : null}
+              <dt>{t('tasks.createdOn')}</dt>
+              <dd className="text-foreground">{new Date(task.createdAt).toLocaleDateString()}</dd>
+              <dt>{t('tasks.raisedBy')}</dt>
+              <dd className="text-foreground">{t('tasks.raisedBySystem')}</dd>
+            </dl>
             <p className="text-muted-foreground text-xs">
               {t('tasks.due', { date: new Date(task.dueAt).toLocaleDateString() })}
               {daysLate(task.dueAt) > 0 ? ` · ${t('tasks.overdueBy', { days: daysLate(task.dueAt) })}` : ''}

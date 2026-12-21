@@ -51,7 +51,8 @@ const makeService = (tasks: Record<string, unknown>[], group: Record<string, unk
     find: jest.fn(() => ({ select: () => ({ lean: () => ({ exec: async () => (group ? [group] : []) }) }) })),
     findOne: jest.fn(() => ({ lean: () => ({ exec: async () => group }) })),
   };
-  return { service: new TaskService(taskModel as never, groupModel as never), taskModel, groupModel };
+  const userModel = { find: jest.fn(() => ({ select: () => ({ lean: () => ({ exec: async () => [] }) }) })) };
+  return { service: new TaskService(taskModel as never, groupModel as never, userModel as never), taskModel, groupModel };
 };
 
 describe('TaskService.findMine', () => {

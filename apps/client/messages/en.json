@@ -5302,6 +5302,8 @@
     "attentionLoading": "Loading…",
     "attentionEmpty": "Nothing to show.",
     "attentionMore": "and {count} more — open the details page to see them all.",
+    "detail": {"group": "Group", "assignee": "Assigned to", "coordinator": "Group coordinator", "level": "Currently with", "created": "Created", "author": "Submitted by", "kind": "Type", "version": "Version", "student": "Student", "type": "Certificate type", "payer": "Paid by", "method": "Payment method", "teacher": "Teacher", "month": "Month", "reviewer": "Must be reviewed by"},
+    "detailValue": {"level": {"0": "Coordinator", "1": "Supervisor", "2": "Manager"}, "kind": {"new": "New content", "edit": "Edit to approved content"}, "reviewer": {"sharia": "A Sharia reviewer", "staff": "Academy staff", "billing": "Billing staff", "payroll": "Payroll staff"}},
     "attentionOpen": "Open details page",
     "attentionHint": {
       "overdueTasks": "Tasks that were due and are still not done. Open the list to see who owns each one and finish or reassign it.",
@@ -7625,6 +7627,11 @@
       "coordinator": "Coordinator",
       "supervisor": "Supervisor",
       "staff": "Staff",
+      "assignedTo": "Assigned to",
+      "groupCoordinator": "Group coordinator",
+      "createdOn": "Created",
+      "raisedBy": "Raised by",
+      "raisedBySystem": "Automatic check (group readiness)",
       "readinessKey": {
         "TEACHER_ASSIGNED": { "title": "Assign a teacher", "description": "The group has no teacher yet. Open the group and pick a teacher before it starts." },
         "MINIMUM_STUDENTS": { "title": "Add students", "description": "The group has no students yet. Add at least one student." },
