@@ -1,4 +1,4 @@
-import { mergeGroups, nameKey, parseSlot, workbookPrograms } from './workbook-seeder';
+import { withSheetSlots, mergeGroups, nameKey, parseSlot, workbookPrograms } from './workbook-seeder';
 import { WORKBOOK_GROUPS } from './workbook-data.config';
 
 describe('workbook seeder helpers', () => {
@@ -34,5 +34,17 @@ describe('workbook seeder helpers', () => {
       const names = program.courses.map((course) => course.name);
       expect(new Set(names).size).toBe(names.length);
     }
+  });
+
+  it('adds the sheet slots a group lacks and keeps the ones it has', () => {
+    const current = [{ dayOfWeek: 0, startTime: '17:00', durationMinutes: 45 }];
+    const result = withSheetSlots(current, [
+      { dayOfWeek: 0, startTime: '17:00' },
+      { dayOfWeek: 2, startTime: '17:30' },
+    ]);
+    expect(result).toEqual([
+      { dayOfWeek: 0, startTime: '17:00', durationMinutes: 45 },
+      { dayOfWeek: 2, startTime: '17:30', durationMinutes: 60 },
+    ]);
   });
 });

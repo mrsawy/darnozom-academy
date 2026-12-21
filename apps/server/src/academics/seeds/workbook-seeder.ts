@@ -131,6 +131,14 @@ interface Instructor {
   lastName?: string;
 }
 
+type Slot = { dayOfWeek: number; startTime: string; durationMinutes?: number };
+
+/** The group's own slots, plus any of the sheet's that it lacks (each weekday of a group is one slot). */
+export function withSheetSlots(current: Slot[], sheet: { dayOfWeek: number; startTime: string }[]): Slot[] {
+  const missing = sheet.filter((mine) => !current.some((slot) => slot.dayOfWeek === mine.dayOfWeek && slot.startTime === mine.startTime));
+  return [...current, ...missing.map((slot) => ({ ...slot, durationMinutes: DEFAULT_DURATION_MINUTES }))];
+}
+
 export class WorkbookSeeder {
   /** Exact name first; a single-word name (the sheet's «مريم») matches the one instructor with that first name. */
   private findTeacher(instructors: Instructor[], name: string): Types.ObjectId | null {
@@ -218,7 +226,7 @@ export class WorkbookSeeder {
       };
 
       if (legacy) {
-        await this.models.groups.updateOne({ _id: legacy._id }, { $set: { programId: program._id, levelId: level._id, courses, totalSessions, contentSent } }).exec();
+        await this.models.groups.updateOne({ _id: legacy._id }, { $set: { programId: program._id, levelId: level._id, courses, totalSessions, contentSent, schedule: withSheetSlots(legacy.schedule, slots) } }).exec();
         const removed = await this.models.groups.deleteMany(placeholders).exec();
         summary.groupsCompleted++;
         summary.groupsReplaced += removed.deletedCount ?? 0;
@@ -229,9 +237,9 @@ export class WorkbookSeeder {
       const twins = await this.models.groups.deleteMany({ ...placeholders, name: { $in: seededNames.slice(1) } }).exec();
       summary.groupsReplaced += twins.deletedCount ?? 0;
 
-      const existing = await this.models.groups.findOne({ organizationId, programId: program._id, levelId: level._id, name: seededNames[0], ...active }).select('_id').lean().exec();
+      const existing = await this.models.groups.findOne({ organizationId, programId: program._id, levelId: level._id, name: seededNames[0], ...active }).select('_id schedule').lean<{ _id: Types.ObjectId; schedule: Slot[] }>().exec();
       if (existing) {
-        await this.models.groups.updateOne({ _id: existing._id }, { $set: { courses, totalSessions, contentSent } }).exec();
+        await this.models.groups.updateOne({ _id: existing._id }, { $set: { courses, totalSessions, contentSent, schedule: withSheetSlots(existing.schedule, slots) } }).exec();
         summary.groupsExisting++;
         continue;
       }
