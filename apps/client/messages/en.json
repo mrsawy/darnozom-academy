@@ -2531,7 +2531,7 @@
       "payroll": "Teacher Payroll",
       "myPayStatements": "My Pay Statements",
       "myCertificates": "My Certificates",
-      "messageTemplates": "Templates",
+      "messageTemplates": "Message Templates",
       "academicsCourses": "Courses",
       "academicsSubjects": "Subjects",
       "academicsCertificateTemplates": "Certificate templates"
@@ -8515,7 +8515,6 @@
     }
   },
   "MessageTemplates": {
-    "tabs": { "messages": "Messages", "certificates": "Certificates" },
     "pageTitle": "Message Templates",
     "pageSubtitle": "Create and manage reusable WhatsApp message templates",
     "createButton": "New Template",

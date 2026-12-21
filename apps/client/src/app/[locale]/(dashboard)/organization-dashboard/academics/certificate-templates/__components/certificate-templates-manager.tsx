@@ -12,7 +12,7 @@ import {
 } from '@/lib/hooks/certificate/use-certificate.hook';
 import { useGroups, useLevels, usePrograms } from '@/lib/hooks/academics/use-academics.hook';
 import { CertificateTemplateScope } from '@/lib/types/certificate/certificate';
-import { ConfirmButton } from '../../../academics/programs/[id]/__components/confirm-button';
+import { ConfirmButton } from '../../programs/[id]/__components/confirm-button';
 import { CertificateTemplateForm } from './certificate-template-form';
 
 export function CertificateTemplatesManager() {
