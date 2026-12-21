@@ -37,6 +37,7 @@ import {
   IconMessageDots,
   IconRepeat,
   IconCash,
+  IconLayoutSidebar,
 } from '@tabler/icons-react';
 import {
   ROUTE_ORG_AI_BILLING,
@@ -56,6 +57,7 @@ import {
   ROUTE_ORG_SETTINGS_USAGE,
   ROUTE_ORG_SETTINGS_PAYMENTS,
   ROUTE_ORG_SETTINGS_ACADEMY,
+  ROUTE_ORG_SETTINGS_SIDEBAR,
   ROUTE_ORG_SETTINGS_DOMAINS,
   ROUTE_ORG_USERS,
   ROUTE_ORG_USERS_ROLE,
@@ -471,6 +473,13 @@ export const data = {
           key: 'academy',
           icon: IconSchool,
           iconClassName: 'text-indigo-500!',
+        },
+        {
+          titleKey: 'navSecondary.settings.sidebar',
+          url: ROUTE_ORG_SETTINGS_SIDEBAR,
+          key: 'sidebar',
+          icon: IconLayoutSidebar,
+          iconClassName: 'text-rose-500!',
         },
         {
           titleKey: 'navSecondary.settings.domains',

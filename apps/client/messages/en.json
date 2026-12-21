@@ -2556,6 +2556,7 @@
         "plan": "Plan",
         "payments": "Payment Settings",
         "usage": "Usage",
+        "sidebar": "Sidebar",
         "aiPlan": "AI Plan"
       }
     }
@@ -7869,6 +7870,13 @@
       "superseded": "Replaced by a newer edit",
       "migrated": "Approved automatically when Sharia review was introduced"
     }
+  },
+  "SidebarSettings": {
+    "title": "Sidebar",
+    "subtitle": "Choose which sidebar tabs you see. Only tabs you have access to are listed.",
+    "shown": "Shown",
+    "hidden": "Hidden",
+    "empty": "No optional tabs are available for your account."
   },
   "AcademySettings": {
     "title": "Academy Settings",
