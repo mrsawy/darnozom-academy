@@ -100,7 +100,7 @@ describe('GroupStudentsService', () => {
       const pushed = groupModel.updateOne.mock.calls[0][1].$push.students;
       expect(String(pushed.studentId)).toBe(studentId);
       expect(pushed.paymentStatus).toBe(GroupPaymentStatus.UNPAID);
-      expect(pushed.whatsappAdded).toBe(false);
+      expect(pushed.whatsappAdded).toBe(true);
       expect(state.syncReadiness).toHaveBeenCalledWith(groupId);
     });
   });

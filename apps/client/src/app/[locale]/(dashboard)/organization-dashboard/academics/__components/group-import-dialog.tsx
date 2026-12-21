@@ -59,7 +59,7 @@ export function GroupImportDialog() {
   const [open, setOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
-  const [contentSent, setContentSent] = useState(false);
+  const [contentSent, setContentSent] = useState(true);
   const requestId = useRef<string | undefined>(undefined);
   const [data, setData] = useState<GroupImportData[]>();
   const [excluded, setExcluded] = useState<number[]>([]);
@@ -171,7 +171,7 @@ export function GroupImportDialog() {
         setExcluded([]);
         setFileError('');
         setAcknowledged(false);
-        setContentSent(false);
+        setContentSent(true);
         requestId.current = undefined;
       }}>
       <DialogTrigger asChild>

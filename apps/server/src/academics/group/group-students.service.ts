@@ -64,7 +64,7 @@ export class GroupStudentsService {
             students: {
               studentId: oid(studentId),
               paymentStatus: GroupPaymentStatus.UNPAID,
-              whatsappAdded: false,
+              whatsappAdded: true,
               status: GroupStudentStatus.ACTIVE,
               addedAt: new Date(),
               addedBy: oid(actor._id),
