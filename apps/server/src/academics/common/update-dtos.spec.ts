@@ -17,8 +17,6 @@ describe('update DTOs', () => {
     ['group', UpdateGroupDto, 'name'],
     ['group', UpdateGroupDto, 'schedule'],
     ['group', UpdateGroupDto, 'timezone'],
-    ['group', UpdateGroupDto, 'minStudents'],
-    ['group', UpdateGroupDto, 'maxStudents'],
     ['group', UpdateGroupDto, 'totalSessions'],
     ['program', UpdateProgramDto, 'name'],
     ['course', UpdateTrainingCourseDto, 'name'],
@@ -41,7 +39,7 @@ describe('update DTOs', () => {
   });
 
   it('accepts a partial update and drops cohortId from group updates', () => {
-    expect(validateSync(plainToInstance(UpdateGroupDto, { maxStudents: 8 }))).toHaveLength(0);
+    expect(validateSync(plainToInstance(UpdateGroupDto, { totalSessions: 8 }))).toHaveLength(0);
     expect(
       validateSync(plainToInstance(UpdateGroupDto, { cohortId: '0123456789abcdef01234567' }), { whitelist: true, forbidNonWhitelisted: true })
     ).not.toHaveLength(0);

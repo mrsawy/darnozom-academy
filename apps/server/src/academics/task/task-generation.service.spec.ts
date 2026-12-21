@@ -16,7 +16,6 @@ const groupDoc = (overrides: Record<string, unknown> = {}) => ({
   coordinatorId: COORDINATOR,
   supervisorId: null,
   timezone: 'Africa/Cairo',
-  minStudents: 1,
   maxStudents: 10,
   students: [{ studentId: oid(), paymentStatus: GroupPaymentStatus.PAID, status: GroupStudentStatus.ACTIVE }],
   contentSent: { done: false },

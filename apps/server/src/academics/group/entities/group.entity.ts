@@ -154,12 +154,6 @@ export class Group extends Document<Types.ObjectId> {
   @Prop({ type: Date, required: false, default: null })
   startDate: Date | null;
 
-  @Prop({ type: Number, required: true, min: 1 })
-  minStudents: number;
-
-  @Prop({ type: Number, required: true, min: 1 })
-  maxStudents: number;
-
   /** Sessions generated when the group starts; null on groups created before sub-project 2. */
   @Prop({ type: Number, required: false, min: 1, max: 500, default: null })
   totalSessions?: number | null;

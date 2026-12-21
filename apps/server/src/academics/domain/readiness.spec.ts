@@ -3,7 +3,6 @@ import { computeReadiness } from './readiness';
 
 const complete = {
   teacherId: 'teacher',
-  minStudents: 2,
   students: [{ paymentStatus: GroupPaymentStatus.PAID }, { paymentStatus: GroupPaymentStatus.PAID }],
   contentSent: { done: true },
   meetingLink: 'https://meet.example/abc',
@@ -12,12 +11,11 @@ const complete = {
 const doneOf = (group: Parameters<typeof computeReadiness>[0], key: ReadinessKey) => computeReadiness(group).items.find((i) => i.key === key)?.done;
 
 describe('computeReadiness', () => {
-  it('is ready when all five items are done, in the concept order', () => {
+  it('is ready when all four items are done, in the concept order', () => {
     const result = computeReadiness(complete);
     expect(result.ready).toBe(true);
     expect(result.items.map((i) => i.key)).toEqual([
       ReadinessKey.TEACHER_ASSIGNED,
-      ReadinessKey.MINIMUM_STUDENTS,
       ReadinessKey.PAYMENTS_MADE,
       ReadinessKey.CONTENT_SENT,
       ReadinessKey.MEETING_LINK,
@@ -25,7 +23,6 @@ describe('computeReadiness', () => {
   });
   it('flags each missing item', () => {
     expect(doneOf({ ...complete, teacherId: null }, ReadinessKey.TEACHER_ASSIGNED)).toBe(false);
-    expect(doneOf({ ...complete, minStudents: 3 }, ReadinessKey.MINIMUM_STUDENTS)).toBe(false);
     expect(
       doneOf(
         { ...complete, students: [{ paymentStatus: GroupPaymentStatus.PAID }, { paymentStatus: GroupPaymentStatus.UNPAID }] },
@@ -42,10 +39,9 @@ describe('computeReadiness', () => {
 });
 
 describe('computeReadiness with withdrawn students', () => {
-  it('counts only ACTIVE students for the minimum and for payments', () => {
+  it('counts only ACTIVE students for payments', () => {
     const group = {
       ...complete,
-      minStudents: 2,
       students: [
         { paymentStatus: GroupPaymentStatus.PAID, status: 'ACTIVE' },
         { paymentStatus: GroupPaymentStatus.UNPAID, status: 'WITHDRAWN' },
@@ -53,7 +49,6 @@ describe('computeReadiness with withdrawn students', () => {
       ],
     };
     expect(computeReadiness(group).ready).toBe(true);
-    expect(doneOf({ ...group, minStudents: 3 }, ReadinessKey.MINIMUM_STUDENTS)).toBe(false);
   });
 });
 

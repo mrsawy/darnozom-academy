@@ -7504,8 +7504,6 @@
       "duration": "Duration (minutes)",
       "addSlot": "Add time",
       "timezone": "Time zone",
-      "minStudents": "Minimum students",
-      "maxStudents": "Maximum students",
       "meetingLink": "Meeting link",
       "whatsappGroupLink": "WhatsApp group link",
       "meetingProvider": "Where sessions are held",

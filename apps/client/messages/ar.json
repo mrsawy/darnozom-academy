@@ -7504,8 +7504,6 @@
       "duration": "المدة (بالدقائق)",
       "addSlot": "إضافة موعد",
       "timezone": "المنطقة الزمنية",
-      "minStudents": "الحد الأدنى للطلاب",
-      "maxStudents": "الحد الأقصى للطلاب",
       "meetingLink": "رابط اللقاء",
       "whatsappGroupLink": "رابط مجموعة واتساب",
       "meetingProvider": "مكان عقد الجلسات",

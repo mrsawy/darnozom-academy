@@ -165,7 +165,6 @@ export class GroupService {
     if (!(await programQuery.exec())) throw new NotFoundException(AcademicsErrors.PROGRAM_NOT_FOUND);
     if (!(await levelQuery.exec())) throw new NotFoundException(AcademicsErrors.LEVEL_NOT_FOUND);
     if (!isValidSchedule(dto.schedule)) throw new BadRequestException(AcademicsErrors.INVALID_SCHEDULE);
-    if (dto.maxStudents < dto.minStudents) throw new BadRequestException(AcademicsErrors.INVALID_STUDENT_LIMITS);
     const curriculum = await this.curriculum.initial(actor, oid(dto.programId), oid(dto.levelId), dto.courses, dto.totalSessions, session);
 
     const data = {
@@ -176,8 +175,6 @@ export class GroupService {
       name: dto.name.trim(),
       schedule: dto.schedule,
       timezone: dto.timezone,
-      minStudents: dto.minStudents,
-      maxStudents: dto.maxStudents,
       totalSessions: curriculum.totalSessions,
       startDate: startDate ?? null,
       estimatedEndDate: dto.estimatedEndDate ? new Date(dto.estimatedEndDate) : null,
@@ -226,10 +223,6 @@ export class GroupService {
     if (group.status === GroupStatus.RUNNING && (totalChanged || startDateChanged)) {
       throw new ConflictException(AcademicsErrors.GROUP_RUNNING_SCHEDULE_LOCKED);
     }
-    const minStudents = dto.minStudents ?? group.minStudents;
-    const maxStudents = dto.maxStudents ?? group.maxStudents;
-    const activeCount = group.students.filter((s) => s.status !== GroupStudentStatus.WITHDRAWN).length;
-    if (maxStudents < minStudents || maxStudents < activeCount) throw new BadRequestException(AcademicsErrors.INVALID_STUDENT_LIMITS);
     if (scheduleChanged || startDateChanged) {
       await this.groupTeacher.assertScheduleChangeFits(actor, group, {
         schedule: dto.schedule ?? group.schedule,

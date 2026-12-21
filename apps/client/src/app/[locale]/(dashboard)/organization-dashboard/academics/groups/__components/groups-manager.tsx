@@ -117,7 +117,7 @@ export function GroupsManager() {
                     <StatusBadge status={group.status} />
                   </TableCell>
                   <TableCell>{`${group.readiness.items.filter((item) => item.done).length}/${group.readiness.items.length}`}</TableCell>
-                  <TableCell>{`${group.students.length}/${group.maxStudents}`}</TableCell>
+                  <TableCell>{group.students.length}</TableCell>
                 </TableRow>
               );
             })}

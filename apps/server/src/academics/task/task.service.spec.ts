@@ -35,7 +35,6 @@ const groupDoc = (overrides: Record<string, unknown> = {}) => ({
   organizationId: ORG,
   name: 'Group A',
   teacherId: new Types.ObjectId(),
-  minStudents: 1,
   students: [{ studentId: new Types.ObjectId(), paymentStatus: GroupPaymentStatus.PAID, status: GroupStudentStatus.ACTIVE }],
   contentSent: { done: false },
   meetingLink: 'https://meet.example/abc',

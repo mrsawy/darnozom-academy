@@ -23,8 +23,6 @@ const baseGroup = (over: Record<string, unknown> = {}) => ({
   name: 'G',
   status: GroupStatus.FORMING,
   teacherId: null,
-  minStudents: 1,
-  maxStudents: 2,
   students: [],
   contentSent: { done: false },
   meetingLink: null,
@@ -40,8 +38,6 @@ const validDto = {
   name: ' Group A ',
   schedule: [{ dayOfWeek: 1, startTime: '17:00', durationMinutes: 60 }],
   timezone: 'Asia/Riyadh',
-  minStudents: 3,
-  maxStudents: 8,
   totalSessions: 12,
 };
 
@@ -103,9 +99,6 @@ describe('GroupService', () => {
       ];
       await expect(service.create(staff, { ...validDto, schedule: overlapping })).rejects.toThrow(
         new BadRequestException(AcademicsErrors.INVALID_SCHEDULE)
-      );
-      await expect(service.create(staff, { ...validDto, minStudents: 5, maxStudents: 4 })).rejects.toThrow(
-        new BadRequestException(AcademicsErrors.INVALID_STUDENT_LIMITS)
       );
       expect(groupModel.create).not.toHaveBeenCalled();
     });
@@ -260,14 +253,6 @@ describe('GroupService', () => {
   });
 
   describe('update and delete', () => {
-    it('rejects maxStudents below the current number of students', async () => {
-      const { service, state } = setup();
-      state.loadForWrite.mockResolvedValue(baseGroup({ students: [{}, {}] }));
-      await expect(service.update(staff, String(groupId), { maxStudents: 1, minStudents: 1 })).rejects.toThrow(
-        new BadRequestException(AcademicsErrors.INVALID_STUDENT_LIMITS)
-      );
-    });
-
     it('re-checks teacher fit when the schedule or timezone changes', async () => {
       const { service, state, groupModel, groupTeacher } = setup();
       const group = baseGroup({ teacherId: new Types.ObjectId() });
@@ -397,21 +382,6 @@ describe('GroupService totalSessions and running locks', () => {
     expect(groupTeacher.assertScheduleChangeFits).not.toHaveBeenCalled();
   });
 
-  it('update counts only ACTIVE students when lowering maxStudents', async () => {
-    const { service, state, groupModel } = setup();
-    state.loadForWrite.mockResolvedValue(
-      baseGroup({
-        maxStudents: 3,
-        students: [
-          { studentId: new Types.ObjectId(), status: 'ACTIVE' },
-          { studentId: new Types.ObjectId(), status: 'WITHDRAWN' },
-          { studentId: new Types.ObjectId(), status: 'WITHDRAWN' },
-        ],
-      })
-    );
-    groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 1 }));
-    await expect(service.update(staff, String(groupId), { maxStudents: 1 })).resolves.toBeDefined();
-  });
 });
 
 describe('GroupService own start date', () => {

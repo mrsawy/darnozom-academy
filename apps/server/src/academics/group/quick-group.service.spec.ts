@@ -61,7 +61,7 @@ describe('quick group creation', () => {
     expect(String(courseKey.levelId)).toBe(LEVEL);
     expect(groups.createDocument).toHaveBeenCalledWith(
       actor,
-      expect.objectContaining({ programId: PROGRAM, levelId: LEVEL, name: fields.name, minStudents: 1, maxStudents: 1000, totalSessions: 3 }),
+      expect.objectContaining({ programId: PROGRAM, levelId: LEVEL, name: fields.name, totalSessions: 3 }),
       session
     );
     expect(session.withTransaction).toHaveBeenCalledTimes(1);

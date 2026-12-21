@@ -114,34 +114,7 @@ export function GroupForm({
               required
             />
           </div>
-          {quickCreate ? (
-            dates
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                <Label htmlFor="group-min">{t('form.minStudents')}</Label>
-                <Input
-                  id="group-min"
-                  type="number"
-                  min={1}
-                  value={values.minStudents}
-                  onChange={(e) => set('minStudents', Number(e.target.value))}
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="group-max">{t('form.maxStudents')}</Label>
-                <Input
-                  id="group-max"
-                  type="number"
-                  min={1}
-                  value={values.maxStudents}
-                  onChange={(e) => set('maxStudents', Number(e.target.value))}
-                  required
-                />
-              </div>
-            </>
-          )}
+          {quickCreate ? dates : null}
         </CardContent>
       </Card>
 

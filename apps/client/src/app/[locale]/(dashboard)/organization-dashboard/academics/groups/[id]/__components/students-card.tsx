@@ -46,7 +46,7 @@ export function StudentsCard({ group, disabled }: { group: IGroupDetail; disable
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{`${t('students.title')} (${group.students.length}/${group.maxStudents})`}</CardTitle>
+        <CardTitle>{`${t('students.title')} (${group.students.length})`}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <Table>

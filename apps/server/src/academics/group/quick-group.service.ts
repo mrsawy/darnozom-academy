@@ -48,7 +48,7 @@ export class QuickGroupService {
         if (courseName) await this.courses.findOrCreateByName(actor, { programId: programOid, levelId: levelOid, name: courseName }, session);
         const group = await this.groups.createDocument(
           actor,
-          { ...groupFields, programId: String(programOid), levelId: String(levelOid), minStudents: 1, maxStudents: 1000, totalSessions },
+          { ...groupFields, programId: String(programOid), levelId: String(levelOid), totalSessions },
           session
         );
         return { groupId: String(group._id) };

@@ -106,8 +106,6 @@ export interface IGroup {
   supervisorId: string | null;
   schedule: ScheduleSlot[];
   timezone: string;
-  minStudents: number;
-  maxStudents: number;
   totalSessions?: number | null;
   plannedSessions?: { startsAt: string; endsAt: string }[];
   /** The date the group starts. */
@@ -169,8 +167,6 @@ export interface GroupFormValues {
   name: string;
   schedule: ScheduleSlot[];
   timezone: string;
-  minStudents: number;
-  maxStudents: number;
   /** Defaults to the sum of the courses' session counts. */
   totalSessions?: number;
   /** ISO date (yyyy-mm-dd). */
@@ -183,7 +179,7 @@ export interface GroupFormValues {
 
 export type QuickGroupValues = Omit<
   GroupFormValues,
-  'minStudents' | 'maxStudents' | 'totalSessions' | 'startDate' | 'estimatedEndDate'
+  'totalSessions' | 'startDate' | 'estimatedEndDate'
 > & {
   programId?: string;
   programName?: string;

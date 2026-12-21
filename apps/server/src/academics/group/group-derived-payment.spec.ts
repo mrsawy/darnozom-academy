@@ -9,7 +9,6 @@ describe('readiness over the derived payment status', () => {
   it('is ready when every active student is paid', () => {
     const group = {
       teacherId: new Types.ObjectId(),
-      minStudents: 1,
       students: [{ studentId: ACTIVE, paymentStatus: FamilyPaymentStatus.PAID, status: GroupStudentStatus.ACTIVE }],
       contentSent: { done: true },
       meetingLink: 'https://meet.example/a',
@@ -20,7 +19,6 @@ describe('readiness over the derived payment status', () => {
   it('is not ready while an active student is unpaid', () => {
     const group = {
       teacherId: new Types.ObjectId(),
-      minStudents: 1,
       students: [{ studentId: ACTIVE, paymentStatus: FamilyPaymentStatus.UNPAID, status: GroupStudentStatus.ACTIVE }],
       contentSent: { done: true },
       meetingLink: 'https://meet.example/a',
@@ -31,7 +29,6 @@ describe('readiness over the derived payment status', () => {
   it('ignores a withdrawn student who never paid, so one leaver cannot freeze a group', () => {
     const group = {
       teacherId: new Types.ObjectId(),
-      minStudents: 1,
       students: [
         { studentId: ACTIVE, paymentStatus: FamilyPaymentStatus.PAID, status: GroupStudentStatus.ACTIVE },
         { studentId: WITHDRAWN, paymentStatus: FamilyPaymentStatus.UNPAID, status: GroupStudentStatus.WITHDRAWN },

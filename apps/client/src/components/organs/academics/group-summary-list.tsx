@@ -62,7 +62,7 @@ export function GroupSummaryList({ groups }: { groups: IGroup[] }) {
                 <span className="flex items-center gap-1">
                   <span className="text-muted-foreground">{t('groups.students')}</span>
                   <span className="font-medium">
-                    {studentCount}/{group.maxStudents}
+                    {studentCount}
                   </span>
                 </span>
                 {group.totalSessions == null ? null : (
