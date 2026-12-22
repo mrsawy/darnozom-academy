@@ -112,7 +112,7 @@ export class SubscriptionOverviewService {
       ),
     ]);
 
-    const nameOf = new Map(users.map((u) => [String(u._id), `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || String(u._id)]));
+    const nameOf = new Map(users.map((u) => [String(u._id), `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim()]));
     const groupName = new Map(groups.map((g) => [String(g._id), g.name]));
 
     let rows: SubscriptionOverviewRow[] = subscriptions.map((sub) => {
@@ -122,14 +122,14 @@ export class SubscriptionOverviewService {
       return {
         _id: String(sub._id),
         familyId: String(sub.familyId),
-        familyName: nameOf.get(String(sub.familyId)) ?? String(sub.familyId),
+        familyName: nameOf.get(String(sub.familyId)) ?? '',
         holderIsStudent: studentIds.includes(String(sub.familyId)),
         type: sub.type,
         status: sub.status,
         amountMinor: sub.amountMinor,
         currency: sub.currency,
-        students: studentIds.map((id) => ({ id, name: nameOf.get(id) ?? id })),
-        groups: groupIdsOfSub.map((id) => ({ id, name: groupName.get(id) ?? id })),
+        students: studentIds.map((id) => ({ id, name: nameOf.get(id) ?? '' })),
+        groups: groupIdsOfSub.map((id) => ({ id, name: groupName.get(id) ?? '' })),
         chargedMinor,
         paidMinor,
         outstandingMinor: Math.max(0, chargedMinor - paidMinor),

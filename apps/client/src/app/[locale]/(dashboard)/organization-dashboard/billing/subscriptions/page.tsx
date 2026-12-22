@@ -43,9 +43,11 @@ function totalsOf(rows: ISubscriptionOverviewRow[]) {
 }
 
 const uniqueOptions = (pairs: { id: string; name: string }[]) =>
-  [...new Map(pairs.map((p) => [p.id, { value: p.id, label: p.name }])).values()].toSorted((a, b) =>
-    a.label.localeCompare(b.label)
-  );
+  [
+    ...new Map(
+      pairs.filter((p) => p.name).map((p) => [p.id, { value: p.id, label: p.name }])
+    ).values(),
+  ].toSorted((a, b) => a.label.localeCompare(b.label));
 
 export default function AccountingSubscriptionsPage() {
   const t = useTranslations('Accounting.subscriptions');

@@ -94,17 +94,17 @@ export function SubscriptionsTable({
                     href={ROUTE_ORG_BILLING_FAMILY(row.familyId)}
                     title={t('openFamily')}
                     className="font-medium underline-offset-2 hover:underline">
-                    {row.familyName}
+                    {row.familyName || t('removed')}
                   </Link>
                   <div className="text-muted-foreground text-xs">
                     {row.holderIsStudent ? t('payerStudent') : t('payerParent')}
                   </div>
                 </TableCell>
                 <TableCell className="text-sm">
-                  {row.students.map((s) => s.name).join(', ')}
+                  {row.students.map((s) => s.name || t('removed')).join(', ')}
                 </TableCell>
                 <TableCell className="text-sm">
-                  {row.groups.map((g) => g.name).join(', ')}
+                  {row.groups.map((g) => g.name || t('removed')).join(', ')}
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline" className="text-xs">
