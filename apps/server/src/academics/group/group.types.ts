@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { AtRiskReason, GroupPaymentStatus, GroupStatus, GroupStudentStatus, MeetingProvider, Readiness, ScheduleSlot } from '@darnozom/shared-types';
+import { GroupPaymentStatus, GroupStatus, GroupStudentStatus, MeetingProvider, Readiness, ScheduleSlot } from '@darnozom/shared-types';
 
 export interface GroupStudentLean {
   studentId: Types.ObjectId;
@@ -27,13 +27,8 @@ export interface GroupLean {
   teacherId: Types.ObjectId | null;
   coordinatorId: Types.ObjectId | null;
   supervisorId: Types.ObjectId | null;
-  atRisk: boolean;
-  atRiskSince: Date | null;
-  atRiskReason: AtRiskReason | null;
   schedule: ScheduleSlot[];
   timezone: string;
-  minStudents: number;
-  maxStudents: number;
   totalSessions?: number | null;
   plannedSessions?: { startsAt: Date; endsAt: Date }[];
   startDate?: Date | null;

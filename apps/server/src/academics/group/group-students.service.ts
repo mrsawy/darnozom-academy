@@ -50,7 +50,7 @@ export class GroupStudentsService {
     if (!student) throw new BadRequestException(AcademicsErrors.STUDENT_NOT_FOUND_IN_ORGANIZATION);
     if (this.hasStudent(group, studentId)) throw new ConflictException(AcademicsErrors.STUDENT_ALREADY_IN_GROUP);
 
-    // One conditional update so concurrent adds can never exceed maxStudents or duplicate a student.
+    // One conditional update so concurrent adds can never duplicate a student.
     const result = await this.groupModel
       .updateOne(
         {
@@ -58,16 +58,13 @@ export class GroupStudentsService {
           status: { $ne: GroupStatus.CANCELLED },
           deletedAt: null,
           'students.studentId': { $ne: oid(studentId) },
-          $expr: {
-            $lt: [{ $size: { $filter: { input: '$students', cond: { $ne: ['$$this.status', GroupStudentStatus.WITHDRAWN] } } } }, '$maxStudents'],
-          },
         },
         {
           $push: {
             students: {
               studentId: oid(studentId),
               paymentStatus: GroupPaymentStatus.UNPAID,
-              whatsappAdded: false,
+              whatsappAdded: true,
               status: GroupStudentStatus.ACTIVE,
               addedAt: new Date(),
               addedBy: oid(actor._id),
@@ -82,7 +79,8 @@ export class GroupStudentsService {
       if (!current) throw new NotFoundException(AcademicsErrors.GROUP_NOT_FOUND);
       if (current.status === GroupStatus.CANCELLED) throw new ConflictException(AcademicsErrors.GROUP_CANCELLED);
       if (this.hasStudent(current, studentId)) throw new ConflictException(AcademicsErrors.STUDENT_ALREADY_IN_GROUP);
-      throw new ConflictException(AcademicsErrors.GROUP_FULL);
+      // The conditional update only fails for a cancelled group or a duplicate added concurrently.
+      throw new ConflictException(AcademicsErrors.STUDENT_ALREADY_IN_GROUP);
     }
     return this.state.syncReadiness(group._id);
   }

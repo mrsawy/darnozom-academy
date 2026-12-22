@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { AtRiskReason } from '@darnozom/shared-types';
 import { StaffCard } from './staff-card';
 
 vi.mock('next-intl', () => ({
@@ -17,8 +16,6 @@ const candidates = [
 const group = {
   coordinatorId: 'u1',
   supervisorId: null as string | null,
-  atRisk: false,
-  atRiskReason: null as AtRiskReason | null,
 };
 
 describe('StaffCard', () => {
@@ -30,22 +27,5 @@ describe('StaffCard', () => {
   it('says the supervisor seat is empty', () => {
     render(<StaffCard group={group} candidates={candidates} onChange={vi.fn()} />);
     expect(screen.getAllByText('tasks.unassigned').length).toBeGreaterThan(0);
-  });
-
-  it('shows no at-risk badge for a healthy group', () => {
-    render(<StaffCard group={group} candidates={candidates} onChange={vi.fn()} />);
-    expect(screen.queryByText('tasks.atRisk')).not.toBeInTheDocument();
-  });
-
-  it('shows the at-risk badge and its reason', () => {
-    render(
-      <StaffCard
-        group={{ ...group, atRisk: true, atRiskReason: AtRiskReason.NO_COORDINATOR }}
-        candidates={candidates}
-        onChange={vi.fn()}
-      />
-    );
-    expect(screen.getByText('tasks.atRisk')).toBeInTheDocument();
-    expect(screen.getByText('tasks.atRiskReason.NO_COORDINATOR')).toBeInTheDocument();
   });
 });

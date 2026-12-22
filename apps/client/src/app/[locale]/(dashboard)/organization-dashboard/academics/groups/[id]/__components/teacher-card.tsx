@@ -58,11 +58,10 @@ export function TeacherCard({ group, disabled }: { group: IGroupDetail; disabled
               {candidates.map((candidate) => (
                 <SelectItem
                   key={candidate.teacherId}
-                  value={candidate.teacherId}
-                  disabled={!candidate.ok}>
+                  value={candidate.teacherId}>
                   {candidate.ok
                     ? candidate.name
-                    : `${candidate.name} — ${candidate.reasons.map((r) => t(`teacher.reasons.${r}`)).join(', ')}`}
+                    : `${candidate.name} (${candidate.reasons.map((r) => t(`teacher.reasons.${r}`)).join(', ')})`}
                 </SelectItem>
               ))}
             </SelectContent>

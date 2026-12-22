@@ -309,6 +309,8 @@ export const useUpdateGroup = () =>
       data: Partial<GroupFormValues> & {
         coordinatorId?: string | null;
         supervisorId?: string | null;
+        programId?: string;
+        levelId?: string;
       };
     }) => unwrap(await groupsApi.updateGroup(v.id, v.data))
   );

@@ -69,15 +69,10 @@ const mockGroup: IGroupDetail = {
   supervisorId: null,
   schedule: [],
   timezone: 'UTC',
-  minStudents: 5,
-  maxStudents: 15,
   contentSent: { done: true },
   students: [],
   status: 'COMPLETED' as any,
   readiness: { ready: true } as any,
-  atRisk: false,
-  atRiskSince: null,
-  atRiskReason: null,
   people: { 'student-1': 'Ahmed Ali' },
 };
 

@@ -106,6 +106,21 @@ export class SessionScheduleService {
     return { removed: replaceable.length, created: fresh.length };
   }
 
+  /** How many sessions of each course have already been held (or are awaiting their report). */
+  async heldCountsByCourse(groupId: Types.ObjectId, now = new Date()): Promise<Map<string, number>> {
+    const sessions = await this.sessionModel
+      .find({ groupId, status: { $ne: SessionStatus.CANCELLED } })
+      .select('status startsAt courseId')
+      .lean<{ status: SessionStatus; startsAt: Date; courseId?: Types.ObjectId | null }[]>()
+      .exec();
+    const counts = new Map<string, number>();
+    for (const s of sessions) {
+      const held = s.status !== SessionStatus.SCHEDULED || s.startsAt <= now;
+      if (held && s.courseId) counts.set(String(s.courseId), (counts.get(String(s.courseId)) ?? 0) + 1);
+    }
+    return counts;
+  }
+
   /**
    * Gives each session that may still change its course from the group's curriculum.
    * Open sessions are SCHEDULED, in the future, and not set by hand (unless `resetManual`).

@@ -97,8 +97,6 @@ export default function NewGroupPage() {
             name: '',
             schedule: [{ dayOfWeek: 0, startTime: '17:00', durationMinutes: 60 }],
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            minStudents: 1,
-            maxStudents: 10,
             startDate: null,
             estimatedEndDate: null,
             meetingProvider: MeetingProvider.EXTERNAL_URL,

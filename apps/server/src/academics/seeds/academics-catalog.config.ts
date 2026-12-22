@@ -24,6 +24,7 @@ export interface CatalogCourseEntry {
   name: string;
   subject?: string;
   suggestedSessions?: number;
+  description?: string;
 }
 
 export interface CatalogProgramEntry {

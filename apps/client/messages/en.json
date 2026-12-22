@@ -1044,12 +1044,12 @@
     "noCoursesFound": "No courses found in this category"
   },
   "footer": {
-    "title": "darnozom",
-    "description": "Empowering learners worldwide with high-quality courses. Join thousands of students advancing their careers with our expert-led training programs.",
+    "title": "Islam Leaders Academy",
+    "description": "Building future leaders with the Quran and Sunnah through structured Islamic studies and leadership programs.",
     "links": "Quick Links",
     "social": "Follow Us",
     "contact": "Contact Us",
-    "copyright": "Darnozom. All rights reserved.",
+    "copyright": "Islam Leaders Academy. All rights reserved.",
     "platform": "Platform",
     "company": "Company"
   },
@@ -1650,7 +1650,7 @@
     "cancel": "Cancel"
   },
   "Navbar": {
-    "brandName": "Darnozom",
+    "brandName": "Islam Leaders Academy",
     "mobileMenu": "Menu",
     "signIn": "Sign In",
     "getStarted": "Get Started",
@@ -2530,6 +2530,7 @@
       "salaries": "Salaries",
       "payroll": "Teacher Payroll",
       "myPayStatements": "My Pay Statements",
+      "certificates": "Certificates",
       "myCertificates": "My Certificates",
       "messageTemplates": "Message Templates",
       "academicsCourses": "Courses",
@@ -2556,6 +2557,7 @@
         "plan": "Plan",
         "payments": "Payment Settings",
         "usage": "Usage",
+        "sidebar": "Sidebar",
         "aiPlan": "AI Plan"
       }
     }
@@ -3460,6 +3462,9 @@
       "leaveConfirmMessage": "Leaving now may cancel the upload. Are you sure you want to leave?"
     },
     "errors": {
+    "taskNotAssignedToYou": "This task is assigned to someone else, so you cannot close it.",
+    "taskNotFound": "The task could not be found. It may already be closed.",
+    "readinessItemStillMissing": "The problem this task reports is still there. Fix it first, then close the task.",
       "organizationNotFound": "Organization not found",
       "videoUploadCancelledOrFailed": "Video upload was cancelled or failed",
       "assignmentTemplateFileRequired": "Please upload a template file (PDF or image) for the assignment.",
@@ -5033,6 +5038,7 @@
     "groupCoursesInvalid": "The group courses are not valid.",
     "groupCoursesLocked": "The courses of this group can no longer be changed.",
     "sessionCourseNotInGroup": "That course is not part of this group.",
+    "groupCourseAlreadyTaught": "This course has already been taught in this group, so it cannot be removed or given fewer sessions than were held.",
     "sessionCourseLocked": "This session's course can no longer be changed.",
     "STUDENT_NOT_IN_GROUP": "The student is not in this group.",
     "CERTIFICATE_ALREADY_EXISTS": "This student already has this certificate.",
@@ -5246,9 +5252,9 @@
     "privacyPolicy": "Privacy Policy"
   },
   "Metadata": {
-    "siteName": "Darnozom",
-    "homeTitle": "Darnozom — Revolutionary LMS Platform",
-    "homeDescription": "Next-generation learning management with AI-powered insights and multi-tenant architecture.",
+    "siteName": "Islam Leaders Academy",
+    "homeTitle": "Islam Leaders Academy",
+    "homeDescription": "Building future leaders with the Quran and Sunnah.",
     "coursesTitle": "Courses",
     "coursesDescription": "Browse our full catalog of courses.",
     "pricingTitle": "Pricing",
@@ -5286,7 +5292,6 @@
     "overviewTitle": "Platform Overview",
     "overviewDescription": "Monitor and manage all platform activity.",
     "groupsByStatus": "Groups by Status",
-    "atRiskGroups": "At-Risk Groups",
     "todaySessions": "Today's Sessions",
     "openTasks": "Open Tasks",
     "overdueTasks": "Overdue Tasks",
@@ -5295,6 +5300,20 @@
     "outstandingBalance": "Outstanding Balance",
     "payStatementsAwaitingApproval": "Pay Statements Pending",
     "certificatesAwaitingReview": "Certificates to Review",
+      "close": "Close",
+    "attentionLoading": "Loading…",
+    "attentionEmpty": "Nothing to show.",
+    "attentionMore": "and {count} more — open the details page to see them all.",
+    "detail": {"group": "Group", "assignee": "Assigned to", "coordinator": "Group coordinator", "level": "Currently with", "created": "Created", "author": "Submitted by", "kind": "Type", "version": "Version", "student": "Student", "type": "Certificate type", "payer": "Paid by", "method": "Payment method", "teacher": "Teacher", "month": "Month", "reviewer": "Must be reviewed by"},
+    "detailValue": {"level": {"0": "Coordinator", "1": "Supervisor", "2": "Manager"}, "kind": {"new": "New content", "edit": "Edit to approved content"}, "reviewer": {"sharia": "A Sharia reviewer", "staff": "Academy staff", "billing": "Billing staff", "payroll": "Payroll staff"}},
+    "attentionOpen": "Open details page",
+    "attentionHint": {
+      "overdueTasks": "Tasks that were due and are still not done. Open the list to see who owns each one and finish or reassign it.",
+      "contentAwaitingShariaReview": "Course content waiting for a Sharia reviewer to approve it before students can see it.",
+      "certificatesAwaitingReview": "Certificates whose student names need checking before they are issued.",
+      "receiptsAwaitingReview": "Payment receipts families uploaded that still need to be accepted or rejected.",
+      "payStatementsAwaitingApproval": "Teacher pay statements that are still drafts and need approval."
+    },
     "viewAll": "View All",
     "loading": "Loading dashboard…",
     "scheduled": "Scheduled",
@@ -7503,8 +7522,6 @@
       "duration": "Duration (minutes)",
       "addSlot": "Add time",
       "timezone": "Time zone",
-      "minStudents": "Minimum students",
-      "maxStudents": "Maximum students",
       "meetingLink": "Meeting link",
       "whatsappGroupLink": "WhatsApp group link",
       "meetingProvider": "Where sessions are held",
@@ -7516,11 +7533,14 @@
       "estimatedEndDate": "Estimated end date",
       "startDate": "Start date",
       "startDateHint": "Choose the date this group starts.",
+      "pickDays": "Tap the days the group meets, then set the time and length for each day.",
       "runningScheduleHint": "This group is running. Changing the weekly slots re-plans the sessions that have not started yet; completed, past and cancelled sessions stay as they are.",
       "sectionBasics": "Group details",
       "sectionBasicsHint": "Name the group and set how many students it can hold.",
       "sectionSchedule": "Weekly schedule",
       "sectionScheduleHint": "Pick the days and times the group meets every week.",
+      "sectionScheduleAndSessions": "Schedule and sessions",
+      "sectionScheduleAndSessionsHint": "When the group meets each week, when it starts and how many sessions it runs.",
       "sectionSessions": "Sessions",
       "sectionSessionsHint": "How many sessions the group runs and when it should finish.",
       "sectionMeeting": "Meeting & communication",
@@ -7607,15 +7627,25 @@
         "1": "Supervisor",
         "2": "Manager"
       },
-      "atRisk": "At risk",
-      "atRiskReason": {
-        "NO_COORDINATOR": "No coordinator assigned",
-        "TASK_ESCALATED": "A task reached the manager"
-      },
       "openTasks": "Open tasks",
       "coordinator": "Coordinator",
       "supervisor": "Supervisor",
       "staff": "Staff",
+      "assignedTo": "Assigned to",
+      "groupCoordinator": "Group coordinator",
+      "createdOn": "Created",
+      "raisedBy": "Raised by",
+      "raisedBySystem": "Automatic check (group readiness)",
+      "readinessKey": {
+        "TEACHER_ASSIGNED": { "title": "Assign a teacher", "description": "The group has no teacher yet. Open the group and pick a teacher before it starts." },
+        "MINIMUM_STUDENTS": { "title": "Add students", "description": "The group has no students yet. Add at least one student." },
+        "PAYMENTS_MADE": { "title": "Collect payments", "description": "Some students in the group have not paid yet. Follow up with them and mark their payment as paid in the group." },
+        "CONTENT_SENT": { "title": "Send the course content", "description": "The course content has not been sent to the students yet. Send it, then mark it as sent in the group." },
+        "MEETING_LINK": { "title": "Create the meeting link", "description": "The group has no meeting link. Create one so teacher and students can join the sessions." }
+      },
+      "overdueBy": "Overdue by {days, plural, one {# day} other {# days}}",
+      "openGroup": "Open the group",
+      "whatToDo": "What to do",
       "unassigned": "Not assigned"
     },
     "additionalRoles": {
@@ -7661,6 +7691,15 @@
       }
     },
     "sessions": {
+      "upcomingTitle": "Upcoming sessions",
+      "upcomingHint": "Change a session's course, move it, cancel it or add one. Held sessions stay as they were.",
+      "viewUpcoming": "Upcoming ({count})",
+      "viewHistory": "Held and past ({count})",
+      "noUpcoming": "No upcoming sessions.",
+      "previewHint": "The sessions this group will get once it starts, each with its course. After the start you can move, cancel or re-plan every one of them here.",
+      "previewMissing": "Set a start date, weekly days and the number of sessions to see the plan.",
+      "previewMore": "and {count} more sessions.",
+      "courseLocked": "This session has been held, so its course can no longer be changed.",
       "title": "Sessions",
       "empty": "No sessions yet.",
       "start": "Start group",
@@ -7812,6 +7851,31 @@
       "empty": "No courses yet.",
       "add": "Add a course",
       "total": "Total: {count} sessions",
+      "noneTitle": "This group has no courses yet",
+      "noneFillHint": "The program has {count} courses for this level. Add them in one click, then drag to reorder; the sessions are shared between them in blocks, in this order.",
+      "fillFromProgram": "Add the program's courses",
+      "noneNoCatalog": "The program has no courses for this level yet. Add them on the program page, then come back.",
+      "openProgram": "Open the program",
+      "unsaved": "You have unsaved changes. Press Save to apply them to the upcoming sessions.",
+      "taughtSome": "{done} of {total} sessions taught — pinned",
+      "taughtDone": "All {total} sessions taught — pinned",
+      "cannotRemoveTaught": "This course has already been taught, so it stays.",
+      "change": {
+        "open": "Change program or level",
+        "title": "Change program and level",
+        "hint": "The group moves to the new program and level. You will then choose whether its courses follow.",
+        "updateTitle": "Update the courses for the upcoming sessions?",
+        "updateHint": "This is the list that will be applied. Courses already taught stay; the others are replaced and the remaining sessions are shared between them, in this order.",
+        "loading": "Loading courses…",
+        "noCourses": "The new program has no courses for this level yet, so the current courses stay. Add courses on the program page first.",
+        "keptBadge": "Already taught",
+        "newBadge": "New",
+        "sessionsCount": "{count} sessions",
+        "replaced": "Replaced: {names}",
+        "totalGrows": "The new courses need more sessions than are left, so the total grows from {from} to {to}.",
+        "keepCurrent": "Keep current courses",
+        "apply": "Update courses"
+      },
       "redistribute": "Redistribute future sessions",
       "resetManual": "Redistribute and reset manual picks"
     },
@@ -7869,6 +7933,13 @@
       "superseded": "Replaced by a newer edit",
       "migrated": "Approved automatically when Sharia review was introduced"
     }
+  },
+  "SidebarSettings": {
+    "title": "Sidebar",
+    "subtitle": "Choose which sidebar tabs you see. Only tabs you have access to are listed.",
+    "shown": "Shown",
+    "hidden": "Hidden",
+    "empty": "No optional tabs are available for your account."
   },
   "AcademySettings": {
     "title": "Academy Settings",

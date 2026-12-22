@@ -1,5 +1,4 @@
 import type {
-  AtRiskReason,
   AttendanceSource,
   AttendanceStatus,
   AvailabilitySlot,
@@ -106,8 +105,6 @@ export interface IGroup {
   supervisorId: string | null;
   schedule: ScheduleSlot[];
   timezone: string;
-  minStudents: number;
-  maxStudents: number;
   totalSessions?: number | null;
   plannedSessions?: { startsAt: string; endsAt: string }[];
   /** The date the group starts. */
@@ -122,9 +119,6 @@ export interface IGroup {
   readiness: Readiness;
   /** Inherited from the group's level. */
   ageRanges?: IAgeRangeSummary[];
-  atRisk: boolean;
-  atRiskSince: string | null;
-  atRiskReason: AtRiskReason | null;
 }
 
 export interface IGroupDetail extends IGroup {
@@ -138,7 +132,6 @@ export interface GroupQuery {
   status?: GroupStatus;
   childId?: string;
   teacherId?: string;
-  atRisk?: boolean;
 }
 
 export interface ITask {
@@ -146,6 +139,8 @@ export interface ITask {
   organizationId: string;
   groupId: string;
   groupName: string;
+  assigneeName?: string | null;
+  coordinatorName?: string | null;
   kind: TaskKind;
   readinessKey: ReadinessKey;
   milestoneDays: number;
@@ -163,14 +158,13 @@ export type ITasks = ITask[];
 export interface TaskQuery {
   status?: TaskStatus;
   groupId?: string;
+  overdue?: boolean;
 }
 
 export interface GroupFormValues {
   name: string;
   schedule: ScheduleSlot[];
   timezone: string;
-  minStudents: number;
-  maxStudents: number;
   /** Defaults to the sum of the courses' session counts. */
   totalSessions?: number;
   /** ISO date (yyyy-mm-dd). */
@@ -183,7 +177,7 @@ export interface GroupFormValues {
 
 export type QuickGroupValues = Omit<
   GroupFormValues,
-  'minStudents' | 'maxStudents' | 'totalSessions' | 'startDate' | 'estimatedEndDate'
+  'totalSessions' | 'startDate' | 'estimatedEndDate'
 > & {
   programId?: string;
   programName?: string;

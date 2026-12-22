@@ -1,13 +1,21 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import {
+  Actions,
   BillingSubscriptionStatus,
   Currency,
   GroupPaymentStatus,
+  Subjects,
   SubscriptionType,
 } from '@darnozom/shared-types';
 import { SubscriptionsCard } from './subscriptions-card';
 import type { IGroupDetail } from '@/lib/types/academics/academics';
+
+// The real store persists to localStorage, which the test environment does not provide.
+const currentUser = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock('@/lib/store/userStore', () => ({
+  default: (selector: (state: { user: unknown }) => unknown) => selector({ user: currentUser.value }),
+}));
 
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
@@ -57,6 +65,8 @@ vi.mock('@/lib/hooks/billing/use-billing.hook', () => ({
   }),
   useApprovePayment: () => ({ mutate: vi.fn(), isPending: false }),
   useRejectPayment: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateSubscription: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteSubscription: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 const group = (paymentStatus: GroupPaymentStatus): IGroupDetail =>
@@ -75,6 +85,51 @@ describe('SubscriptionsCard payment status', () => {
   it('still shows PAID as before', () => {
     render(<SubscriptionsCard group={group(GroupPaymentStatus.PAID)} disabled={false} />);
     expect(screen.getByText('status.PAID')).toBeInTheDocument();
+  });
+});
+
+describe('SubscriptionsCard edit and delete', () => {
+  const asUser = (permissions: { action: Actions; subject: Subjects }[]) => {
+    currentUser.value = { role: { permissions } };
+  };
+
+  afterEach(() => {
+    currentUser.value = null;
+  });
+
+  it('hides edit and delete from a user without manage-billing permission', () => {
+    asUser([{ action: Actions.READ, subject: Subjects.BILLING }]);
+    render(<SubscriptionsCard group={group(GroupPaymentStatus.PAID)} disabled={false} />);
+    expect(screen.queryByRole('button', { name: 'edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'delete' })).not.toBeInTheDocument();
+  });
+
+  it('shows both to a user who can manage billing', () => {
+    asUser([{ action: Actions.MANAGE, subject: Subjects.BILLING }]);
+    render(<SubscriptionsCard group={group(GroupPaymentStatus.PAID)} disabled={false} />);
+    expect(screen.getByRole('button', { name: 'edit' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'delete' })).toBeInTheDocument();
+  });
+
+  it('hides them while the group is locked', () => {
+    asUser([{ action: Actions.MANAGE, subject: Subjects.BILLING }]);
+    render(<SubscriptionsCard group={group(GroupPaymentStatus.PAID)} disabled />);
+    expect(screen.queryByRole('button', { name: 'edit' })).not.toBeInTheDocument();
+  });
+
+  it('asks for confirmation before deleting', () => {
+    asUser([{ action: Actions.MANAGE, subject: Subjects.BILLING }]);
+    render(<SubscriptionsCard group={group(GroupPaymentStatus.PAID)} disabled={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'delete' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('deleteSubscriptionTitle');
+  });
+
+  it('opens the edit dialog for that subscription', () => {
+    asUser([{ action: Actions.MANAGE, subject: Subjects.BILLING }]);
+    render(<SubscriptionsCard group={group(GroupPaymentStatus.PAID)} disabled={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('editSubscriptionTitle');
+    expect(screen.getByLabelText(/amount/)).toHaveValue('100.00');
   });
 });
 

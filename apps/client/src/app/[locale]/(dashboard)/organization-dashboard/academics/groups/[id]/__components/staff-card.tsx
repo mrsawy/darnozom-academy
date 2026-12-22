@@ -1,8 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AtRiskReason, Roles } from '@darnozom/shared-types';
-import { Badge } from '@/components/atoms/badge';
+import { Roles } from '@darnozom/shared-types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
 import {
   Select,
@@ -23,8 +22,6 @@ export interface StaffCandidate {
 export interface StaffCardGroup {
   coordinatorId: string | null;
   supervisorId: string | null;
-  atRisk: boolean;
-  atRiskReason: AtRiskReason | null;
 }
 
 const UNASSIGNED = '__none__';
@@ -79,18 +76,6 @@ export function StaffCard({
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle>{t('tasks.staff')}</CardTitle>
-        {group.atRisk ? (
-          <div className="flex items-center gap-2">
-            <Badge variant="destructive">{t('tasks.atRisk')}</Badge>
-            {group.atRiskReason ? (
-              <span className="text-muted-foreground text-sm">
-                {t(
-                  `tasks.atRiskReason.${group.atRiskReason}` as 'tasks.atRiskReason.NO_COORDINATOR'
-                )}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
         {seat(t('tasks.coordinator'), Roles.COORDINATOR, group.coordinatorId, (value) => ({

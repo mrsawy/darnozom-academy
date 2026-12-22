@@ -20,7 +20,7 @@ import {
 } from '@dnd-kit/sortable';
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Trash2 } from 'lucide-react';
+import { GripVertical, Lock, Trash2 } from 'lucide-react';
 import { Button } from '@/components/atoms/button';
 import { Input } from '@/components/atoms/input';
 import {
@@ -43,6 +43,8 @@ interface CurriculumEditorProps {
   /** Courses the user may add (already filtered to the group's program + level). */
   catalog: ICourse[];
   disabled?: boolean;
+  /** Sessions already held per course. A taught course is pinned: it cannot be removed or cut below that. */
+  taught?: Record<string, number>;
 }
 
 export const DEFAULT_SESSION_COUNT = 4;
@@ -52,6 +54,7 @@ function Row({
   course,
   start,
   disabled,
+  taught,
   onCount,
   onRemove,
 }: {
@@ -59,14 +62,16 @@ function Row({
   course?: ICourse;
   start: number;
   disabled?: boolean;
+  taught: number;
   onCount: (n: number) => void;
   onRemove: () => void;
 }) {
   const t = useTranslations('Academics');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.courseId,
-    disabled,
+    disabled: disabled || taught > 0,
   });
+  const pinned = taught > 0;
   const end = start + Math.max(item.sessionCount, 0) - 1;
   return (
     <li
@@ -77,31 +82,42 @@ function Row({
         type="button"
         aria-label={t('curriculum.drag')}
         className="text-muted-foreground cursor-grab disabled:cursor-not-allowed"
-        disabled={disabled}
+        disabled={disabled || pinned}
         {...attributes}
         {...listeners}>
-        <GripVertical className="size-4" />
+        {pinned ? <Lock className="size-4" /> : <GripVertical className="size-4" />}
       </button>
-      <span className="flex-1 truncate text-sm font-medium">{course?.name ?? item.courseId}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">{course?.name ?? item.courseId}</span>
+        {pinned ? (
+          <span className="text-muted-foreground block text-xs">
+            {t(taught >= item.sessionCount ? 'curriculum.taughtDone' : 'curriculum.taughtSome', {
+              done: taught,
+              total: item.sessionCount,
+            })}
+          </span>
+        ) : null}
+      </span>
       <span className="text-muted-foreground w-24 text-end text-xs tabular-nums">
         {item.sessionCount > 0 ? t('curriculum.range', { from: start, to: end }) : '—'}
       </span>
       <Input
         type="number"
-        min={1}
+        min={Math.max(1, taught)}
         max={500}
         className="w-20"
         aria-label={t('curriculum.sessions')}
         value={item.sessionCount}
         disabled={disabled}
-        onChange={(e) => onCount(Math.max(1, Number(e.target.value) || 1))}
+        onChange={(e) => onCount(Math.max(taught, 1, Number(e.target.value) || 1))}
       />
       <Button
         type="button"
         variant="ghost"
         size="icon"
         aria-label={t('curriculum.remove')}
-        disabled={disabled}
+        title={pinned ? t('curriculum.cannotRemoveTaught') : undefined}
+        disabled={disabled || pinned}
         onClick={onRemove}>
         <Trash2 className="size-4" />
       </Button>
@@ -109,7 +125,7 @@ function Row({
   );
 }
 
-export function CurriculumEditor({ value, onChange, catalog, disabled }: CurriculumEditorProps) {
+export function CurriculumEditor({ value, onChange, catalog, disabled, taught = {} }: CurriculumEditorProps) {
   const t = useTranslations('Academics');
   const [adding, setAdding] = useState('');
   const sensors = useSensors(
@@ -122,6 +138,7 @@ export function CurriculumEditor({ value, onChange, catalog, disabled }: Curricu
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
+    if ((taught[String(active.id)] ?? 0) > 0) return;
     const from = value.findIndex((v) => v.courseId === active.id);
     const to = value.findIndex((v) => v.courseId === over.id);
     if (from === -1 || to === -1) return;
@@ -152,6 +169,7 @@ export function CurriculumEditor({ value, onChange, catalog, disabled }: Curricu
                     course={byId.get(item.courseId)}
                     start={start}
                     disabled={disabled}
+                    taught={taught[item.courseId] ?? 0}
                     onCount={(n) =>
                       onChange(
                         value.map((v) =>

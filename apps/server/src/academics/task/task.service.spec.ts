@@ -35,7 +35,6 @@ const groupDoc = (overrides: Record<string, unknown> = {}) => ({
   organizationId: ORG,
   name: 'Group A',
   teacherId: new Types.ObjectId(),
-  minStudents: 1,
   students: [{ studentId: new Types.ObjectId(), paymentStatus: GroupPaymentStatus.PAID, status: GroupStudentStatus.ACTIVE }],
   contentSent: { done: false },
   meetingLink: 'https://meet.example/abc',
@@ -52,8 +51,8 @@ const makeService = (tasks: Record<string, unknown>[], group: Record<string, unk
     find: jest.fn(() => ({ select: () => ({ lean: () => ({ exec: async () => (group ? [group] : []) }) }) })),
     findOne: jest.fn(() => ({ lean: () => ({ exec: async () => group }) })),
   };
-  const risk = { refresh: jest.fn().mockResolvedValue(null), flag: jest.fn().mockResolvedValue(null) };
-  return { service: new TaskService(taskModel as never, groupModel as never, risk as never), taskModel, groupModel, risk };
+  const userModel = { find: jest.fn(() => ({ select: () => ({ lean: () => ({ exec: async () => [] }) }) })) };
+  return { service: new TaskService(taskModel as never, groupModel as never, userModel as never), taskModel, groupModel };
 };
 
 describe('TaskService.findMine', () => {
@@ -96,13 +95,12 @@ describe('TaskService.findMine', () => {
 
 describe('TaskService.markDone', () => {
   it('closes the task when its readiness item is actually done', async () => {
-    const { service, taskModel, risk } = makeService([task()]);
+    const { service, taskModel } = makeService([task()]);
     await service.markDone(actor(), String(TASK));
     expect(taskModel.updateOne).toHaveBeenCalledWith(
       { _id: TASK, status: TaskStatus.OPEN },
       { $set: { status: TaskStatus.DONE, closedAt: expect.any(Date), closedReason: TaskClosedReason.ITEM_DONE } }
     );
-    expect(risk.refresh).toHaveBeenCalled();
   });
 
   it('refuses to close a task whose item is still missing', async () => {

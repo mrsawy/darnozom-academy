@@ -1,11 +1,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useMarkTaskDone, useMyTasks } from '@/lib/hooks/academics/use-academics.hook';
 import { MyTasksList } from './__components/my-tasks-list';
 
 function TasksContent() {
-  const { data: tasks = [], isLoading } = useMyTasks({});
+  const overdue = useSearchParams().get('overdue') === 'true';
+  const { data: tasks = [], isLoading } = useMyTasks(overdue ? { overdue: true } : {});
   const { mutate: markDone } = useMarkTaskDone();
   return <MyTasksList tasks={tasks} isLoading={isLoading} onMarkDone={(id) => markDone(id)} />;
 }

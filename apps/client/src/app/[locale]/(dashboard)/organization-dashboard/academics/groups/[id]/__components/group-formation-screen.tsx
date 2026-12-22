@@ -28,6 +28,7 @@ import { GroupCurriculumCard } from './group-curriculum-card';
 import { GroupAttendanceCard } from './group-attendance-card';
 import { GroupPayRuleCard } from './group-pay-rule-card';
 import { GroupSessionsCard } from './group-sessions-card';
+import { GroupSessionsPreview } from './group-sessions-preview';
 import { OpenTasksCard } from './open-tasks-card';
 import { ReadinessPanel } from './readiness-panel';
 import { StaffCard } from './staff-card';
@@ -71,6 +72,9 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
     Roles.ACCOUNTANT,
     Roles.SUPER_ADMIN,
   ]);
+  // The group's own teacher plans the order of courses and picks each session's course.
+  const isGroupTeacher = !!user?._id && group.teacherId != null && String(group.teacherId) === String(user._id);
+  const canPlanCourses = canManage || (isGroupTeacher && group.status !== GroupStatus.CANCELLED && group.status !== GroupStatus.COMPLETED);
   const started = group.status === GroupStatus.RUNNING || group.status === GroupStatus.COMPLETED;
   const missingTotal = !group.totalSessions;
   const planned = !started && group.plannedSessions?.length ? group.plannedSessions : [];
@@ -127,8 +131,6 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
                   name: group.name,
                   schedule: group.schedule,
                   timezone: group.timezone,
-                  minStudents: group.minStudents,
-                  maxStudents: group.maxStudents,
                   totalSessions: group.totalSessions ?? 12,
                   startDate: group.startDate
                     ? new Date(group.startDate).toISOString().slice(0, 10)
@@ -148,10 +150,17 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
               />
             </CardContent>
           </Card>
-          <GroupCurriculumCard group={group} disabled={locked} />
-          <StudentsCard group={group} disabled={locked} />
-          <SubscriptionsCard group={group} disabled={locked} />
-          {started ? <GroupSessionsCard group={group} canManage={canManage} /> : null}
+          {started ? (
+            <GroupSessionsCard group={group} canManage={canManage} canPickCourse={canPlanCourses} />
+          ) : (
+            <GroupSessionsPreview group={group} />
+          )}
+          <GroupCurriculumCard group={group} disabled={!canPlanCourses} />
+          <Card>
+            <StudentsCard group={group} disabled={locked} embedded />
+            <div className="border-t" />
+            <SubscriptionsCard group={group} disabled={locked} embedded />
+          </Card>
           {planned.length > 0 && (
             <Card>
               <CardHeader>

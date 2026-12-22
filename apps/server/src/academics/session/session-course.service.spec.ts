@@ -28,15 +28,24 @@ function setup() {
     ),
   };
   const state = {
-    loadInOrg: jest.fn(async () => ({ _id: sessionId, groupId, teacherId: new Types.ObjectId(teacherId) })),
+    loadInOrg: jest.fn(async () => ({ _id: sessionId, groupId, teacherId: new Types.ObjectId(teacherId), status: 'SCHEDULED' })),
     reload: jest.fn(async (id) => ({ _id: id })),
   };
   const schedule = { redistributeCourses: jest.fn(async () => 1) };
   const service = new SessionCourseService(sessionModel as never, groupModel as never, state as never, schedule as never);
-  return { service, sessionModel, schedule };
+  return { service, sessionModel, schedule, state };
 }
 
 describe('SessionCourseService.setCourse', () => {
+  it.each(['REPORT_PENDING', 'COMPLETED', 'CANCELLED'])('refuses to change the course of a %s session', async (status) => {
+    const { service, state, sessionModel } = setup();
+    state.loadInOrg.mockResolvedValueOnce({ _id: sessionId, groupId, teacherId: new Types.ObjectId(teacherId), status } as never);
+    await expect(service.setCourse(teacher, String(sessionId), String(A))).rejects.toMatchObject({
+      message: AcademicsErrors.SESSION_COURSE_LOCKED,
+    });
+    expect(sessionModel.updateOne).not.toHaveBeenCalled();
+  });
+
   it("lets the session's teacher pick a course of the group, marking it as set by hand", async () => {
     const { service, sessionModel } = setup();
     await service.setCourse(teacher, String(sessionId), String(B));

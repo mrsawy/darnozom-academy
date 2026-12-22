@@ -21,4 +21,6 @@ export interface TaskLean {
 /** What the client reads: the task plus the group name it belongs to. */
 export interface TaskView extends TaskLean {
   groupName: string;
+  assigneeName?: string | null;
+  coordinatorName?: string | null;
 }

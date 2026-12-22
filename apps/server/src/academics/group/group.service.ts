@@ -25,7 +25,6 @@ import { GroupCurriculumService } from './group-curriculum.service';
 import { CreateGroupDto, FindGroupsPayload, UpdateGroupDto } from './dto/group.dto';
 import { Group } from './entities/group.entity';
 import { GroupStateService } from './group-state.service';
-import { buildGroupFilter } from './group-filter';
 import { assertStaffAssignable } from './group-staff';
 import { GroupTeacherService } from './group-teacher.service';
 import { GroupDetailView, GroupLean, GroupView } from './group.types';
@@ -108,7 +107,7 @@ export class GroupService {
   async findAll(actor: AcademicsActor, query: FindGroupsPayload): Promise<GroupView[]> {
     const resolved = await this.resolveScope(actor, query.childId);
     if (!resolved) return [];
-    const requested: FilterQuery<Group> = { ...buildGroupFilter(query) };
+    const requested: FilterQuery<Group> = {};
     if (query.programId) requested.programId = oid(query.programId);
     if (query.levelId) requested.levelId = oid(query.levelId);
     if (query.courseId) requested['courses.courseId'] = oid(query.courseId);
@@ -165,7 +164,6 @@ export class GroupService {
     if (!(await programQuery.exec())) throw new NotFoundException(AcademicsErrors.PROGRAM_NOT_FOUND);
     if (!(await levelQuery.exec())) throw new NotFoundException(AcademicsErrors.LEVEL_NOT_FOUND);
     if (!isValidSchedule(dto.schedule)) throw new BadRequestException(AcademicsErrors.INVALID_SCHEDULE);
-    if (dto.maxStudents < dto.minStudents) throw new BadRequestException(AcademicsErrors.INVALID_STUDENT_LIMITS);
     const curriculum = await this.curriculum.initial(actor, oid(dto.programId), oid(dto.levelId), dto.courses, dto.totalSessions, session);
 
     const data = {
@@ -176,18 +174,17 @@ export class GroupService {
       name: dto.name.trim(),
       schedule: dto.schedule,
       timezone: dto.timezone,
-      minStudents: dto.minStudents,
-      maxStudents: dto.maxStudents,
       totalSessions: curriculum.totalSessions,
       startDate: startDate ?? null,
       estimatedEndDate: dto.estimatedEndDate ? new Date(dto.estimatedEndDate) : null,
       ...(dto.meetingProvider ? { meetingProvider: dto.meetingProvider } : {}),
       meetingLink: dto.meetingLink ?? null,
       whatsappGroupLink: dto.whatsappGroupLink ?? null,
+      // Content counts as sent unless an import explicitly says it was not.
+      contentSent: imported && imported.contentSent !== true ? { done: false } : { done: true, by: oid(actor._id), at: new Date() },
       ...(imported
         ? {
             ...(imported.teacherId ? { teacherId: imported.teacherId } : {}),
-            ...(imported.contentSent ? { contentSent: { done: true, by: oid(actor._id), at: new Date() } } : {}),
             ...(timetableOnly ? { importedTimetable: true } : { plannedSessions: imported.sessions }),
             students: imported.studentIds.map((studentId) => ({
               studentId,
@@ -226,16 +223,20 @@ export class GroupService {
     if (group.status === GroupStatus.RUNNING && (totalChanged || startDateChanged)) {
       throw new ConflictException(AcademicsErrors.GROUP_RUNNING_SCHEDULE_LOCKED);
     }
-    const minStudents = dto.minStudents ?? group.minStudents;
-    const maxStudents = dto.maxStudents ?? group.maxStudents;
-    const activeCount = group.students.filter((s) => s.status !== GroupStudentStatus.WITHDRAWN).length;
-    if (maxStudents < minStudents || maxStudents < activeCount) throw new BadRequestException(AcademicsErrors.INVALID_STUDENT_LIMITS);
     if (scheduleChanged || startDateChanged) {
       await this.groupTeacher.assertScheduleChangeFits(actor, group, {
         schedule: dto.schedule ?? group.schedule,
         timezone: dto.timezone ?? group.timezone,
         ...(startDateChanged ? { startDate: dto.startDate ? new Date(dto.startDate) : null } : {}),
       });
+    }
+    if (dto.programId !== undefined && dto.programId !== String(group.programId)) {
+      const found = await this.programModel.exists(withNotDeletedFilter({ _id: oid(dto.programId), organizationId: oid(actor.organizationId) })).exec();
+      if (!found) throw new NotFoundException(AcademicsErrors.PROGRAM_NOT_FOUND);
+    }
+    if (dto.levelId !== undefined && dto.levelId !== String(group.levelId)) {
+      const found = await this.levelModel.exists(withNotDeletedFilter({ _id: oid(dto.levelId), organizationId: oid(actor.organizationId) })).exec();
+      if (!found) throw new NotFoundException(AcademicsErrors.LEVEL_NOT_FOUND);
     }
     if (dto.coordinatorId !== undefined && dto.coordinatorId !== null) {
       assertStaffAssignable(
@@ -251,6 +252,8 @@ export class GroupService {
     const { startDate: _startDate, ...rest } = dto;
     const changes: Record<string, unknown> = {
       ...rest,
+      ...(dto.programId === undefined ? {} : { programId: oid(dto.programId) }),
+      ...(dto.levelId === undefined ? {} : { levelId: oid(dto.levelId) }),
       ...(dto.name === undefined ? {} : { name: dto.name.trim() }),
       ...(startDateChanged ? { startDate: dto.startDate ? new Date(dto.startDate) : null } : {}),
       ...(dto.estimatedEndDate === undefined ? {} : { estimatedEndDate: dto.estimatedEndDate ? new Date(dto.estimatedEndDate) : null }),

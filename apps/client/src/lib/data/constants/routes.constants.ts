@@ -2,8 +2,6 @@ export const ROUTE_HOME = '/';
 export const ROUTE_LOGIN = '/login';
 /** OAuth redirect from Google (locale-prefixed in app router). */
 export const ROUTE_OAUTH_CALLBACK = '/oauth/callback';
-/** Post–Google OAuth profile & role completion. */
-export const ROUTE_ONBOARDING = '/onboarding';
 export const ROUTE_FORGOT_PASSWORD = '/forgot-password';
 export const ROUTE_RESET_PASSWORD = '/reset-password';
 export const ROUTE_COURSES = '/courses';
@@ -77,6 +75,7 @@ export const ROUTE_ORG_SETTINGS = '/organization-dashboard/settings';
 export const ROUTE_ORG_SETTINGS_PAYMENTS = '/organization-dashboard/settings/payments';
 export const ROUTE_ORG_SETTINGS_USAGE = '/organization-dashboard/settings/usage';
 export const ROUTE_ORG_SETTINGS_ACADEMY = '/organization-dashboard/settings/academy';
+export const ROUTE_ORG_SETTINGS_SIDEBAR = '/organization-dashboard/settings/sidebar';
 export const ROUTE_ORG_SETTINGS_DOMAINS = '/organization-dashboard/settings/domains';
 export const ROUTE_MAIN_ADMIN_DASHBOARD = '/main-admin-dashboard';
 export const ROUTE_MAIN_ADMIN_CATEGORIES = '/main-admin-dashboard/categories';

@@ -74,16 +74,6 @@ export class GroupScheduleDto {
 }
 
 export class GroupDetailsDto extends GroupScheduleDto {
-  @IsInt()
-  @Min(1)
-  @Max(1000)
-  minStudents!: number;
-
-  @IsInt()
-  @Min(1)
-  @Max(1000)
-  maxStudents!: number;
-
   /** Defaults to the sum of the courses' suggested sessions; split between them in proportion. */
   @IsOptional()
   @IsInt()
@@ -161,8 +151,16 @@ export class RedistributeGroupCoursesPayload {
   resetManual?: boolean;
 }
 
-/** Program and level cannot change; required fields may be omitted but never nulled. */
+/** Required fields may be omitted but never nulled. Program and level can change; the courses are updated separately. */
 export class UpdateGroupDto {
+  @IsOptional()
+  @IsMongoId()
+  programId?: string;
+
+  @IsOptional()
+  @IsMongoId()
+  levelId?: string;
+
   @OptionalNonNull()
   @IsString()
   @IsNotEmpty()
@@ -180,18 +178,6 @@ export class UpdateGroupDto {
   @OptionalNonNull()
   @IsIanaTimeZone()
   timezone?: string;
-
-  @OptionalNonNull()
-  @IsInt()
-  @Min(1)
-  @Max(1000)
-  minStudents?: number;
-
-  @OptionalNonNull()
-  @IsInt()
-  @Min(1)
-  @Max(1000)
-  maxStudents?: number;
 
   @OptionalNonNull()
   @IsInt()
@@ -269,10 +255,6 @@ export class FindGroupsPayload {
   @IsOptional()
   @IsMongoId()
   childId?: string;
-
-  @IsOptional()
-  @IsBoolean()
-  atRisk?: boolean;
 }
 
 export class CancelGroupPayload {

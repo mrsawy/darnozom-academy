@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import { Lock } from 'lucide-react';
 import { LoadingState } from '@/components/atoms/loading-state';
 import { useLocale, useTranslations } from 'next-intl';
 import { SessionStatus } from '@darnozom/shared-types';
@@ -42,9 +44,12 @@ import { RescheduleSessionDialog } from './reschedule-session-dialog';
 export function GroupSessionsCard({
   group,
   canManage,
+  canPickCourse = canManage,
 }: {
   group: IGroupDetail;
   canManage: boolean;
+  /** The group's own teacher may re-plan courses too, not only group editors. */
+  canPickCourse?: boolean;
 }) {
   const t = useTranslations('Academics');
   const locale = useLocale();
@@ -54,17 +59,42 @@ export function GroupSessionsCard({
   const rescheduleSession = useRescheduleSession();
   const deleteSession = useDeleteSession();
   const setSessionCourse = useSetSessionCourse();
-  const { data: catalog = [] } = useCourses({
-    programId: group.programId,
-    levelId: group.levelId,
-  });
+  // Every course of the org, so a course borrowed from another level still shows its name.
+  const { data: catalog = [] } = useCourses({});
+  const [view, setView] = useState<'upcoming' | 'history'>('upcoming');
+  const now = Date.now();
+  const isUpcoming = (s: { status: SessionStatus; startsAt: string }) =>
+    s.status === SessionStatus.SCHEDULED && new Date(s.startsAt).getTime() > now;
+  const upcomingCount = sessions.filter((s) => isUpcoming(s)).length;
+  const shown = sessions
+    .filter((s) => (view === 'upcoming' ? isUpcoming(s) : !isUpcoming(s)))
+    .toSorted((a, b) => a.sequence - b.sequence);
   const AUTO = 'auto';
   const courseName = new Map(catalog.map((c) => [c._id, c.name]));
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>{t('sessions.title')}</CardTitle>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1.5">
+          <CardTitle>{t(view === 'upcoming' ? 'sessions.upcomingTitle' : 'sessions.title')}</CardTitle>
+          <p className="text-muted-foreground text-sm">{t('sessions.upcomingHint')}</p>
+          <div className="flex gap-2 pt-1">
+            <Button
+              type="button"
+              size="sm"
+              variant={view === 'upcoming' ? 'default' : 'outline'}
+              onClick={() => setView('upcoming')}>
+              {t('sessions.viewUpcoming', { count: upcomingCount })}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={view === 'history' ? 'default' : 'outline'}
+              onClick={() => setView('history')}>
+              {t('sessions.viewHistory', { count: sessions.length - upcomingCount })}
+            </Button>
+          </div>
+        </div>
         {canManage ? (
           <AddSessionDialog
             pending={createSession.isPending}
@@ -77,8 +107,10 @@ export function GroupSessionsCard({
       <CardContent>
         {isLoading ? (
           <LoadingState />
-        ) : sessions.length === 0 ? (
-          <p className="text-muted-foreground">{t('sessions.empty')}</p>
+        ) : shown.length === 0 ? (
+          <p className="text-muted-foreground">
+            {t(view === 'upcoming' ? 'sessions.noUpcoming' : 'sessions.empty')}
+          </p>
         ) : (
           <Table>
             <TableHeader>
@@ -91,14 +123,14 @@ export function GroupSessionsCard({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sessions.map((session) => (
+              {shown.map((session) => (
                 <TableRow key={session._id}>
                   <TableCell>{session.sequence}</TableCell>
                   <TableCell>
                     {formatSessionTime(session.startsAt, locale, group.timezone)}
                   </TableCell>
                   <TableCell>
-                    {canManage && session.status === SessionStatus.SCHEDULED ? (
+                    {canPickCourse && session.status === SessionStatus.SCHEDULED ? (
                       <Select
                         value={session.courseId ?? AUTO}
                         disabled={setSessionCourse.isPending}
@@ -121,7 +153,14 @@ export function GroupSessionsCard({
                         </SelectContent>
                       </Select>
                     ) : (
-                      (session.courseId && courseName.get(session.courseId)) || '—'
+                      <span
+                        className="inline-flex items-center gap-1"
+                        title={session.status === SessionStatus.SCHEDULED ? undefined : t('sessions.courseLocked')}>
+                        {(session.courseId && courseName.get(session.courseId)) || '—'}
+                        {session.status === SessionStatus.SCHEDULED ? null : (
+                          <Lock className="text-muted-foreground size-3" aria-label={t('sessions.courseLocked')} />
+                        )}
+                      </span>
                     )}
                   </TableCell>
                   <TableCell>

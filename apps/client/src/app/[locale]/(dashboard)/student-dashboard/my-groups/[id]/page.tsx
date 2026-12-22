@@ -129,7 +129,7 @@ export default function StudentGroupDetailPage() {
               ) : null}
             </p>
             <p className="text-muted-foreground text-xs">
-              {t('students.title')}: {group.students.length}/{group.maxStudents}
+              {t('students.title')}: {group.students.length}
             </p>
           </CardContent>
         </Card>

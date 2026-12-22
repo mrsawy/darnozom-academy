@@ -339,9 +339,24 @@ export function useUpdateSelfUser() {
     mutationFn: async (userData: Partial<EditUserFormData>) => {
       return await updateSelfUserAction(userData);
     },
-    onSuccess: (_result, variables) => {
+    onSuccess: (result, variables) => {
       void queryClient.invalidateQueries({ queryKey: selfUserKeys.self });
       void queryClient.invalidateQueries({ queryKey: userKeys.me() });
+      // Keep the store in sync so the header/avatar reflect the saved profile immediately.
+      const storedUser = useUserStore.getState().user;
+      if (storedUser) {
+        const { avatarFile: _avatarFile, ...profileUpdate } = variables.profile ?? {};
+        useUserStore.getState().setUser({
+          ...storedUser,
+          firstName: variables.firstName ?? storedUser.firstName,
+          lastName: variables.lastName ?? storedUser.lastName,
+          profile: {
+            ...storedUser.profile,
+            ...profileUpdate,
+            ...(result?.avatar ? { avatar: result.avatar } : {}),
+          },
+        } as typeof storedUser);
+      }
       if (variables.preferredCurrency) {
         const currentUser = useUserStore.getState().user;
         if (currentUser) {

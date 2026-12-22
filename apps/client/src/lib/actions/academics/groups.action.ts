@@ -81,7 +81,12 @@ export async function quickCreateGroup(data: QuickGroupValues) {
 }
 export async function updateGroup(
   id: string,
-  data: Partial<GroupFormValues> & { coordinatorId?: string | null; supervisorId?: string | null }
+  data: Partial<GroupFormValues> & {
+    coordinatorId?: string | null;
+    supervisorId?: string | null;
+    programId?: string;
+    levelId?: string;
+  }
 ) {
   return createAuthorizedNatsRequest<IGroup>('academics.groups.update', { id, data });
 }

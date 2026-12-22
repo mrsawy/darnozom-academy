@@ -19,6 +19,5 @@ export const PUBLIC_PREFIX_ROUTES = [
   '/instructor',
   '/forgot-password',
   '/reset-password',
-  '/onboarding',
   '/x',
 ];

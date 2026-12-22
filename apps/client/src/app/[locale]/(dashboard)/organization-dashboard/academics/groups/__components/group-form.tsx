@@ -114,34 +114,7 @@ export function GroupForm({
               required
             />
           </div>
-          {quickCreate ? (
-            dates
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                <Label htmlFor="group-min">{t('form.minStudents')}</Label>
-                <Input
-                  id="group-min"
-                  type="number"
-                  min={1}
-                  value={values.minStudents}
-                  onChange={(e) => set('minStudents', Number(e.target.value))}
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="group-max">{t('form.maxStudents')}</Label>
-                <Input
-                  id="group-max"
-                  type="number"
-                  min={1}
-                  value={values.maxStudents}
-                  onChange={(e) => set('maxStudents', Number(e.target.value))}
-                  required
-                />
-              </div>
-            </>
-          )}
+          {quickCreate ? dates : null}
         </CardContent>
       </Card>
 
@@ -149,9 +122,9 @@ export function GroupForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>{t('form.sectionSchedule')}</CardTitle>
+          <CardTitle>{t(quickCreate ? 'form.sectionSchedule' : 'form.sectionScheduleAndSessions')}</CardTitle>
           <CardDescription>
-            {t('form.sectionScheduleHint')}
+            {t(quickCreate ? 'form.sectionScheduleHint' : 'form.sectionScheduleAndSessionsHint')}
             {values.schedule.length > 0
               ? ` · ${t('form.slotsSummary', { count: values.schedule.length })}`
               : ''}
@@ -171,35 +144,28 @@ export function GroupForm({
               onChange={(schedule) => set('schedule', schedule)}
             />
           )}
+          {quickCreate ? null : (
+            <div className="mt-6 grid gap-4 border-t pt-6 sm:grid-cols-2">
+              {dates}
+              {hideTotalSessions ? null : (
+                <div className="space-y-1.5">
+                  <Label htmlFor="group-total">{t('form.totalSessions')}</Label>
+                  <Input
+                    id="group-total"
+                    type="number"
+                    min={1}
+                    max={500}
+                    value={values.totalSessions ?? ''}
+                    onChange={(e) => set('totalSessions', Number(e.target.value))}
+                    disabled={lockSchedule || fixedSessionPlan}
+                    required
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
-
-      {!quickCreate && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('form.sectionSessions')}</CardTitle>
-            <CardDescription>{t('form.sectionSessionsHint')}</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            {dates}
-            {hideTotalSessions ? null : (
-              <div className="space-y-1.5">
-                <Label htmlFor="group-total">{t('form.totalSessions')}</Label>
-                <Input
-                  id="group-total"
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={values.totalSessions ?? ''}
-                  onChange={(e) => set('totalSessions', Number(e.target.value))}
-                  disabled={lockSchedule || fixedSessionPlan}
-                  required
-                />
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
 
       <Card>
         <CardHeader>

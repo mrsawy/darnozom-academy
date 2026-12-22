@@ -37,6 +37,7 @@ import {
   IconMessageDots,
   IconRepeat,
   IconCash,
+  IconLayoutSidebar,
 } from '@tabler/icons-react';
 import {
   ROUTE_ORG_AI_BILLING,
@@ -56,6 +57,7 @@ import {
   ROUTE_ORG_SETTINGS_USAGE,
   ROUTE_ORG_SETTINGS_PAYMENTS,
   ROUTE_ORG_SETTINGS_ACADEMY,
+  ROUTE_ORG_SETTINGS_SIDEBAR,
   ROUTE_ORG_SETTINGS_DOMAINS,
   ROUTE_ORG_USERS,
   ROUTE_ORG_USERS_ROLE,
@@ -157,13 +159,6 @@ export const data = {
           icon: IconListCheck,
           requiredRoles: ACADEMIC_STRUCTURE_ROLES,
         },
-        {
-          titleKey: 'navMain.academicsCertificateTemplates',
-          url: ROUTE_ORG_ACADEMICS_CERTIFICATE_TEMPLATES,
-          key: 'academics-certificate-templates',
-          icon: IconSitemap,
-          requiredRoles: ACADEMIC_STRUCTURE_ROLES,
-        },
       ],
     },
     {
@@ -242,10 +237,25 @@ export const data = {
       requiredRoles: [Roles.INSTRUCTOR, Roles.SUPERVISOR, Roles.MANAGER, Roles.OWNER],
     },
     {
-      titleKey: 'navMain.myCertificates',
+      titleKey: 'navMain.certificates',
       url: ROUTE_ORG_MY_CERTIFICATES,
       icon: IconCertificate,
-      key: 'my-certificates',
+      key: 'certificates',
+      children: [
+        {
+          titleKey: 'navMain.myCertificates',
+          url: ROUTE_ORG_MY_CERTIFICATES,
+          key: 'my-certificates',
+          icon: IconCertificate,
+        },
+        {
+          titleKey: 'navMain.academicsCertificateTemplates',
+          url: ROUTE_ORG_ACADEMICS_CERTIFICATE_TEMPLATES,
+          key: 'academics-certificate-templates',
+          icon: IconSitemap,
+          requiredRoles: ACADEMIC_STRUCTURE_ROLES,
+        },
+      ],
     },
     {
       titleKey: 'navMain.messageTemplates',
@@ -471,6 +481,13 @@ export const data = {
           key: 'academy',
           icon: IconSchool,
           iconClassName: 'text-indigo-500!',
+        },
+        {
+          titleKey: 'navSecondary.settings.sidebar',
+          url: ROUTE_ORG_SETTINGS_SIDEBAR,
+          key: 'sidebar',
+          icon: IconLayoutSidebar,
+          iconClassName: 'text-rose-500!',
         },
         {
           titleKey: 'navSecondary.settings.domains',

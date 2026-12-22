@@ -73,7 +73,8 @@ const reemKufi = Reem_Kufi({
 const playfair = Playfair_Display({
   variable: '--font-playfair',
   subsets: ['latin'],
-  weight: ['400', '700'],
+  // Variable font: omitting `weight` loads the variable file, which avoids a Turbopack
+  // "queries have exactly one entry" resolve failure on the static-weight URLs.
   display: 'swap',
   preload: false,
 });
@@ -98,7 +99,7 @@ export async function generateMetadata({
     title: { default: t('homeTitle'), template: `%s | ${t('siteName')}` },
     description: t('homeDescription'),
     applicationName: t('siteName'),
-    icons: { icon: '/favicon.ico', apple: APPLE_ICON_URL },
+    icons: { icon: '/images/logo.png', shortcut: '/favicon.ico', apple: APPLE_ICON_URL },
     openGraph: {
       type: 'website',
       siteName: t('siteName'),

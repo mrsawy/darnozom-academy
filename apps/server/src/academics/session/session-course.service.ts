@@ -1,7 +1,7 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { AcademicsErrors, GROUP_EDITOR_ROLES, hasAnyRole } from '@darnozom/shared-types';
+import { AcademicsErrors, GROUP_EDITOR_ROLES, hasAnyRole, SessionStatus } from '@darnozom/shared-types';
 import { AcademicsActor } from '../common/actor';
 import { Group } from '../group/entities/group.entity';
 import { GroupCourseLean } from '../group/group.types';
@@ -30,6 +30,9 @@ export class SessionCourseService {
     const session = await this.state.loadInOrg(actor, id);
     const isTeacher = String(session.teacherId) === actor._id;
     if (!isTeacher && !hasAnyRole(actor, GROUP_EDITOR_ROLES)) throw new ForbiddenException(AcademicsErrors.NOT_SESSION_TEACHER);
+
+    // Once a session has been held (or cancelled) the course it taught is history.
+    if (session.status !== SessionStatus.SCHEDULED) throw new ConflictException(AcademicsErrors.SESSION_COURSE_LOCKED);
 
     const group = await this.groupModel
       .findOne({ _id: session.groupId, organizationId: oid(actor.organizationId), deletedAt: null })

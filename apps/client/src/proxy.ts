@@ -8,7 +8,6 @@ import { IUser } from './lib/types/user/user.interface';
 import { AUTH_COOKIE_NAME, REFRESH_TOKEN_NAME, SESSION_ID_COOKIE_NAME } from './lib/data/constants';
 import { getDashboardUrl } from './lib/utils/routes/getDashboardUrl';
 import { Roles, type ResolvedCustomDomain } from '@darnozom/shared-types';
-import { ROUTE_ONBOARDING } from './lib/data/constants/routes.constants';
 import {
   getPlatformBaseOrigin,
   isPlatformHostname,
@@ -118,6 +117,24 @@ type I18nMiddlewareRequest = Parameters<typeof i18nMiddleware>[0];
 
 function toI18nMiddlewareRequest(request: NextRequest & { user?: IUser }): I18nMiddlewareRequest {
   return request as unknown as I18nMiddlewareRequest;
+}
+
+const ARCHIVED_MARKETING_PREFIXES = [
+  '/about',
+  '/ai-pricing',
+  '/pricing',
+  '/contact',
+  '/courses',
+  '/instructors',
+  '/instructor',
+];
+
+function isArchivedMarketingRoute(pathWithoutLocale: string): boolean {
+  const clean = pathWithoutLocale || '/';
+  if (clean === '/') return true;
+  return ARCHIVED_MARKETING_PREFIXES.some(
+    (prefix) => clean === prefix || clean.startsWith(`${prefix}/`)
+  );
 }
 
 function isPublicRoute(pathname: string): boolean {
@@ -230,7 +247,17 @@ export default async function proxy(request: NextRequest & { user?: IUser }) {
 
     // Extract locale from pathname (defaults to 'ar' if not found)
     const localeMatch = pathname.match(/^\/(ar|en)/);
-    const locale = localeMatch ? localeMatch[1] : 'ar';
+    if (localeMatch?.[1] === 'en') {
+      const arTarget = `/ar${pathWithoutLocale || '/login'}${request.nextUrl.search}`;
+      proxyLog('response', { decision: 'redirect_en_to_ar', pathname });
+      return NextResponse.redirect(new URL(arTarget, `${getRedirectOrigin(request)}/`));
+    }
+    const locale = 'ar';
+
+    if (isArchivedMarketingRoute(pathWithoutLocale)) {
+      proxyLog('response', { decision: 'redirect_archived_marketing_to_login', pathname });
+      return NextResponse.redirect(new URL(`/${locale}/login`, `${getRedirectOrigin(request)}/`));
+    }
 
     const isPublic = isPublicRoute(pathWithoutLocale);
     proxyLog('request', {
@@ -349,12 +376,16 @@ export default async function proxy(request: NextRequest & { user?: IUser }) {
 
     request.user = resolvedUser;
 
-    // GUEST users (post-Google-OAuth) must complete onboarding before anything else.
+    // GUEST users cannot access protected routes; redirect to login without a profile-creation flow.
     const isGuestOnboarding =
       resolvedUser.roleName === Roles.GUEST || resolvedUser.onboardingComplete === false;
-    if (isGuestOnboarding && !pathWithoutLocale.startsWith(ROUTE_ONBOARDING)) {
-      proxyLog('response', { decision: 'redirect_onboarding', pathname });
-      return NextResponse.redirect(new URL(`/${locale}${ROUTE_ONBOARDING}`, redirectBase));
+    if (isGuestOnboarding) {
+      proxyLog('response', { decision: 'redirect_login_guest_blocked', pathname });
+      const redirectResponse = NextResponse.redirect(new URL(`/${locale}/login`, redirectBase));
+      redirectResponse.cookies.delete(AUTH_COOKIE_NAME);
+      redirectResponse.cookies.delete(REFRESH_TOKEN_NAME);
+      redirectResponse.cookies.delete(SESSION_ID_COOKIE_NAME);
+      return redirectResponse;
     }
 
     return i18nResponse;

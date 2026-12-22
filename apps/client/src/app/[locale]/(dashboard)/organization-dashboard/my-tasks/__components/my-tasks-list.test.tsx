@@ -1,8 +1,11 @@
+import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { TaskStatus } from '@darnozom/shared-types';
 import type { ITask } from '@/lib/types/academics/academics';
 import { MyTasksList } from './my-tasks-list';
+
+vi.mock('@/i18n/navigation', () => ({ Link: (props: ComponentProps<'a'>) => <a {...props} /> }));
 
 vi.mock('next-intl', () => ({
   // eslint-disable-next-line unicorn/consistent-function-scoping -- vi.mock factories are hoisted
@@ -44,7 +47,8 @@ describe('MyTasksList', () => {
     const task = makeTask();
     render(<MyTasksList tasks={[task]} isLoading={false} onMarkDone={vi.fn()} />);
     expect(screen.getByText('Quran Beginners')).toBeInTheDocument();
-    expect(screen.getByText('TEACHER_ASSIGNED')).toBeInTheDocument();
+    expect(screen.getByText('tasks.readinessKey.TEACHER_ASSIGNED.title')).toBeInTheDocument();
+    expect(screen.getByText('Quran Beginners').closest('a')).toHaveAttribute('href', '/organization-dashboard/academics/groups/g1');
   });
 
   it('shows an escalation level badge', () => {

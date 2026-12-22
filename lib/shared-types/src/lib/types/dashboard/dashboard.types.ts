@@ -54,9 +54,34 @@ export interface ITeacherDashboardData {
   sessions: ITeacherSession[];
 }
 
+export type AttentionKey =
+  | 'overdueTasks'
+  | 'contentAwaitingShariaReview'
+  | 'certificatesAwaitingReview'
+  | 'receiptsAwaitingReview'
+  | 'payStatementsAwaitingApproval';
+
+/** One labelled fact about an attention item (who, which group, when…). The label is a translation key. */
+export interface IAttentionDetail {
+  key: 'group' | 'assignee' | 'coordinator' | 'level' | 'created' | 'author' | 'kind' | 'version' | 'student' | 'type' | 'payer' | 'method' | 'teacher' | 'month' | 'reviewer';
+  value: string;
+  /** 'date' values are ISO strings the client formats; 'level' and 'kind' are codes it translates. */
+  format?: 'text' | 'date';
+}
+
+/** One row inside the dashboard's "needs follow-up" details modal. */
+export interface IAttentionItem {
+  id: string;
+  title: string;
+  /** A short second line (what is missing, who, how much). */
+  meta: string | null;
+  /** ISO date the row is about (due date, submission date…). */
+  at: string | null;
+  details: IAttentionDetail[];
+}
+
 export interface IAdminDashboardCounts {
   groupsByStatus: Record<string, number>;
-  atRiskGroups: number;
   todaySessions: Record<string, number>;
   openTasks: number;
   overdueTasks: number;
@@ -105,8 +130,7 @@ export interface IAdminOverview {
     runningGroups: number;
     activeStudents: number;
     teachers: number;
-    atRiskGroups: number;
-  };
+    };
   /** Issued certificates, in total and by what they certify. */
   certificates: { issued: number; byType: Record<CertificateType, number> };
   programs: IOverviewProgramStat[];

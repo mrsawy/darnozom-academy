@@ -5,41 +5,22 @@ import { Link } from '@/i18n/navigation';
 import SocialMedia from '@/app/[locale]/(home-page)/contact/__components/social-media';
 import { LOGO_URL } from '@/lib/data/constants';
 import {
-  ROUTE_ABOUT,
-  ROUTE_HOME,
-  ROUTE_AI_PRICING,
-  ROUTE_BOOKS,
-  ROUTE_CONTACT,
-  ROUTE_COURSES,
-  ROUTE_INSTRUCTORS,
-  ROUTE_PRICING,
+  ROUTE_LOGIN,
   ROUTE_PRIVACY,
   ROUTE_RETURN_POLICY,
   ROUTE_TERMS,
 } from '@/lib/data/constants/routes.constants';
 
 interface FooterColumn {
-  headingKey: 'platform' | 'company';
+  headingKey: 'company';
   links: { href: string; labelKey: string }[];
 }
 
 /** `labelKey` resolves inside the `Navbar.links` namespace, which already carries every page name. */
 const FOOTER_COLUMNS: FooterColumn[] = [
   {
-    headingKey: 'platform',
-    links: [
-      { href: ROUTE_COURSES, labelKey: 'courses' },
-      { href: ROUTE_INSTRUCTORS, labelKey: 'instructors' },
-      { href: ROUTE_BOOKS, labelKey: 'books' },
-      { href: ROUTE_PRICING, labelKey: 'pricing' },
-      { href: ROUTE_AI_PRICING, labelKey: 'aiPricing' },
-    ],
-  },
-  {
     headingKey: 'company',
     links: [
-      { href: ROUTE_ABOUT, labelKey: 'aboutUs' },
-      { href: ROUTE_CONTACT, labelKey: 'contact' },
       { href: ROUTE_PRIVACY, labelKey: 'privacy' },
       { href: ROUTE_TERMS, labelKey: 'terms' },
       { href: ROUTE_RETURN_POLICY, labelKey: 'returnPolicy' },
@@ -55,13 +36,13 @@ function Footer() {
     <footer className="bg-dz-paper text-dz-ink border-dz-line border-t">
       <div className="mx-auto grid w-full max-w-[1240px] grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-8 px-6 pt-12 pb-8">
         <div className="flex flex-col gap-3">
-          <Link href={ROUTE_HOME} className="text-dz-ink flex items-center gap-2.5">
+          <Link href={ROUTE_LOGIN} className="text-dz-ink flex items-center gap-2.5">
             <Image
               src={LOGO_URL}
               alt={t('title')}
-              width={28}
-              height={28}
-              className="size-7 object-contain"
+              width={36}
+              height={36}
+              className="size-9 rounded-full object-contain"
             />
             <span className="font-display text-[22px] font-bold">{t('title')}</span>
           </Link>

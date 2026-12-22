@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { FinalResult, GroupStatus, GroupStudentStatus } from '@darnozom/shared-types';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
-import { Input } from '@/components/atoms/input';
+import MultipleSelector, { type Option } from '@/components/molecules/multi-select/multi-select';
 import { Switch } from '@/components/atoms/switch';
 import {
   Table,
@@ -15,7 +15,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/atoms/table';
-import { useDebounce } from '@/lib/hooks/use-debounce';
 import type { IGroupDetail, IGroupStudent } from '@/lib/types/academics/academics';
 import {
   useAddStudent,
@@ -29,24 +28,57 @@ import { StudentDetailDialog } from './student-detail-dialog';
 
 const isWithdrawn = (student: IGroupStudent) => student.status === GroupStudentStatus.WITHDRAWN;
 
-export function StudentsCard({ group, disabled }: { group: IGroupDetail; disabled: boolean }) {
+export function StudentsCard({
+  group,
+  disabled,
+  embedded = false,
+}: {
+  group: IGroupDetail;
+  disabled: boolean;
+  /** Render without its own Card so a parent card can group it with siblings. */
+  embedded?: boolean;
+}) {
   const t = useTranslations('Academics');
   const tCert = useTranslations('Certificates');
   const [search, setSearch] = useState('');
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
-  const debounced = useDebounce(search, 300);
-  const { data: candidates = [] } = useStudentCandidates(disabled ? '' : group._id, debounced);
+  const { data: candidates = [] } = useStudentCandidates(disabled ? '' : group._id, search);
   const addStudent = useAddStudent();
   const removeStudent = useRemoveStudent();
   const setWhatsapp = useSetWhatsapp();
   const setFinalResult = useSetFinalResultMutation();
 
+  const labelOf = (id: string) => group.people[id] ?? id;
+  const activeStudents: Option[] = group.students
+    .filter((student) => !isWithdrawn(student))
+    .map((student) => ({ value: student.studentId, label: labelOf(student.studentId) }));
+  const candidateOptions: Option[] = candidates.map((candidate) => ({
+    value: candidate._id,
+    label:
+      `${candidate.firstName ?? ''} ${candidate.lastName ?? ''}`.trim() +
+      ` (${candidate.email ?? candidate.username ?? ''})`,
+  }));
+
+  /** The selector is the group's roster: picking a student adds them, removing a chip withdraws them. */
+  const syncRoster = (next: Option[]) => {
+    const nextIds = new Set(next.map((option) => option.value));
+    const currentIds = new Set(activeStudents.map((option) => option.value));
+    for (const option of next) {
+      if (!currentIds.has(option.value)) addStudent.mutate({ id: group._id, studentId: option.value });
+    }
+    for (const option of activeStudents) {
+      if (!nextIds.has(option.value)) removeStudent.mutate({ id: group._id, studentId: option.value });
+    }
+  };
+
   const started = group.status === GroupStatus.RUNNING || group.status === GroupStatus.COMPLETED;
 
+  const Wrapper = embedded ? Fragment : Card;
+
   return (
-    <Card>
+    <Wrapper>
       <CardHeader>
-        <CardTitle>{`${t('students.title')} (${group.students.length}/${group.maxStudents})`}</CardTitle>
+        <CardTitle>{`${t('students.title')} (${group.students.length})`}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <Table>
@@ -147,30 +179,24 @@ export function StudentsCard({ group, disabled }: { group: IGroupDetail; disable
           </TableBody>
         </Table>
         {disabled ? null : (
-          <div className="space-y-2">
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('students.search')}
-            />
-            {candidates.length === 0 ? (
-              <p className="text-muted-foreground text-sm">{t('students.noCandidates')}</p>
-            ) : null}
-            <ul className="space-y-1">
-              {candidates.map((candidate) => (
-                <li key={candidate._id} className="flex items-center justify-between text-sm">
-                  <span>{`${candidate.firstName ?? ''} ${candidate.lastName ?? ''} (${candidate.email ?? candidate.username ?? ''})`}</span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={addStudent.isPending}
-                    onClick={() => addStudent.mutate({ id: group._id, studentId: candidate._id })}>
-                    {t('add')}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <MultipleSelector
+            className="bg-background border-primary/40 hover:border-primary min-h-11 border-2 shadow-sm"
+            inputProps={{ className: 'placeholder:text-foreground/60 min-w-40' }}
+            value={activeStudents}
+            paginatedOptions={[...activeStudents, ...candidateOptions]}
+            onSearchChange={setSearch}
+            onChange={syncRoster}
+            disabled={addStudent.isPending || removeStudent.isPending}
+            placeholder={t('students.search')}
+            hidePlaceholderWhenSelected
+            triggerSearchOnFocus
+            hideClearAllButton
+            emptyIndicator={
+              <p className="text-muted-foreground py-4 text-center text-sm">
+                {t('students.noCandidates')}
+              </p>
+            }
+          />
         )}
       </CardContent>
       <StudentDetailDialog
@@ -179,6 +205,6 @@ export function StudentsCard({ group, disabled }: { group: IGroupDetail; disable
           if (!open) setSelectedStudentId(null);
         }}
       />
-    </Card>
+    </Wrapper>
   );
 }

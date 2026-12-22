@@ -32,6 +32,9 @@ export const ORG_WIDE_GROUP_READER_ROLES: readonly Roles[] = [
 /** Roles seeded with UPDATE GROUP: they edit groups (details, students, teacher, content, readiness). */
 export const GROUP_EDITOR_ROLES: readonly Roles[] = [Roles.SUPER_ADMIN, Roles.PLATFORM_ADMIN, Roles.ADMIN, Roles.OWNER, Roles.MANAGER, Roles.COORDINATOR];
 
+/** Roles that oversee every task of the organization, not just their own. */
+export const TASK_OVERSIGHT_ROLES: readonly Roles[] = [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.OWNER, Roles.MANAGER];
+
 export function hasRole(user: RoleHolder | null | undefined, role: Roles): boolean {
   if (!user) return false;
   return user.roleName === role || (user.additionalRoles ?? []).includes(role);

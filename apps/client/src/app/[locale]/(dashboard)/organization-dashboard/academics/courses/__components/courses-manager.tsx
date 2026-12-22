@@ -263,9 +263,14 @@ function CourseRow({
   );
 }
 
-export function CoursesManager() {
+/**
+ * `fixedProgramId` embeds the manager inside one program's page: the program filter disappears,
+ * new courses default to that program and the page heading is left to the host.
+ */
+export function CoursesManager({ fixedProgramId }: { fixedProgramId?: string } = {}) {
   const t = useTranslations('Academics');
-  const [programId, setProgramId] = useState(ALL);
+  const [pickedProgramId, setProgramId] = useState(ALL);
+  const programId = fixedProgramId ?? pickedProgramId;
   const [levelId, setLevelId] = useState(ALL);
   const { data: programs = [] } = usePrograms();
   const { data: levels = [] } = useLevels();
@@ -300,12 +305,16 @@ export function CoursesManager() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
+    <div className={fixedProgramId ? 'space-y-5' : 'mx-auto max-w-6xl space-y-5 p-4 md:p-6'}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{t('courses.title')}</h1>
-          <p className="text-muted-foreground mt-1 text-sm">{t('courses.description')}</p>
-        </div>
+        {fixedProgramId ? (
+          <span />
+        ) : (
+          <div>
+            <h1 className="text-2xl font-semibold">{t('courses.title')}</h1>
+            <p className="text-muted-foreground mt-1 text-sm">{t('courses.description')}</p>
+          </div>
+        )}
         {can(Actions.CREATE) ? (
           <CourseDialog
             programs={programs}
@@ -322,19 +331,21 @@ export function CoursesManager() {
         ) : null}
       </div>
       <div className="flex flex-wrap gap-3">
-        <Select value={programId} onValueChange={setProgramId}>
-          <SelectTrigger className="w-56" aria-label={t('program')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t('courses.allPrograms')}</SelectItem>
-            {programs.map((p) => (
-              <SelectItem key={p._id} value={p._id}>
-                {p.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {fixedProgramId ? null : (
+          <Select value={programId} onValueChange={setProgramId}>
+            <SelectTrigger className="w-56" aria-label={t('program')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>{t('courses.allPrograms')}</SelectItem>
+              {programs.map((p) => (
+                <SelectItem key={p._id} value={p._id}>
+                  {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         <Select value={levelId} onValueChange={setLevelId}>
           <SelectTrigger className="w-56" aria-label={t('level')}>
             <SelectValue />

@@ -42,7 +42,6 @@ import { TaskClosingService } from './task/task-closing.service';
 import { TaskEscalationService } from './task/task-escalation.service';
 import { TaskGenerationService } from './task/task-generation.service';
 import { TaskNotificationService } from './task/task-notification.service';
-import { TaskRiskService } from './task/task-risk.service';
 import { TaskControllerMessage } from './task/task.controller.message';
 import { TaskService } from './task/task.service';
 import { TaskUserService } from './task/task-user.service';
@@ -148,7 +147,6 @@ import { BillingLedgerListener } from './events/billing-ledger.listener';
     TaskEscalationService,
     TaskGenerationService,
     TaskNotificationService,
-    TaskRiskService,
     TaskUserService,
     PreStartTaskProcessor,
     PreStartTaskScheduler,

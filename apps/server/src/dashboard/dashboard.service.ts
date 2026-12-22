@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { FilterQuery, Model, Types } from 'mongoose';
 import {
   IAdminDashboardCounts,
+  IAttentionItem,
+  AttentionKey,
   ITeacherDashboardData,
   IParentDashboardData,
   IParentChildCard,
@@ -26,6 +28,7 @@ import {
 import { Group } from '../academics/group/entities/group.entity';
 import { Session } from '../academics/session/entities/session.entity';
 import { Task } from '../academics/task/entities/task.entity';
+import { ContentVersion } from '../course/entities/content-version.entity';
 import { CourseContent } from '../course/entities/course-content.entity';
 import { FamilyPayment } from '../billing/entities/payment.entity';
 import { LedgerEntry } from '../billing/entities/ledger-entry.entity';
@@ -42,6 +45,7 @@ export class DashboardService {
     @InjectModel(Session.name) private readonly sessionModel: Model<Session>,
     @InjectModel(Task.name) private readonly taskModel: Model<Task>,
     @InjectModel(CourseContent.name) private readonly courseContentModel: Model<CourseContent>,
+    @InjectModel(ContentVersion.name) private readonly contentVersionModel: Model<ContentVersion>,
     @InjectModel(FamilyPayment.name) private readonly familyPaymentModel: Model<FamilyPayment>,
     @InjectModel(LedgerEntry.name) private readonly ledgerEntryModel: Model<LedgerEntry>,
     @InjectModel(PayStatement.name) private readonly payStatementModel: Model<PayStatement>,
@@ -57,7 +61,7 @@ export class DashboardService {
       this.programModel.find({ organizationId: oid, deletedAt: null }, { name: 1 }).lean(),
       this.groupModel
         .find({ organizationId: oid, deletedAt: null, status: { $ne: GroupStatus.CANCELLED } })
-        .select('programId teacherId status atRisk students.studentId students.status')
+        .select('programId teacherId status students.studentId students.status')
         .lean(),
       this.sessionModel
         .find({
@@ -97,13 +101,11 @@ export class DashboardService {
     const teacherStudents = new Map<string, Set<string>>();
     const perProgram = new Map<string, { groups: number; running: number; students: Set<string>; groupIds: string[] }>();
     let runningGroups = 0;
-    let atRiskGroups = 0;
 
     for (const g of groups) {
       const active = (g.students ?? []).filter((st) => st.status === GroupStudentStatus.ACTIVE).map((st) => String(st.studentId));
       const isRunning = g.status === GroupStatus.RUNNING;
       if (isRunning) runningGroups += 1;
-      if (g.atRisk) atRiskGroups += 1;
       active.forEach((id) => activeStudentIds.add(id));
       if (g.teacherId) {
         const tid = String(g.teacherId);
@@ -158,7 +160,6 @@ export class DashboardService {
         runningGroups,
         activeStudents: activeStudentIds.size,
         teachers: teacherIds.length,
-        atRiskGroups,
       },
       certificates: { issued: issuedCertificates.length, byType: certificatesByType },
       programs: programs
@@ -191,12 +192,173 @@ export class DashboardService {
     };
   }
 
-  async getAdminCounts(_userId: string, orgId: string, _userSubjectPermissions: string[]): Promise<IAdminDashboardCounts> {
+  /** Managers and owners see every task of the organization; everyone else only their own (as on the My tasks page). */
+  private _taskScope(userId: string, seesAll: boolean): FilterQuery<Task> {
+    return seesAll ? {} : { assigneeId: new Types.ObjectId(userId) };
+  }
+
+  /** The first rows behind one "needs follow-up" count, oldest first, so the modal can show what is waiting. */
+  async getAttentionItems(userId: string, orgId: string, key: AttentionKey, seesAllTasks = false): Promise<IAttentionItem[]> {
+    const oid = new Types.ObjectId(orgId);
+    const iso = (d?: Date | null) => (d ? new Date(d).toISOString() : null);
+    const LIMIT = 10;
+    type Detail = IAttentionItem['details'][number];
+    const add = (list: Detail[], key: Detail['key'], value: string | null | undefined, format: Detail['format'] = 'text') => {
+      if (value) list.push({ key, value, format });
+    };
+    const userNames = async (ids: (Types.ObjectId | null | undefined)[]) => {
+      const wanted = [...new Set(ids.filter((id): id is Types.ObjectId => id != null).map(String))];
+      if (wanted.length === 0) return new Map<string, string>();
+      const users = await this.userModel
+        .find({ _id: { $in: wanted.map((id) => new Types.ObjectId(id)) } })
+        .select('_id firstName lastName')
+        .lean<{ _id: Types.ObjectId; firstName?: string; lastName?: string }[]>();
+      return new Map(users.map((u) => [String(u._id), `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim()]));
+    };
+    const groupInfo = async (ids: Types.ObjectId[]) => {
+      const groups = await this.groupModel
+        .find({ _id: { $in: ids } })
+        .select('_id name coordinatorId')
+        .lean<{ _id: Types.ObjectId; name: string; coordinatorId: Types.ObjectId | null }[]>();
+      return new Map(groups.map((g) => [String(g._id), g]));
+    };
+
+    switch (key) {
+      case 'overdueTasks': {
+        const tasks = await this.taskModel
+          .find({
+            organizationId: oid,
+            status: TaskStatus.OPEN,
+            dueAt: { $lt: new Date() },
+            ...this._taskScope(userId, seesAllTasks),
+          })
+          .sort({ dueAt: 1 })
+          .limit(LIMIT)
+          .lean<
+            {
+              _id: Types.ObjectId;
+              groupId: Types.ObjectId;
+              assigneeId: Types.ObjectId | null;
+              escalationLevel: number;
+              dueAt: Date;
+              createdAt?: Date;
+            }[]
+          >();
+        const groups = await groupInfo(tasks.map((t) => t.groupId));
+        const names = await userNames([...tasks.map((t) => t.assigneeId), ...[...groups.values()].map((g) => g.coordinatorId)]);
+        return tasks.map((t) => {
+          const group = groups.get(String(t.groupId));
+          const details: Detail[] = [];
+          add(details, 'group', group?.name);
+          add(details, 'assignee', t.assigneeId ? names.get(String(t.assigneeId)) : null);
+          add(details, 'coordinator', group?.coordinatorId ? names.get(String(group.coordinatorId)) : null);
+          add(details, 'level', String(t.escalationLevel));
+          add(details, 'created', iso(t.createdAt), 'date');
+          return { id: String(t._id), title: group?.name ?? '', meta: null, at: iso(t.dueAt), details };
+        });
+      }
+      case 'contentAwaitingShariaReview': {
+        const rows = await this.contentVersionModel.aggregate<{
+          _id: Types.ObjectId;
+          title: string;
+          at: Date;
+          version: number;
+          createdBy: Types.ObjectId | null;
+          contentStatus: ShariaStatus;
+        }>([
+          { $match: { organizationId: oid, shariaStatus: ShariaStatus.PENDING } },
+          { $sort: { createdAt: 1 } },
+          { $group: { _id: '$contentId', at: { $first: '$createdAt' }, version: { $first: '$version' }, createdBy: { $first: '$createdBy' } } },
+          { $lookup: { from: 'course_contents', localField: '_id', foreignField: '_id', as: 'content' } },
+          { $unwind: '$content' },
+          { $match: { 'content.deletedAt': null } },
+          { $project: { title: '$content.title', contentStatus: '$content.shariaStatus', at: 1, version: 1, createdBy: 1 } },
+          { $sort: { at: 1 } },
+          { $limit: LIMIT },
+        ]);
+        const names = await userNames(rows.map((r) => r.createdBy));
+        return rows.map((r) => {
+          const details: Detail[] = [];
+          add(details, 'kind', r.contentStatus === ShariaStatus.APPROVED ? 'edit' : 'new');
+          add(details, 'author', r.createdBy ? names.get(String(r.createdBy)) : null);
+          add(details, 'version', String(r.version));
+          add(details, 'created', iso(r.at), 'date');
+          add(details, 'reviewer', 'sharia');
+          return { id: String(r._id), title: r.title, meta: null, at: iso(r.at), details };
+        });
+      }
+      case 'certificatesAwaitingReview': {
+        const rows = await this.certificateModel
+          .find({ organizationId: oid, status: CertificateStatus.NAME_REVIEW })
+          .sort({ createdAt: 1 })
+          .limit(LIMIT)
+          .lean<
+            { _id: Types.ObjectId; nameAr: string; nameEn: string; type: string; groupId: Types.ObjectId; studentId: Types.ObjectId; createdAt?: Date }[]
+          >();
+        const groups = await groupInfo(rows.map((c) => c.groupId));
+        const names = await userNames(rows.map((c) => c.studentId));
+        return rows.map((c) => {
+          const details: Detail[] = [];
+          add(details, 'student', names.get(String(c.studentId)));
+          add(details, 'group', groups.get(String(c.groupId))?.name);
+          add(details, 'type', c.type);
+          add(details, 'created', iso(c.createdAt), 'date');
+          add(details, 'reviewer', 'staff');
+          return { id: String(c._id), title: c.nameAr || c.nameEn, meta: null, at: iso(c.createdAt), details };
+        });
+      }
+      case 'receiptsAwaitingReview': {
+        const rows = await this.familyPaymentModel
+          .find({ organizationId: oid, status: FamilyPaymentState.PENDING_REVIEW })
+          .sort({ createdAt: 1 })
+          .limit(LIMIT)
+          .lean<{ _id: Types.ObjectId; amountMinor: number; currency: string; method: string; payerId: Types.ObjectId; createdAt?: Date }[]>();
+        const names = await userNames(rows.map((p) => p.payerId));
+        return rows.map((p) => {
+          const details: Detail[] = [];
+          add(details, 'payer', names.get(String(p.payerId)));
+          add(details, 'method', p.method);
+          add(details, 'created', iso(p.createdAt), 'date');
+          add(details, 'reviewer', 'billing');
+          return { id: String(p._id), title: `${(p.amountMinor / 100).toFixed(2)} ${p.currency}`, meta: null, at: iso(p.createdAt), details };
+        });
+      }
+      case 'payStatementsAwaitingApproval': {
+        const rows = await this.payStatementModel
+          .find({ organizationId: oid, status: PayStatementStatus.DRAFT })
+          .sort({ createdAt: 1 })
+          .limit(LIMIT)
+          .lean<{ _id: Types.ObjectId; total: number; currency?: string; teacherId: Types.ObjectId; month: string; createdAt?: Date }[]>();
+        const names = await userNames(rows.map((p) => p.teacherId));
+        return rows.map((p) => {
+          const details: Detail[] = [];
+          add(details, 'teacher', names.get(String(p.teacherId)));
+          add(details, 'month', p.month);
+          add(details, 'created', iso(p.createdAt), 'date');
+          add(details, 'reviewer', 'payroll');
+          return { id: String(p._id), title: `${p.total} ${p.currency ?? ''}`.trim(), meta: null, at: iso(p.createdAt), details };
+        });
+      }
+    }
+  }
+
+  /** Contents with a version waiting for review — new content and held-back edits, as the review queue lists them. */
+  private async _contentAwaitingSharia(oid: Types.ObjectId): Promise<number> {
+    const rows = await this.contentVersionModel.aggregate<{ n: number }>([
+      { $match: { organizationId: oid, shariaStatus: ShariaStatus.PENDING } },
+      { $group: { _id: '$contentId' } },
+      { $lookup: { from: 'course_contents', localField: '_id', foreignField: '_id', as: 'content' } },
+      { $match: { 'content.0': { $exists: true }, 'content.deletedAt': null } },
+      { $count: 'n' },
+    ]);
+    return rows[0]?.n ?? 0;
+  }
+
+  async getAdminCounts(userId: string, orgId: string, _userSubjectPermissions: string[], seesAllTasks = false): Promise<IAdminDashboardCounts> {
     const oid = new Types.ObjectId(orgId);
 
     const [
       groupsByStatus,
-      atRiskGroups,
       todaySessions,
       openTasks,
       overdueTasks,
@@ -210,14 +372,19 @@ export class DashboardService {
         { $match: { organizationId: oid, deletedAt: null } },
         { $group: { _id: '$status', count: { $sum: 1 } } },
       ]),
-      this.groupModel.countDocuments({ organizationId: oid, atRisk: true, deletedAt: null }),
       this.sessionModel.aggregate<{ _id: string; count: number }>([
         { $match: { organizationId: oid, startsAt: this._todayRange(), deletedAt: null } },
         { $group: { _id: '$status', count: { $sum: 1 } } },
       ]),
       this.taskModel.countDocuments({ organizationId: oid, status: TaskStatus.OPEN }),
-      this.taskModel.countDocuments({ organizationId: oid, status: TaskStatus.OPEN, dueAt: { $lt: new Date() } }),
-      this.courseContentModel.countDocuments({ organizationId: oid, shariaStatus: ShariaStatus.PENDING, deletedAt: null }),
+      // Same set the "My tasks" page lists for this user.
+      this.taskModel.countDocuments({
+        organizationId: oid,
+        status: TaskStatus.OPEN,
+        dueAt: { $lt: new Date() },
+        ...this._taskScope(userId, seesAllTasks),
+      }),
+      this._contentAwaitingSharia(oid),
       this.familyPaymentModel.countDocuments({ organizationId: oid, status: FamilyPaymentState.PENDING_REVIEW }),
       this._outstandingBalance(oid),
       this.payStatementModel.countDocuments({ organizationId: oid, status: PayStatementStatus.DRAFT }),
@@ -226,7 +393,6 @@ export class DashboardService {
 
     return {
       groupsByStatus: Object.fromEntries(groupsByStatus.map((g) => [g._id, g.count])),
-      atRiskGroups,
       todaySessions: Object.fromEntries(todaySessions.map((s) => [s._id, s.count])),
       openTasks,
       overdueTasks,

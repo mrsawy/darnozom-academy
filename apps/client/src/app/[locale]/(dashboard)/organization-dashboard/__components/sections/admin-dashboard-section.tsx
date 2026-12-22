@@ -1,12 +1,22 @@
 'use client';
 
+import { Fragment, useState } from 'react';
+import { Button } from '@/components/atoms/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/atoms/dialog';
 import { LoadingState } from '@/components/atoms/loading-state';
 import { Link } from '@/i18n/navigation';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { Roles } from '@darnozom/shared-types';
-import type { IOverviewStudentStat, IOverviewTeacherStat } from '@darnozom/shared-types';
+import type { AttentionKey, IAttentionItem, IOverviewStudentStat, IOverviewTeacherStat } from '@darnozom/shared-types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
-import { useAdminDashboard, useAdminOverview } from '@/lib/hooks/dashboard/use-dashboard.hook';
+import { useAdminDashboard, useAdminOverview, useAttentionItems } from '@/lib/hooks/dashboard/use-dashboard.hook';
 import { useAuthUser } from '@/lib/hooks/user/use-user.hook';
 import {
   ROUTE_ORG_ACADEMICS_GROUPS,
@@ -89,11 +99,65 @@ const studentRow = (x: IOverviewStudentStat): Ranked => ({
   meta: '',
 });
 
+function AttentionList({
+  items,
+  loading,
+  total,
+}: {
+  items: IAttentionItem[] | undefined;
+  loading: boolean;
+  total: number;
+}) {
+  const t = useTranslations('AdminDashboard');
+  const format = useFormatter();
+  if (loading) return <p className="text-muted-foreground text-sm">{t('attentionLoading')}</p>;
+  if (!items || items.length === 0) return <p className="text-muted-foreground text-sm">{t('attentionEmpty')}</p>;
+  return (
+    <div className="space-y-2">
+      <ul className="max-h-72 divide-y overflow-y-auto rounded-md border">
+        {items.map((item) => (
+          <li key={item.id} className="flex items-start justify-between gap-3 px-3 py-2 text-sm">
+            <div className="min-w-0">
+              <p className="truncate font-medium">{item.title}</p>
+              {item.meta ? <p className="text-muted-foreground truncate text-xs">{item.meta}</p> : null}
+              <dl className="text-muted-foreground mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-xs">
+                {item.details.map((d) => (
+                  <Fragment key={d.key}>
+                    <dt>{t(`detail.${d.key}`)}</dt>
+                    <dd className="text-foreground">
+                      {d.format === 'date'
+                        ? format.dateTime(new Date(d.value), { dateStyle: 'medium' })
+                        : ['level', 'kind', 'reviewer'].includes(d.key)
+                          ? t(`detailValue.${d.key}.${d.value}`)
+                          : d.value}
+                    </dd>
+                  </Fragment>
+                ))}
+              </dl>
+            </div>
+            {item.at ? (
+              <span className="text-muted-foreground shrink-0 text-xs">
+                {format.dateTime(new Date(item.at), { dateStyle: 'medium' })}
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {total > items.length ? (
+        <p className="text-muted-foreground text-xs">{t('attentionMore', { count: total - items.length })}</p>
+      ) : null}
+    </div>
+  );
+}
+
 export function AdminDashboardSection() {
   const t = useTranslations('AdminDashboard');
   const { data: overview, isLoading } = useAdminOverview();
   const { data: counts } = useAdminDashboard();
   const { data: user } = useAuthUser();
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // Must stay above the early returns below: hooks cannot be skipped between renders.
+  const { data: items, isLoading: itemsLoading } = useAttentionItems(selectedKey as AttentionKey | null);
 
   const allUserRoles = new Set([
     ...(user?.roleName ? [user.roleName] : []),
@@ -158,11 +222,12 @@ export function AdminDashboardSection() {
         ].filter((a) => a.value > 0)
       : [];
 
+  const selected = attention.find((a) => a.key === selectedKey) ?? null;
   const { totals } = overview;
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
           title={t('overview.programs')}
           value={totals.programs}
@@ -179,11 +244,6 @@ export function AdminDashboardSection() {
           href={ROUTE_ORG_USERS}
         />
         <Kpi title={t('overview.teachers')} value={totals.teachers} href={ROUTE_ORG_USERS} />
-        <Kpi
-          title={t('atRiskGroups')}
-          value={totals.atRiskGroups}
-          href={`${ROUTE_ORG_ACADEMICS_GROUPS}?atRisk=true`}
-        />
       </div>
 
       {attention.length > 0 && (
@@ -192,15 +252,39 @@ export function AdminDashboardSection() {
             {t('overview.needsAttention')}
           </span>
           {attention.map((a) => (
-            <Link
+            <button
               key={a.key}
-              href={a.href}
-              className="bg-accent hover:bg-accent/70 rounded-full border px-3 py-1 text-xs font-medium">
+              type="button"
+              onClick={() => setSelectedKey(a.key)}
+              className="bg-accent cursor-pointer  hover:bg-accent/70 rounded-full border px-3 py-1 text-xs font-medium">
               {t(a.key)}: <span className="font-bold tabular-nums">{a.value}</span>
-            </Link>
+            </button>
           ))}
         </div>
       )}
+
+      <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelectedKey(null)}>
+        <DialogContent>
+          {selected ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>{t(selected.key)}</DialogTitle>
+                <DialogDescription>{t(`attentionHint.${selected.key}`)}</DialogDescription>
+              </DialogHeader>
+              <p className="text-4xl font-bold tabular-nums">{selected.value}</p>
+              <AttentionList items={items} loading={itemsLoading} total={selected.value} />
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setSelectedKey(null)}>
+                  {t('close')}
+                </Button>
+                <Button asChild>
+                  <Link href={selected.href}>{t('attentionOpen')}</Link>
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardHeader>

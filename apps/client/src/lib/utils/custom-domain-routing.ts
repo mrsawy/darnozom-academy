@@ -48,7 +48,6 @@ export const PLATFORM_ONLY_PREFIXES = [
   '/main-admin-dashboard',
   '/student-dashboard',
   '/parent-dashboard',
-  '/onboarding',
   '/oauth',
   '/organization-verification',
 ];

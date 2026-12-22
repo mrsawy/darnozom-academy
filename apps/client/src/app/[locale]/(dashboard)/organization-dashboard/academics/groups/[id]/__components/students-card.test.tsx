@@ -36,8 +36,6 @@ const group = (paymentStatus: GroupPaymentStatus): IGroupDetail => ({
   supervisorId: null,
   schedule: [],
   timezone: 'UTC',
-  minStudents: 1,
-  maxStudents: 10,
   contentSent: { done: false },
   students: [
     {
@@ -50,9 +48,6 @@ const group = (paymentStatus: GroupPaymentStatus): IGroupDetail => ({
   ],
   status: GroupStatus.FORMING,
   readiness: { ready: false, items: [] },
-  atRisk: false,
-  atRiskSince: null,
-  atRiskReason: null,
   people: { s1: 'Student One' },
 });
 

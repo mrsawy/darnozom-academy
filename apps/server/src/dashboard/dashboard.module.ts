@@ -14,6 +14,7 @@ import { PayStatement, PayStatementSchema } from '../payroll/entities/pay-statem
 import { Certificate, CertificateSchema } from '../certificate/entities/certificate.entity';
 import { User, UserSchema } from '../user/entities/user.entity';
 import { Program, ProgramSchema } from '../academics/program/entities/program.entity';
+import { ContentVersion, ContentVersionSchema } from '../course/entities/content-version.entity';
 import { Course, CourseSchema } from '../course/entities/course.entity';
 
 @Module({
@@ -30,6 +31,7 @@ import { Course, CourseSchema } from '../course/entities/course.entity';
       { name: User.name, schema: UserSchema },
       { name: Program.name, schema: ProgramSchema },
       { name: Course.name, schema: CourseSchema },
+      { name: ContentVersion.name, schema: ContentVersionSchema },
     ]),
     forwardRef(() => AuthModule),
     RoleModule,
