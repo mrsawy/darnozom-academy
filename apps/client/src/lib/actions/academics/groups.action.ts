@@ -142,6 +142,16 @@ export async function setGroupCourses(
 ) {
   return createAuthorizedNatsRequest<IGroup>('academics.groups.setCourses', { id, courses });
 }
+/** Hand-edited plan of a group that has not started; an empty list goes back to the weekly schedule. */
+export async function setGroupPlannedSessions(
+  id: string,
+  sessions: { date: string; startTime: string; durationMinutes: number }[]
+) {
+  return createAuthorizedNatsRequest<IGroup>('academics.groups.setPlannedSessions', {
+    id,
+    sessions,
+  });
+}
 /** Lays the courses over the group's open sessions again; `resetManual` also resets hand-picked ones. */
 export async function redistributeGroupCourses(id: string, resetManual?: boolean) {
   return createAuthorizedNatsRequest<IGroup>('academics.groups.redistributeCourses', {

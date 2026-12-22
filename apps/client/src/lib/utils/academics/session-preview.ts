@@ -27,7 +27,9 @@ export function previewSessions({
   courses: { courseId: string; order: number; sessionCount: number }[];
 }): PreviewSession[] {
   if (!startDate || schedule.length === 0 || !total || total < 1) return [];
-  const slots = schedule.toSorted((a, b) => a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime));
+  const slots = schedule.toSorted(
+    (a, b) => a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime)
+  );
   const blocks = courses
     .toSorted((a, b) => a.order - b.order)
     .flatMap((c) => Array.from({ length: c.sessionCount }, () => c.courseId));
@@ -48,4 +50,39 @@ export function previewSessions({
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   return result;
+}
+
+const blocksOf = (courses: { courseId: string; order: number; sessionCount: number }[]) =>
+  courses
+    .toSorted((a, b) => a.order - b.order)
+    .flatMap((c) => Array.from({ length: c.sessionCount }, () => c.courseId));
+
+/** The sessions of a hand-edited plan, read in the group's time zone, with the course of each position. */
+export function plannedToPreview(
+  planned: { startsAt: string; endsAt: string }[],
+  timezone: string,
+  courses: { courseId: string; order: number; sessionCount: number }[]
+): PreviewSession[] {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  const blocks = blocksOf(courses);
+  return planned
+    .toSorted((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
+    .map(({ startsAt, endsAt }, index) => {
+      const p = Object.fromEntries(parts.formatToParts(new Date(startsAt)).map((x) => [x.type, x.value]));
+      return {
+        sequence: index + 1,
+        date: `${p.year}-${p.month}-${p.day}`,
+        startTime: `${p.hour}:${p.minute}`,
+        durationMinutes: Math.round((new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 60_000),
+        courseId: blocks[index] ?? blocks.at(-1) ?? null,
+      };
+    });
 }

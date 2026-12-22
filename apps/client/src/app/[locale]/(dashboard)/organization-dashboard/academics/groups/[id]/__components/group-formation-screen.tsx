@@ -101,14 +101,6 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
   const started = group.status === GroupStatus.RUNNING || group.status === GroupStatus.COMPLETED;
   const missingTotal = !group.totalSessions;
   const planned = !started && group.plannedSessions?.length ? group.plannedSessions : [];
-  const sessionDateFormat =
-    planned.length > 0
-      ? new Intl.DateTimeFormat(locale, {
-          dateStyle: 'medium',
-          timeStyle: 'short',
-          timeZone: group.timezone,
-        })
-      : undefined;
 
   return (
     <div className="space-y-6 p-4">
@@ -176,7 +168,7 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
           {started ? (
             <GroupSessionsCard group={group} canManage={canManage} canPickCourse={canPlanCourses} />
           ) : (
-            <GroupSessionsPreview group={group} />
+            <GroupSessionsPreview group={group} canManage={canManage} />
           )}
           <GroupCurriculumCard group={group} disabled={!canPlanCourses} />
           <Card>
@@ -188,23 +180,6 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
               </>
             )}
           </Card>
-          {planned.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('groupImport.plannedTitle')}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground mb-3 text-sm">{t('groupImport.plannedHint')}</p>
-                <ol className="max-h-72 divide-y overflow-y-auto text-sm">
-                  {planned.map(({ startsAt, endsAt }) => (
-                    <li key={startsAt} className="py-2">
-                      {sessionDateFormat?.formatRange(new Date(startsAt), new Date(endsAt))}
-                    </li>
-                  ))}
-                </ol>
-              </CardContent>
-            </Card>
-          )}
           {started ? <GroupAttendanceCard groupId={group._id} /> : null}
           {started && canManage ? <FollowUpsCard groupId={group._id} /> : null}
           {started ? <GroupCertificatesCard group={group} canManage={canManage} /> : null}

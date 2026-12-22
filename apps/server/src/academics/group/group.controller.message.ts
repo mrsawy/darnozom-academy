@@ -16,6 +16,7 @@ import {
   GroupStudentPayload,
   RedistributeGroupCoursesPayload,
   SetGroupCoursesPayload,
+  SetPlannedSessionsPayload,
   SetFinalResultPayload,
   StudentCandidatesPayload,
   UpdateGroupPayload,
@@ -74,6 +75,12 @@ export class GroupControllerMessage {
   @MessagePattern('academics.groups.setCourses')
   setCourses(@Payload(new RpcValidationPipe()) payload: SetGroupCoursesPayload, @Ctx() context: IUserContext) {
     return this.curriculum.setCourses(actorFromContext(context), payload.id, payload.courses);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.GROUP })
+  @MessagePattern('academics.groups.setPlannedSessions')
+  setPlannedSessions(@Payload(new RpcValidationPipe()) payload: SetPlannedSessionsPayload, @Ctx() context: IUserContext) {
+    return this.curriculum.setPlannedSessions(actorFromContext(context), payload.id, payload.sessions);
   }
 
   /** The group's teacher or a group editor; the service checks which. */

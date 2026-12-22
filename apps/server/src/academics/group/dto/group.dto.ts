@@ -141,6 +141,32 @@ export class SetGroupCoursesPayload {
   courses!: GroupCourseEditDto[];
 }
 
+/** One session of a hand-edited plan, in the group's own calendar and time zone. */
+export class PlannedSessionEditDto {
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  date!: string;
+
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+  startTime!: string;
+
+  @IsInt()
+  @Min(15)
+  @Max(480)
+  durationMinutes!: number;
+}
+
+/** Replaces the plan of a group that has not started; an empty list goes back to the weekly schedule. */
+export class SetPlannedSessionsPayload {
+  @IsMongoId()
+  id!: string;
+
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => PlannedSessionEditDto)
+  sessions!: PlannedSessionEditDto[];
+}
+
 export class RedistributeGroupCoursesPayload {
   @IsMongoId()
   id!: string;

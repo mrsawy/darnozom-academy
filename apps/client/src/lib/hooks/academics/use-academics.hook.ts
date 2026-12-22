@@ -276,6 +276,13 @@ export const useSetGroupCourses = () =>
     async (v: { id: string; courses: { courseId: string; sessionCount: number }[] }) =>
       unwrap(await groupsApi.setGroupCourses(v.id, v.courses))
   );
+export const useSetGroupPlannedSessions = () =>
+  useAcademicsMutation(
+    async (v: {
+      id: string;
+      sessions: { date: string; startTime: string; durationMinutes: number }[];
+    }) => unwrap(await groupsApi.setGroupPlannedSessions(v.id, v.sessions))
+  );
 export const useRedistributeGroupCourses = () =>
   useAcademicsMutation(async (v: { id: string; resetManual?: boolean }) =>
     unwrap(await groupsApi.redistributeGroupCourses(v.id, v.resetManual))

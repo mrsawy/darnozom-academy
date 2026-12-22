@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { DateTime } from 'luxon';
 import { ClientSession, Model, Types } from 'mongoose';
 import { AcademicsErrors, GROUP_EDITOR_ROLES, GroupStatus, hasAnyRole, TOTAL_SESSIONS_MAX } from '@darnozom/shared-types';
 import { AcademicsActor } from '../common/actor';
@@ -148,6 +149,37 @@ export class GroupCurriculumService {
         { resetManual }
       );
     }
+    return this.state.syncReadiness(group._id);
+  }
+
+  /**
+   * Hand-edited plan of a group that has not started: the given sessions replace the weekly pattern
+   * (and the total follows their count). An empty list goes back to the weekly schedule.
+   */
+  async setPlannedSessions(
+    actor: AcademicsActor,
+    groupId: string,
+    sessions: { date: string; startTime: string; durationMinutes: number }[]
+  ): Promise<GroupView> {
+    const group = await this.state.loadForWrite(actor, groupId);
+    if (!hasAnyRole(actor, GROUP_EDITOR_ROLES)) throw new ForbiddenException(AcademicsErrors.TEACHER_ACCESS_DENIED);
+    if (group.status === GroupStatus.RUNNING) throw new ConflictException(AcademicsErrors.GROUP_NOT_READY);
+    if (sessions.length === 0) {
+      const fromCourses = this.totalOf(group.courses ?? []);
+      await this.groupModel
+        .updateOne({ _id: group._id }, { $unset: { plannedSessions: 1 }, ...(fromCourses ? { $set: { totalSessions: fromCourses } } : {}) })
+        .exec();
+      return this.state.syncReadiness(group._id);
+    }
+    const planned = sessions
+      .map(({ date, startTime, durationMinutes }) => {
+        const [hour, minute] = startTime.split(':').map(Number);
+        const start = DateTime.fromISO(date, { zone: group.timezone }).set({ hour, minute });
+        if (!start.isValid) throw new BadRequestException(AcademicsErrors.INVALID_GROUP_SESSION_RANGE);
+        return { startsAt: start.toUTC().toJSDate(), endsAt: start.plus({ minutes: durationMinutes }).toUTC().toJSDate() };
+      })
+      .toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+    await this.groupModel.updateOne({ _id: group._id }, { $set: { plannedSessions: planned, totalSessions: planned.length } }).exec();
     return this.state.syncReadiness(group._id);
   }
 }
