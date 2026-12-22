@@ -56,7 +56,7 @@ export function GroupPayRuleDialog({
   const [groupId, setGroupId] = useState('');
   const [model, setModel] = useState<GroupPayModel>(GroupPayModel.FIXED_PER_GROUP);
   const [rate, setRate] = useState('');
-  const [currency, setCurrency] = useState<Currency>(Currency.SAR);
+  const [currency, setCurrency] = useState<Currency>(Currency.EGP);
   const [effectiveFrom, setEffectiveFrom] = useState(today());
   const [invalid, setInvalid] = useState(false);
 
@@ -71,7 +71,7 @@ export function GroupPayRuleDialog({
       setGroupId(fixed?.groupId ?? '');
       setModel(GroupPayModel.FIXED_PER_GROUP);
       setRate('');
-      setCurrency(Currency.SAR);
+      setCurrency(Currency.EGP);
     }
     setEffectiveFrom(rule ? rule.effectiveFrom.slice(0, 10) : today());
   }, [rule, open, fixed?.groupId]);

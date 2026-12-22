@@ -36,7 +36,7 @@ export function PayProfileDialog({ open, onOpenChange, profile }: PayProfileDial
   const [teacherId, setTeacherId] = useState('');
   const [model, setModel] = useState<TeacherPayModel>(TeacherPayModel.PER_SESSION);
   const [rate, setRate] = useState<number>(0);
-  const [currency, setCurrency] = useState<Currency>(Currency.SAR);
+  const [currency, setCurrency] = useState<Currency>(Currency.EGP);
   const [effectiveFrom, setEffectiveFrom] = useState(new Date().toISOString().slice(0, 10));
 
   useEffect(() => {
@@ -50,7 +50,7 @@ export function PayProfileDialog({ open, onOpenChange, profile }: PayProfileDial
       setTeacherId('');
       setModel(TeacherPayModel.PER_SESSION);
       setRate(0);
-      setCurrency(Currency.SAR);
+      setCurrency(Currency.EGP);
       setEffectiveFrom(new Date().toISOString().slice(0, 10));
     }
   }, [profile, open]);

@@ -127,7 +127,7 @@ export function PayStatementsTable({
           </TableHeader>
           <TableBody>
             {statements.map((s) => {
-              const currency = s.currency ?? s.profileSnapshot?.currency ?? Currency.SAR;
+              const currency = s.currency ?? s.profileSnapshot?.currency ?? Currency.EGP;
               const lines = s.lines ?? [];
               const isOpen = expanded.has(s._id);
               const bonusTotal = s.bonuses.reduce((acc, b) => acc + b.amount, 0);

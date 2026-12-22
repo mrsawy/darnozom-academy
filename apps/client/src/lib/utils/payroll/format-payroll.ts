@@ -2,7 +2,7 @@ import { Currency } from '@darnozom/shared-types';
 
 export function formatPayrollAmount(
   amount: number,
-  currency: Currency = Currency.SAR,
+  currency: Currency = Currency.EGP,
   locale = 'en'
 ): string {
   try {
