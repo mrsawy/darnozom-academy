@@ -123,11 +123,16 @@ export class PayStatement extends Document<Types.ObjectId> {
   })
   status: PayStatementStatus;
 
+  /** Legacy: the removed approval step. Kept so older statements still load. */
   @Prop({ type: Types.ObjectId, ref: 'User', required: false })
   approvedBy?: Types.ObjectId;
 
   @Prop({ type: Date, required: false })
   approvedAt?: Date;
+
+  /** What has been paid so far; a bonus added after payment makes `total` exceed it. Absent on old statements = paid in full. */
+  @Prop({ type: Number, required: false })
+  paidAmount?: number;
 
   @Prop({ type: Types.ObjectId, ref: 'User', required: false })
   paidBy?: Types.ObjectId;

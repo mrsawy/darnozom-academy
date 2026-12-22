@@ -24,7 +24,6 @@ const expected: [string, string, Actions, Subjects][] = [
   ['findStatements', 'payroll.statements.find', Actions.READ, Subjects.PAYROLL],
   ['getStatementById', 'payroll.statements.getById', Actions.READ, Subjects.PAYROLL],
   ['addBonus', 'payroll.statements.addBonus', Actions.MANAGE, Subjects.PAYROLL],
-  ['approveStatement', 'payroll.statements.approve', Actions.MANAGE, Subjects.PAYROLL],
   ['markPaid', 'payroll.statements.markPaid', Actions.MANAGE, Subjects.PAYROLL],
   ['disputeSession', 'academics.sessions.dispute', Actions.READ, Subjects.SESSION],
   ['resolveDispute', 'academics.sessions.resolveDispute', Actions.READ, Subjects.SESSION],
@@ -36,7 +35,7 @@ describe('PayrollControllerMessage', () => {
     expect(Reflect.getMetadata(PERMISSIONS_KEY, proto[method])).toEqual([{ action, subject }]);
   });
 
-  it('exposes exactly the 16 documented handlers', () => {
+  it('exposes exactly the 15 documented handlers', () => {
     const handlers = Object.getOwnPropertyNames(PayrollControllerMessage.prototype).filter((name) => name !== 'constructor');
     // eslint-disable-next-line unicorn/no-array-sort -- Test assertion comparing sorted arrays
     expect(handlers.sort()).toEqual(expected.map(([method]) => method).sort());
@@ -70,7 +69,6 @@ describe('PayrollControllerMessage', () => {
         findStatements: jest.fn().mockResolvedValue([{ id: 's1' }]),
         getStatementById: jest.fn().mockResolvedValue({ id: 's1' }),
         addBonus: jest.fn().mockResolvedValue({ id: 's1' }),
-        approveStatement: jest.fn().mockResolvedValue({ id: 's1' }),
         markPaid: jest.fn().mockResolvedValue({ id: 's1' }),
       };
 
@@ -150,12 +148,6 @@ describe('PayrollControllerMessage', () => {
       const payload = { id: 's1', amount: 100, reason: 'Good work' };
       const res = await controller.addBonus(payload, mockContext);
       expect(mockPayrollService.addBonus).toHaveBeenCalledWith('s1', payload, 'user-1');
-      expect(res).toEqual({ id: 's1' });
-    });
-
-    it('approveStatement delegates correctly', async () => {
-      const res = await controller.approveStatement({ id: 's1' }, mockContext);
-      expect(mockPayrollService.approveStatement).toHaveBeenCalledWith('s1', 'user-1');
       expect(res).toEqual({ id: 's1' });
     });
 

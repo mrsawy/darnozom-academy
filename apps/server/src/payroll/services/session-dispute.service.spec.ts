@@ -129,7 +129,7 @@ describe('SessionDisputeService', () => {
         organizationId: orgId,
         teacherId,
         month: '2026-10',
-        status: { $in: [PayStatementStatus.APPROVED, PayStatementStatus.PAID] },
+        status: PayStatementStatus.PAID,
       });
     });
   });

@@ -37,10 +37,10 @@ export class PayrollService {
   ) {}
 
   /**
-   * Builds (or refreshes) one DRAFT statement per teacher for the month. A teacher's pay is the sum of
+   * Builds (or refreshes) one unpaid statement per teacher for the month. A teacher's pay is the sum of
    * one line per group they have a pay rule for: a fixed amount, a percentage of what was collected
-   * from the group's subscriptions, or a fixed amount per active subscription. Approved and paid
-   * statements are never touched.
+   * from the group's subscriptions, or a fixed amount per active subscription. Paid statements are
+   * never touched; every other one is active and refreshed.
    */
   async generateStatements(organizationId: string, month: string): Promise<PayStatement[]> {
     const orgOid = new Types.ObjectId(organizationId);
@@ -71,7 +71,7 @@ export class PayrollService {
         month,
       });
 
-      if (existing && (existing.status === PayStatementStatus.APPROVED || existing.status === PayStatementStatus.PAID)) {
+      if (existing && existing.status === PayStatementStatus.PAID) {
         continue;
       }
 
@@ -217,10 +217,7 @@ export class PayrollService {
       throw new NotFoundException(PayrollErrors.STATEMENT_NOT_FOUND);
     }
 
-    if (statement.status !== PayStatementStatus.DRAFT) {
-      throw new ConflictException(PayrollErrors.STATEMENT_ALREADY_APPROVED);
-    }
-
+    // Bonuses can be added before or after the statement is paid; one added after payment is a balance still owed.
     statement.bonuses = statement.bonuses || [];
     statement.bonuses.push({
       amount: dto.amount,
@@ -234,39 +231,19 @@ export class PayrollService {
     return statement;
   }
 
-  async approveStatement(statementId: string, actorId: string): Promise<PayStatement> {
-    const statement = await this.statementModel.findById(statementId);
-    if (!statement) {
-      throw new NotFoundException(PayrollErrors.STATEMENT_NOT_FOUND);
-    }
-
-    if (statement.status !== PayStatementStatus.DRAFT) {
-      throw new ConflictException(PayrollErrors.STATEMENT_ALREADY_APPROVED);
-    }
-
-    statement.status = PayStatementStatus.APPROVED;
-    statement.approvedBy = new Types.ObjectId(actorId);
-    statement.approvedAt = new Date();
-
-    await statement.save();
-    return statement;
-  }
-
   async markPaid(statementId: string, dto: MarkPaidDto, actorId: string): Promise<PayStatement> {
     const statement = await this.statementModel.findById(statementId);
     if (!statement) {
       throw new NotFoundException(PayrollErrors.STATEMENT_NOT_FOUND);
     }
 
-    if (statement.status === PayStatementStatus.DRAFT) {
-      throw new ConflictException(PayrollErrors.STATEMENT_NOT_APPROVED);
-    }
-
-    if (statement.status === PayStatementStatus.PAID) {
+    // Paid in full already; a bonus added since leaves a balance that can be paid again.
+    if (statement.status === PayStatementStatus.PAID && (statement.paidAmount ?? statement.total) >= statement.total) {
       throw new ConflictException(PayrollErrors.STATEMENT_ALREADY_PAID);
     }
 
     statement.status = PayStatementStatus.PAID;
+    statement.paidAmount = statement.total;
     statement.paidBy = new Types.ObjectId(actorId);
     statement.paidAt = new Date();
     if (dto.paymentReference) {
@@ -293,9 +270,8 @@ export class PayrollService {
         filter.status = query.status;
       }
     } else {
-      // Instructor view: only own statements, and only approved or paid
+      // Instructor view: only own statements
       filter.teacherId = new Types.ObjectId(actor._id);
-      filter.status = { $in: [PayStatementStatus.APPROVED, PayStatementStatus.PAID] };
     }
 
     if (query.month) {
@@ -314,7 +290,7 @@ export class PayrollService {
 
     if (
       !hasAnyRole(actor, STAFF_ROLES) && // Must be own statement and approved or paid
-      (statement.teacherId.toString() !== actor._id || statement.status === PayStatementStatus.DRAFT)
+      statement.teacherId.toString() !== actor._id
     ) {
       throw new NotFoundException(PayrollErrors.STATEMENT_NOT_FOUND);
     }

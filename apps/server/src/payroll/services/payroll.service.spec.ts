@@ -15,6 +15,7 @@ interface MockDoc {
   bonuses?: { amount: number; reason: string; addedBy: Types.ObjectId; addedAt: Date }[];
   approvedBy?: Types.ObjectId;
   approvedAt?: Date;
+  paidAmount?: number;
   paidBy?: Types.ObjectId;
   paidAt?: Date;
   paymentReference?: string;
@@ -166,9 +167,9 @@ describe('PayrollService', () => {
       expect(payStatementModel.create).toHaveBeenCalledWith(expect.objectContaining({ baseAmount: 330, total: 330 }));
     });
 
-    it('skips statement if already APPROVED or PAID', async () => {
+    it('skips statement if already PAID', async () => {
       ruleService.effectiveForMonth.mockResolvedValue([rule()]);
-      payStatementModel.findOne.mockResolvedValue({ status: PayStatementStatus.APPROVED });
+      payStatementModel.findOne.mockResolvedValue({ status: PayStatementStatus.PAID });
 
       const result = await service.generateStatements(orgId.toString(), '2026-10');
 
@@ -228,14 +229,25 @@ describe('PayrollService', () => {
       expect(statement.save).toHaveBeenCalled();
     });
 
-    it('rejects bonus on APPROVED statement', async () => {
-      payStatementModel.findById.mockResolvedValue({
-        status: PayStatementStatus.APPROVED,
-      });
+    it('adds a bonus to a PAID statement, leaving a balance owed', async () => {
+      const statement: MockDoc = {
+        _id: statementId,
+        organizationId: orgId,
+        status: PayStatementStatus.PAID,
+        baseAmount: 100,
+        total: 100,
+        paidAmount: 100,
+        bonuses: [],
+        save: jest.fn().mockImplementation(function (this: MockDoc) {
+          return Promise.resolve(this);
+        }),
+      };
+      payStatementModel.findById.mockResolvedValue(statement);
 
-      await expect(service.addBonus(statementId.toString(), { amount: 50, reason: 'Tip' }, accountantActor._id)).rejects.toThrow(
-        new ConflictException(PayrollErrors.STATEMENT_ALREADY_APPROVED)
-      );
+      const result = await service.addBonus(statementId.toString(), { amount: 50, reason: 'Tip' }, accountantActor._id);
+
+      expect(result.total).toBe(150);
+      expect(result.paidAmount).toBe(100);
     });
 
     it('rejects non-positive bonus amount', async () => {
@@ -249,43 +261,13 @@ describe('PayrollService', () => {
     });
   });
 
-  describe('approveStatement', () => {
-    it('approves a DRAFT statement', async () => {
+  describe('markPaid', () => {
+    it('marks an unpaid statement as PAID', async () => {
       const statement: MockDoc = {
         _id: statementId,
         organizationId: orgId,
         status: PayStatementStatus.DRAFT,
-        save: jest.fn().mockImplementation(function (this: MockDoc) {
-          return Promise.resolve(this);
-        }),
-      };
-      payStatementModel.findById.mockResolvedValue(statement);
-
-      const result = await service.approveStatement(statementId.toString(), accountantActor._id);
-
-      expect(result.status).toBe(PayStatementStatus.APPROVED);
-      expect(result.approvedBy?.toString()).toBe(actorId);
-      expect(result.approvedAt).toBeDefined();
-      expect(statement.save).toHaveBeenCalled();
-    });
-
-    it('rejects approving already APPROVED statement', async () => {
-      payStatementModel.findById.mockResolvedValue({
-        status: PayStatementStatus.APPROVED,
-      });
-
-      await expect(service.approveStatement(statementId.toString(), accountantActor._id)).rejects.toThrow(
-        new ConflictException(PayrollErrors.STATEMENT_ALREADY_APPROVED)
-      );
-    });
-  });
-
-  describe('markPaid', () => {
-    it('marks an APPROVED statement as PAID', async () => {
-      const statement: MockDoc = {
-        _id: statementId,
-        organizationId: orgId,
-        status: PayStatementStatus.APPROVED,
+        total: 100,
         save: jest.fn().mockImplementation(function (this: MockDoc) {
           return Promise.resolve(this);
         }),
@@ -301,19 +283,29 @@ describe('PayrollService', () => {
       expect(statement.save).toHaveBeenCalled();
     });
 
-    it('rejects marking DRAFT as paid without approval', async () => {
-      payStatementModel.findById.mockResolvedValue({
-        status: PayStatementStatus.DRAFT,
-      });
+    it('lets a PAID statement be paid again once a bonus leaves a balance', async () => {
+      const statement: MockDoc = {
+        _id: statementId,
+        organizationId: orgId,
+        status: PayStatementStatus.PAID,
+        total: 150,
+        paidAmount: 100,
+        save: jest.fn().mockImplementation(function (this: MockDoc) {
+          return Promise.resolve(this);
+        }),
+      };
+      payStatementModel.findById.mockResolvedValue(statement);
 
-      await expect(service.markPaid(statementId.toString(), {}, accountantActor._id)).rejects.toThrow(
-        new ConflictException(PayrollErrors.STATEMENT_NOT_APPROVED)
-      );
+      const result = await service.markPaid(statementId.toString(), {}, accountantActor._id);
+
+      expect(result.paidAmount).toBe(150);
     });
 
     it('rejects marking already PAID statement', async () => {
       payStatementModel.findById.mockResolvedValue({
         status: PayStatementStatus.PAID,
+        total: 100,
+        paidAmount: 100,
       });
 
       await expect(service.markPaid(statementId.toString(), {}, accountantActor._id)).rejects.toThrow(
@@ -339,7 +331,7 @@ describe('PayrollService', () => {
       );
     });
 
-    it('restricts instructor to own approved/paid statements', async () => {
+    it('restricts instructor to own statements', async () => {
       payStatementModel.find.mockReturnValue({
         sort: jest.fn().mockResolvedValue([{ _id: statementId }]),
       });
@@ -350,7 +342,6 @@ describe('PayrollService', () => {
         expect.objectContaining({
           organizationId: orgId,
           teacherId: new Types.ObjectId(instructorActor._id),
-          status: { $in: [PayStatementStatus.APPROVED, PayStatementStatus.PAID] },
         })
       );
     });
@@ -365,17 +356,16 @@ describe('PayrollService', () => {
       expect(result).toBe(statement);
     });
 
-    it('rejects instructor if statement is DRAFT', async () => {
-      payStatementModel.findById.mockResolvedValue({
+    it('returns an unpaid statement to its own instructor', async () => {
+      const statement = {
         _id: statementId,
         organizationId: orgId,
         teacherId: new Types.ObjectId(instructorActor._id),
         status: PayStatementStatus.DRAFT,
-      });
+      };
+      payStatementModel.findById.mockResolvedValue(statement);
 
-      await expect(service.getStatementById(statementId.toString(), instructorActor)).rejects.toThrow(
-        new NotFoundException(PayrollErrors.STATEMENT_NOT_FOUND)
-      );
+      await expect(service.getStatementById(statementId.toString(), instructorActor)).resolves.toBe(statement);
     });
 
     it('rejects instructor if statement is for another teacher', async () => {

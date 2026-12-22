@@ -42,7 +42,7 @@ export class SessionDisputeService {
       organizationId,
       teacherId,
       month: monthStr,
-      status: { $in: [PayStatementStatus.APPROVED, PayStatementStatus.PAID] },
+      status: PayStatementStatus.PAID,
     });
 
     if (approvedStatement) {

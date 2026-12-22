@@ -123,13 +123,6 @@ export class PayrollControllerMessage {
   }
 
   @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.PAYROLL })
-  @MessagePattern('payroll.statements.approve')
-  approveStatement(@Payload(new RpcValidationPipe()) payload: StatementIdPayload, @Ctx() context: IUserContext) {
-    const actor = actorFromContext(context);
-    return this.payrollService.approveStatement(payload.id, actor._id);
-  }
-
-  @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.PAYROLL })
   @MessagePattern('payroll.statements.markPaid')
   markPaid(@Payload(new RpcValidationPipe()) payload: MarkPaidPayload, @Ctx() context: IUserContext) {
     const actor = actorFromContext(context);

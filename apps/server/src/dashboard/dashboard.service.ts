@@ -325,7 +325,8 @@ export class DashboardService {
       }
       case 'payStatementsAwaitingApproval': {
         const rows = await this.payStatementModel
-          .find({ organizationId: oid, status: PayStatementStatus.DRAFT })
+          .find({ organizationId: oid, status: { $in: [PayStatementStatus.DRAFT, PayStatementStatus.APPROVED] } })
+          // eslint-disable-next-line unicorn/no-array-sort -- Mongoose query sort, not Array#sort
           .sort({ createdAt: 1 })
           .limit(LIMIT)
           .lean<{ _id: Types.ObjectId; total: number; currency?: string; teacherId: Types.ObjectId; month: string; createdAt?: Date }[]>();
@@ -387,7 +388,7 @@ export class DashboardService {
       this._contentAwaitingSharia(oid),
       this.familyPaymentModel.countDocuments({ organizationId: oid, status: FamilyPaymentState.PENDING_REVIEW }),
       this._outstandingBalance(oid),
-      this.payStatementModel.countDocuments({ organizationId: oid, status: PayStatementStatus.DRAFT }),
+      this.payStatementModel.countDocuments({ organizationId: oid, status: { $in: [PayStatementStatus.DRAFT, PayStatementStatus.APPROVED] } }),
       this.certificateModel.countDocuments({ organizationId: oid, status: CertificateStatus.NAME_REVIEW }),
     ]);
 
