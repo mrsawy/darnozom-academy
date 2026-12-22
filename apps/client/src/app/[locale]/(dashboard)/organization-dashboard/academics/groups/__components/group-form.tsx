@@ -87,11 +87,9 @@ export function GroupForm({
         onSubmit({
           ...values,
           name: values.name.trim(),
-          // An in-platform (Agora) room has no link.
-          meetingLink:
-            values.meetingProvider === MeetingProvider.AGORA
-              ? null
-              : values.meetingLink?.trim() || null,
+          // Sessions are always held outside the platform, at this link.
+          meetingProvider: MeetingProvider.EXTERNAL_URL,
+          meetingLink: values.meetingLink?.trim() || null,
           whatsappGroupLink: values.whatsappGroupLink?.trim() || null,
         });
       }}>
@@ -173,37 +171,16 @@ export function GroupForm({
           <CardDescription>{t('form.sectionMeetingHint')}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="group-provider">{t('form.meetingProvider')}</Label>
-            <Select
-              value={values.meetingProvider}
-              onValueChange={(value) => set('meetingProvider', value as MeetingProvider)}>
-              <SelectTrigger id="group-provider" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={MeetingProvider.EXTERNAL_URL}>
-                  {t('form.providerExternal')}
-                </SelectItem>
-                <SelectItem value={MeetingProvider.AGORA}>{t('form.providerAgora')}</SelectItem>
-              </SelectContent>
-            </Select>
-            {values.meetingProvider === MeetingProvider.AGORA ? (
-              <p className="text-muted-foreground text-xs">{t('form.providerAgoraHint')}</p>
-            ) : null}
+          <div className="space-y-1.5">
+            <Label htmlFor="group-meeting">{t('form.meetingLink')}</Label>
+            <Input
+              id="group-meeting"
+              type="url"
+              dir="ltr"
+              value={values.meetingLink ?? ''}
+              onChange={(e) => set('meetingLink', e.target.value)}
+            />
           </div>
-          {values.meetingProvider === MeetingProvider.AGORA ? null : (
-            <div className="space-y-1.5">
-              <Label htmlFor="group-meeting">{t('form.meetingLink')}</Label>
-              <Input
-                id="group-meeting"
-                type="url"
-                dir="ltr"
-                value={values.meetingLink ?? ''}
-                onChange={(e) => set('meetingLink', e.target.value)}
-              />
-            </div>
-          )}
           <div className="space-y-1.5">
             <Label htmlFor="group-whatsapp">{t('form.whatsappGroupLink')}</Label>
             <Input

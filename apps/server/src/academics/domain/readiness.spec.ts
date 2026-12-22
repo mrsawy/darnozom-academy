@@ -52,9 +52,9 @@ describe('computeReadiness with withdrawn students', () => {
   });
 });
 
-describe('computeReadiness meeting item for in-platform (Agora) groups', () => {
-  it('is done without a link when the group meets on Agora', () => {
-    expect(doneOf({ ...complete, meetingLink: null, meetingProvider: MeetingProvider.AGORA }, ReadinessKey.MEETING_LINK)).toBe(true);
+describe('computeReadiness meeting item', () => {
+  it('needs a link even if a legacy group still says Agora', () => {
+    expect(doneOf({ ...complete, meetingLink: null, meetingProvider: MeetingProvider.AGORA }, ReadinessKey.MEETING_LINK)).toBe(false);
   });
   it('still needs a link for external-link groups', () => {
     expect(doneOf({ ...complete, meetingLink: null, meetingProvider: MeetingProvider.EXTERNAL_URL }, ReadinessKey.MEETING_LINK)).toBe(false);

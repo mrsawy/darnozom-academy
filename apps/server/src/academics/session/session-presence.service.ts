@@ -198,9 +198,6 @@ export class SessionPresenceService {
       .select('meetingLink meetingProvider')
       .lean<{ meetingLink?: string; meetingProvider?: MeetingProvider }>()
       .exec();
-    if (group?.meetingProvider === MeetingProvider.AGORA) {
-      return { provider: MeetingProvider.AGORA, agora: this.agora.issueGroupSessionToken(userId, String(sessionId)) };
-    }
     return { provider: MeetingProvider.EXTERNAL_URL, ...(group?.meetingLink ? { meetingLink: group.meetingLink } : {}) };
   }
 }

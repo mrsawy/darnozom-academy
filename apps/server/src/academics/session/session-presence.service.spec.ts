@@ -178,33 +178,13 @@ describe('SessionPresenceService.join', () => {
   });
 });
 
-describe('SessionPresenceService.join for Agora groups', () => {
-  it('returns an Agora token for the session channel and no link, with the same attendance writes', async () => {
-    const { service, sessionModel, agora } = setup({ group: { meetingProvider: MeetingProvider.AGORA, meetingLink: null } });
+describe('SessionPresenceService.join for external-link groups', () => {
+  it('never issues an Agora token, even for a legacy group still marked Agora', async () => {
+    const { service, sessionModel, agora } = setup({ group: { meetingProvider: MeetingProvider.AGORA, meetingLink: 'https://meet.example/x' } });
     const result = await service.join(studentA, String(SESSION), onTime);
-    expect(agora.issueGroupSessionToken).toHaveBeenCalledWith(String(A), String(SESSION));
-    expect(result).toEqual({
-      provider: MeetingProvider.AGORA,
-      agora: { appId: 'app', channelName: `grp_${SESSION}`, uid: 7, token: 'tok', expiresAt: 123 },
-    });
-    expect(sessionModel.updateOne.mock.calls[0][1].$push.attendance.source).toBe(AttendanceSource.AUTO);
-  });
-
-  it('does not issue a token for external-link groups', async () => {
-    const { service, agora } = setup();
-    expect((await service.join(studentA, String(SESSION), onTime)).agora).toBeUndefined();
+    expect(result).toEqual({ provider: MeetingProvider.EXTERNAL_URL, meetingLink: 'https://meet.example/x' });
     expect(agora.issueGroupSessionToken).not.toHaveBeenCalled();
-  });
-
-  it('a repeat join (token renewal) returns a fresh token and keeps the first-join status', async () => {
-    const { service, sessionModel, agora } = setup({
-      group: { meetingProvider: MeetingProvider.AGORA },
-      presence: { firstJoinedAt: onTime, lastSeenAt: onTime, segments: [{ joinedAt: onTime }] },
-    });
-    const result = await service.join(studentA, String(SESSION), new Date('2026-10-12T14:04:00Z'));
-    expect(result.agora?.token).toBe('tok');
-    expect(agora.issueGroupSessionToken).toHaveBeenCalledTimes(1);
-    expect(sessionModel.updateOne.mock.calls[0][1].$push.attendance.status).toBe(AttendanceStatus.PRESENT);
+    expect(sessionModel.updateOne.mock.calls[0][1].$push.attendance.source).toBe(AttendanceSource.AUTO);
   });
 });
 

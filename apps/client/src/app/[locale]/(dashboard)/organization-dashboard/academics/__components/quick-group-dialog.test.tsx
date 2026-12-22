@@ -123,8 +123,7 @@ it('reviews a weekly workbook, edits dates and group data, and imports only on a
       [...document.querySelectorAll('[role="dialog"] label')]
         .find((element) => element.textContent?.trim().startsWith(label))
         ?.querySelector<HTMLButtonElement>('[role="checkbox"]');
-    expect(checkbox(t.contentSent)?.getAttribute('aria-checked')).toBe('false');
-    await act(async () => checkbox(t.contentSent)?.click());
+    expect(checkbox(t.contentSent)?.getAttribute('aria-checked')).toBe('true');
     await act(async () => checkbox(t.acknowledge)?.click());
     expect(button(t.submit).disabled).toBe(false);
     await act(async () => button(t.submit).click());

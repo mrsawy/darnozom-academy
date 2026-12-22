@@ -18,7 +18,7 @@ export function computeReadiness(group: ReadinessInput): Readiness {
     {
       key: ReadinessKey.MEETING_LINK,
       // An in-platform (Agora) room needs no link.
-      done: group.meetingProvider === MeetingProvider.AGORA || (typeof group.meetingLink === 'string' && group.meetingLink.trim().length > 0),
+      done: typeof group.meetingLink === 'string' && group.meetingLink.trim().length > 0,
     },
   ];
   return { ready: items.every((item) => item.done), items };

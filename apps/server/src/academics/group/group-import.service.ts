@@ -518,7 +518,7 @@ export class GroupImportService {
         startDate,
         estimatedEndDate,
         totalSessions: totalSessions ?? dto.totalSessions ?? null,
-        meetingProvider: dto.meetingProvider ?? (dto.meetingLink ? MeetingProvider.EXTERNAL_URL : MeetingProvider.AGORA),
+        meetingProvider: MeetingProvider.EXTERNAL_URL,
         meetingLink: dto.meetingLink,
         whatsappGroupLink: dto.whatsappGroupLink,
       },

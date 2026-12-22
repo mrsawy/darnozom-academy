@@ -9,6 +9,7 @@ import {
   GroupStudentStatus,
   Roles,
   TaskClosedReason,
+  MeetingProvider,
 } from '@darnozom/shared-types';
 import { User } from 'src/user/entities/user.entity';
 import { ParentService } from 'src/user/services/parent.service';
@@ -177,7 +178,8 @@ export class GroupService {
       totalSessions: curriculum.totalSessions,
       startDate: startDate ?? null,
       estimatedEndDate: dto.estimatedEndDate ? new Date(dto.estimatedEndDate) : null,
-      ...(dto.meetingProvider ? { meetingProvider: dto.meetingProvider } : {}),
+      // Sessions are always held outside the platform.
+      meetingProvider: MeetingProvider.EXTERNAL_URL,
       meetingLink: dto.meetingLink ?? null,
       whatsappGroupLink: dto.whatsappGroupLink ?? null,
       // Content counts as sent unless an import explicitly says it was not.
