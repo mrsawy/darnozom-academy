@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/atoms/table';
+import { GroupLink } from './group-link';
 import { formatPayrollAmount } from '@/lib/utils/payroll/format-payroll';
 import type { IPayrollDue } from '@/lib/types/payroll/payroll';
 
@@ -75,7 +76,9 @@ export function PayrollScheduleTable({ items, isLoading, today }: PayrollSchedul
                   {formatDate(item.payDate)}
                 </TableCell>
                 <TableCell className="font-medium">{item.teacherName}</TableCell>
-                <TableCell>{item.groupName}</TableCell>
+                <TableCell>
+                  <GroupLink groupId={item.groupId} name={item.groupName} />
+                </TableCell>
                 <TableCell className="text-muted-foreground text-sm whitespace-nowrap">
                   {formatDate(item.periodStart)} – {formatDate(item.periodEnd)}
                 </TableCell>

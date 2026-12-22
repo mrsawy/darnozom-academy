@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/atoms/table';
+import { GroupLink } from './group-link';
 import { formatPayrollAmount } from '@/lib/utils/payroll/format-payroll';
 import type { IPayStatement } from '@/lib/types/payroll/payroll';
 
@@ -24,6 +25,7 @@ export interface GroupPayrollTableProps {
 
 interface GroupRow {
   key: string;
+  groupId: string;
   groupName: string;
   teacher: string;
   status: PayStatementStatus;
@@ -64,6 +66,7 @@ export function GroupPayrollTable({ statements, teacherNames, isLoading }: Group
   const rows: GroupRow[] = statements.flatMap((s) =>
     (s.lines ?? []).map((line) => ({
       key: `${s._id}:${line.groupId}`,
+      groupId: line.groupId,
       groupName: line.groupName,
       teacher: teacherNames?.[s.teacherId] ?? s.teacherId,
       status: s.status,
@@ -113,7 +116,9 @@ export function GroupPayrollTable({ statements, teacherNames, isLoading }: Group
         <TableBody>
           {sorted.map((row) => (
             <TableRow key={row.key}>
-              <TableCell className="font-medium">{row.groupName}</TableCell>
+              <TableCell className="font-medium">
+                <GroupLink groupId={row.groupId} name={row.groupName} />
+              </TableCell>
               <TableCell>{row.teacher}</TableCell>
               <TableCell className="whitespace-nowrap">
                 {row.model === GroupPayModel.PERCENT_OF_SUBSCRIPTIONS

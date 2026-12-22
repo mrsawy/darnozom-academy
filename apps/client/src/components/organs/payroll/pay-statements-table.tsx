@@ -16,6 +16,7 @@ import {
 } from '@/components/atoms/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/atoms/dialog';
 import { Currency, GroupPayModel, PayStatementStatus } from '@darnozom/shared-types';
+import { GroupLink } from './group-link';
 import { formatPayrollAmount } from '@/lib/utils/payroll/format-payroll';
 import type {
   IBonusItem,
@@ -301,7 +302,9 @@ export function PayStatementsTable({
                 <TableCell className="font-medium whitespace-nowrap">
                   {monthOf(p.periodStart)}
                 </TableCell>
-                <TableCell className="text-sm">{p.groupName}</TableCell>
+                <TableCell className="text-sm">
+                  <GroupLink groupId={p.groupId} name={p.groupName} />
+                </TableCell>
                 <TableCell className="text-muted-foreground text-xs whitespace-nowrap">
                   {range([p])[0]}
                 </TableCell>
@@ -398,7 +401,9 @@ function StatementLines({ lines, locale }: { lines: IPayStatementLine[]; locale:
         <tbody>
           {lines.map((line) => (
             <tr key={line.groupId} className="border-t">
-              <td className="py-1.5 font-medium">{line.groupName}</td>
+              <td className="py-1.5 font-medium">
+                <GroupLink groupId={line.groupId} name={line.groupName} />
+              </td>
               <td className="py-1.5 whitespace-nowrap">
                 {line.model === GroupPayModel.PERCENT_OF_SUBSCRIPTIONS
                   ? t('ruleValue.PERCENT_OF_SUBSCRIPTIONS', { rate: line.rate })

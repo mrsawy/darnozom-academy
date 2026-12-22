@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/atoms/table';
+import { GroupLink } from './group-link';
 import { formatPayrollAmount } from '@/lib/utils/payroll/format-payroll';
 import type { IGroupPayRule, IPayrollLookup } from '@/lib/types/payroll/payroll';
 
@@ -87,7 +88,9 @@ export function GroupPayRulesTable({
                 <TableCell className="font-medium">
                   {firstOfTeacher ? teacherName(rule.teacherId) : null}
                 </TableCell>
-                <TableCell>{groupName(rule.groupId)}</TableCell>
+                <TableCell>
+                  <GroupLink groupId={rule.groupId} name={groupName(rule.groupId)} />
+                </TableCell>
                 <TableCell>
                   <Badge variant="outline" className="text-xs">
                     {t(`groupModels.${rule.model}`)}

@@ -4,6 +4,14 @@ import { Currency, GroupPayModel, PayStatementStatus } from '@darnozom/shared-ty
 import { GroupPayrollTable } from './group-payroll-table';
 import type { IPayStatement } from '@/lib/types/payroll/payroll';
 
+vi.mock('@/i18n/navigation', () => ({
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
 vi.mock('next-intl', () => ({
   // eslint-disable-next-line unicorn/consistent-function-scoping -- mock factory is hoisted by vi.mock, so it cannot reference module-level helpers
   useTranslations: () => (key: string) => key,
@@ -58,6 +66,10 @@ describe('GroupPayrollTable', () => {
     );
 
     expect(screen.getByText('Tajweed A')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Tajweed A' })).toHaveAttribute(
+      'href',
+      '/organization-dashboard/academics/groups/g1'
+    );
     expect(screen.getByText('Ustaz Omar')).toBeInTheDocument();
     // 200 of 800 collected is 25%, in the row and in the footer total.
     expect(screen.getAllByText('25%').length).toBeGreaterThanOrEqual(1);
