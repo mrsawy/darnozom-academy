@@ -1,39 +1,37 @@
 import { Model, Types } from 'mongoose';
 import { GroupStatus, Roles } from '@darnozom/shared-types';
 import { Group } from '../group/entities/group.entity';
-import { Level } from '../level/entities/level.entity';
-import { Program } from '../program/entities/program.entity';
-import { TrainingCourse } from '../training-course/entities/training-course.entity';
 import { User } from 'src/user/entities/user.entity';
 import { AcademicsCatalogSeeder, AcademicsCatalogModels } from './academics-catalog.seeder';
 import { CatalogCourseEntry, CatalogLevelEntry, CatalogProgramEntry } from './academics-catalog.config';
-import {
-  QURAN_SURAH_ROWS,
-  SHATIBIYYA_ROWS,
-  WORKBOOK_GROUPS,
-  WORKBOOK_QURAN_GROUPS,
-  WorkbookGroupRow,
-} from './workbook-data.config';
+import { QURAN_SURAH_ROWS, SHATIBIYYA_ROWS, WORKBOOK_GROUPS, WORKBOOK_QURAN_GROUPS, WorkbookGroupRow } from './workbook-data.config';
 
 /** Reference material that belongs to no age stage (tafseer tracker, Shatibiyya) sits in this level. */
 export const ALL_STAGES_LEVEL = 'كل المراحل';
 export const QURAN_TAFSEER_PROGRAM = 'تفسير القرآن الكريم (متابعة السور)';
 export const SHATIBIYYA_PROGRAM = 'متن الشاطبية';
-const SHARIA_PROGRAM = 'العلوم الشرعية';
-const QURAN_PROGRAM = 'القرآن الكريم';
+export const SHARIA_PROGRAM = 'العلوم الشرعية';
+export const QURAN_PROGRAM = 'القرآن الكريم';
 const TAFSEER_SUBJECT = 'التفسير';
-const DEFAULT_SESSIONS = 4;
-const DEFAULT_DURATION_MINUTES = 60;
+/** Courses of the Quran program that the hifz halaqat follow, in the order a child moves through them. */
+export const QURAN_HIFZ_COURSES = {
+  amma: 'حفظ جزء عم',
+  tabarak: 'حفظ جزء تبارك',
+  qadSamia: 'حفظ جزء قد سمع',
+  general: 'حفظ القرآن الكريم',
+} as const;
+export const DEFAULT_SESSIONS = 4;
+export const DEFAULT_DURATION_MINUTES = 60;
 
 const DAYS: Record<string, number> = { الأحد: 0, الاثنين: 1, الثلاثاء: 2, الأربعاء: 3, الخميس: 4, الجمعة: 5, السبت: 6 };
 
-const toLatinDigits = (value: string) => value.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+const toLatinDigits = (value: string) => value.replaceAll(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
 
 /** «السبت ١٢:٣٠م» → { dayOfWeek: 6, startTime: '12:30' } (24h); null when the cell is empty or unreadable. */
 export function parseSlot(text: string): { dayOfWeek: number; startTime: string } | null {
   const match = /^\s*(\S+)\s+(\d{1,2})(?::(\d{2}))?\s*([صم])\s*$/.exec(toLatinDigits(text));
   if (!match) return null;
-  const dayOfWeek = DAYS[match[1].replace(/[أإآ]/g, 'أ')] ?? DAYS[match[1]];
+  const dayOfWeek = DAYS[match[1].replaceAll(/[أإآ]/g, 'أ')] ?? DAYS[match[1]];
   if (dayOfWeek === undefined) return null;
   let hour = Number(match[2]) % 12;
   if (match[4] === 'م') hour += 12;
@@ -42,13 +40,7 @@ export function parseSlot(text: string): { dayOfWeek: number; startTime: string 
 
 /** Spelling-insensitive name key, so «آيه زكي» and «آية ذكي» (the sheet mixes both) are one person. */
 export function nameKey(name: string): string {
-  return name
-    .replace(/[أإآ]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .replace(/ذ/g, 'ز')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return name.replaceAll(/[أإآ]/g, 'ا').replaceAll('ة', 'ه').replaceAll('ى', 'ي').replaceAll('ذ', 'ز').replaceAll(/\s+/g, ' ').trim();
 }
 
 export interface MergedGroup {
@@ -68,7 +60,14 @@ export function mergeGroups(rows: WorkbookGroupRow[]): MergedGroup[] {
   const merged = new Map<string, MergedGroup>();
   for (const row of rows) {
     const key = [row.level, row.current, nameKey(row.teacher)].join('|');
-    const group = merged.get(key) ?? { numbers: [], program: SHARIA_PROGRAM, level: row.level, courses: [row.current, row.next], teacher: row.teacher, slots: [] };
+    const group = merged.get(key) ?? {
+      numbers: [],
+      program: SHARIA_PROGRAM,
+      level: row.level,
+      courses: [row.current, row.next],
+      teacher: row.teacher,
+      slots: [],
+    };
     group.numbers.push(row.no);
     if (row.slot && !group.slots.includes(row.slot)) group.slots.push(row.slot);
     merged.set(key, group);
@@ -78,7 +77,10 @@ export function mergeGroups(rows: WorkbookGroupRow[]): MergedGroup[] {
 
 export function workbookPrograms(): { levels: CatalogLevelEntry[]; programs: CatalogProgramEntry[] } {
   const course = (entry: Omit<CatalogCourseEntry, 'level'>): CatalogCourseEntry => ({ level: ALL_STAGES_LEVEL, ...entry });
-  const quranGroupCourses = WORKBOOK_QURAN_GROUPS.map((row) => course({ name: row.name }));
+  const quranGroupCourses = [
+    ...WORKBOOK_QURAN_GROUPS.map((row) => course({ name: row.name })),
+    ...Object.values(QURAN_HIFZ_COURSES).map((name) => course({ name })),
+  ];
   return {
     levels: [{ name: ALL_STAGES_LEVEL, order: 99, ages: { min: 0, max: null } }],
     programs: [
@@ -98,7 +100,8 @@ export function workbookPrograms(): { levels: CatalogLevelEntry[]; programs: Cat
           course({
             name: row.chapter,
             subject: row.section,
-            description: [row.from || row.to ? `من البيت ${row.from || '—'} إلى ${row.to || '—'}` : '', row.note].filter(Boolean).join(' · ') || undefined,
+            description:
+              [row.from || row.to ? `من البيت ${row.from || '—'} إلى ${row.to || '—'}` : '', row.note].filter(Boolean).join(' · ') || undefined,
           })
         ),
       },
@@ -131,7 +134,11 @@ interface Instructor {
   lastName?: string;
 }
 
-type Slot = { dayOfWeek: number; startTime: string; durationMinutes?: number };
+interface Slot {
+  dayOfWeek: number;
+  startTime: string;
+  durationMinutes?: number;
+}
 
 /** The group's own slots, plus any of the sheet's that it lacks (each weekday of a group is one slot). */
 export function withSheetSlots(current: Slot[], sheet: { dayOfWeek: number; startTime: string }[]): Slot[] {
@@ -174,14 +181,29 @@ export class WorkbookSeeder {
 
     const planned: MergedGroup[] = [
       ...mergeGroups(WORKBOOK_GROUPS),
-      ...WORKBOOK_QURAN_GROUPS.map((row) => ({ numbers: [row.no], program: QURAN_PROGRAM, level: ALL_STAGES_LEVEL, courses: [row.name], teacher: row.teacher, slots: row.slot ? [row.slot] : [] })),
+      ...WORKBOOK_QURAN_GROUPS.map((row) => ({
+        numbers: [row.no],
+        program: QURAN_PROGRAM,
+        level: ALL_STAGES_LEVEL,
+        courses: [row.name],
+        teacher: row.teacher,
+        slots: row.slot ? [row.slot] : [],
+      })),
     ];
     summary.groupsMerged = WORKBOOK_GROUPS.length + WORKBOOK_QURAN_GROUPS.length - planned.length;
 
     for (const entry of planned) {
       const [program, level] = await Promise.all([
-        this.models.programs.findOne({ organizationId, name: entry.program, ...active }).select('_id').lean().exec(),
-        this.models.levels.findOne({ organizationId, name: entry.level, ...active }).select('_id').lean().exec(),
+        this.models.programs
+          .findOne({ organizationId, name: entry.program, ...active })
+          .select('_id')
+          .lean()
+          .exec(),
+        this.models.levels
+          .findOne({ organizationId, name: entry.level, ...active })
+          .select('_id')
+          .lean()
+          .exec(),
       ]);
       if (!program || !level) throw new Error(`Group ${entry.numbers[0]}: program "${entry.program}" or level "${entry.level}" not found`);
 
@@ -197,7 +219,11 @@ export class WorkbookSeeder {
         if (!doc) throw new Error(`Group ${entry.numbers[0]}: course "${name}" not found in ${entry.program}`);
         courseDocs.push(doc);
       }
-      const courses = courseDocs.map((doc, index) => ({ courseId: doc._id, order: index + 1, sessionCount: doc.suggestedSessions ?? DEFAULT_SESSIONS }));
+      const courses = courseDocs.map((doc, index) => ({
+        courseId: doc._id,
+        order: index + 1,
+        sessionCount: doc.suggestedSessions ?? DEFAULT_SESSIONS,
+      }));
       const totalSessions = courses.reduce((sum, course) => sum + course.sessionCount, 0);
       const contentSent = { done: true, at: new Date() };
 
@@ -211,12 +237,15 @@ export class WorkbookSeeder {
       const candidates = teacherId
         ? await this.models.groups
             .find({ organizationId, teacherId, status: GroupStatus.FORMING, name: { $nin: seededNames }, ...active })
+            // eslint-disable-next-line unicorn/no-array-sort -- Mongoose query sort, not Array#sort
             .sort({ createdAt: 1 })
             .select('_id schedule')
             .lean<{ _id: Types.ObjectId; schedule: { dayOfWeek: number; startTime: string }[] }[]>()
             .exec()
         : [];
-      const legacy = candidates.find((group) => group.schedule.some((slot) => slots.some((mine) => mine.dayOfWeek === slot.dayOfWeek && mine.startTime === slot.startTime)));
+      const legacy = candidates.find((group) =>
+        group.schedule.some((slot) => slots.some((mine) => mine.dayOfWeek === slot.dayOfWeek && mine.startTime === slot.startTime))
+      );
       const placeholders = {
         organizationId,
         name: { $in: seededNames },
@@ -226,7 +255,21 @@ export class WorkbookSeeder {
       };
 
       if (legacy) {
-        await this.models.groups.updateOne({ _id: legacy._id }, { $set: { programId: program._id, levelId: level._id, courses, totalSessions, contentSent, schedule: withSheetSlots(legacy.schedule, slots) } }).exec();
+        await this.models.groups
+          .updateOne(
+            { _id: legacy._id },
+            {
+              $set: {
+                programId: program._id,
+                levelId: level._id,
+                courses,
+                totalSessions,
+                contentSent,
+                schedule: withSheetSlots(legacy.schedule, slots),
+              },
+            }
+          )
+          .exec();
         const removed = await this.models.groups.deleteMany(placeholders).exec();
         summary.groupsCompleted++;
         summary.groupsReplaced += removed.deletedCount ?? 0;
@@ -237,9 +280,15 @@ export class WorkbookSeeder {
       const twins = await this.models.groups.deleteMany({ ...placeholders, name: { $in: seededNames.slice(1) } }).exec();
       summary.groupsReplaced += twins.deletedCount ?? 0;
 
-      const existing = await this.models.groups.findOne({ organizationId, programId: program._id, levelId: level._id, name: seededNames[0], ...active }).select('_id schedule').lean<{ _id: Types.ObjectId; schedule: Slot[] }>().exec();
+      const existing = await this.models.groups
+        .findOne({ organizationId, programId: program._id, levelId: level._id, name: seededNames[0], ...active })
+        .select('_id schedule')
+        .lean<{ _id: Types.ObjectId; schedule: Slot[] }>()
+        .exec();
       if (existing) {
-        await this.models.groups.updateOne({ _id: existing._id }, { $set: { courses, totalSessions, contentSent, schedule: withSheetSlots(existing.schedule, slots) } }).exec();
+        await this.models.groups
+          .updateOne({ _id: existing._id }, { $set: { courses, totalSessions, contentSent, schedule: withSheetSlots(existing.schedule, slots) } })
+          .exec();
         summary.groupsExisting++;
         continue;
       }

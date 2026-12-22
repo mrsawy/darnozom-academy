@@ -1,7 +1,9 @@
 /**
  * Idempotent migration: seed one organization from the workbook «متابعة المناهج والمجموعات (٣-١١ سنة)»:
  * the Sharia catalog, the Quran tafseer tracker, متن الشاطبية, and the registered groups
- * (`academics/seeds/workbook-data.config.ts`). Re-running adds nothing twice.
+ * (`academics/seeds/workbook-data.config.ts`), then every live group of the workbook «دورات الأكاديمية»
+ * with its teacher, slots, students and their parent accounts (`academics/seeds/academy-groups-data.config.ts`).
+ * Re-running adds nothing twice.
  *
  * Not part of `migrate:all`: it needs the organization to seed.
  *
@@ -22,6 +24,9 @@ import { AcademicSubject, AcademicSubjectSchema } from '../../academics/subject/
 import { TrainingCourse, TrainingCourseSchema } from '../../academics/training-course/entities/training-course.entity';
 import { AcademicsCatalogSeeder } from '../../academics/seeds/academics-catalog.seeder';
 import { WorkbookSeeder } from '../../academics/seeds/workbook-seeder';
+import { AcademyGroupsSeeder } from '../../academics/seeds/academy-groups-seeder';
+import { Wallet, WalletSchema } from '../../wallet/entities/wallet.entity';
+import { Subscription, SubscriptionSchema } from '../../subscription/entities/subscription.entity';
 import { Group, GroupSchema } from '../../academics/group/entities/group.entity';
 import { User, UserSchema } from '../../user/entities/user.entity';
 import { getArgValue, resolveMigrationMongoUri } from './migration-mongo.util';
@@ -42,6 +47,8 @@ const { uri: mongoUri, source: mongoUriSource } = resolveMigrationMongoUri();
       { name: TrainingCourse.name, schema: TrainingCourseSchema },
       { name: Group.name, schema: GroupSchema },
       { name: User.name, schema: UserSchema },
+      { name: Wallet.name, schema: WalletSchema },
+      { name: Subscription.name, schema: SubscriptionSchema },
     ]),
   ],
 })
@@ -68,16 +75,30 @@ async function bootstrap() {
       subjects: model<AcademicSubject>(AcademicSubject.name),
       courses: model<TrainingCourse>(TrainingCourse.name),
     };
-    const organization = await model<Organization>(Organization.name).findById(organizationId).select('timezone').lean<{ timezone?: string }>().exec();
+    const organization = await model<Organization>(Organization.name)
+      .findById(organizationId)
+      .select('timezone')
+      .lean<{ timezone?: string }>()
+      .exec();
     const catalog = await new AcademicsCatalogSeeder(models).seed(organizationId);
     // eslint-disable-next-line no-console
     console.log(`${TAG} catalog`, JSON.stringify(catalog));
+    const timezone = organization?.timezone && organization.timezone !== 'UTC' ? organization.timezone : 'Africa/Cairo';
     const summary = await new WorkbookSeeder({ ...models, groups: model<Group>(Group.name), users: model<User>(User.name) }).seed(
       organizationId,
-      organization?.timezone && organization.timezone !== 'UTC' ? organization.timezone : 'Africa/Cairo'
+      timezone
     );
     // eslint-disable-next-line no-console
-    console.log(`${TAG} done`, JSON.stringify(summary, null, 2));
+    console.log(`${TAG} workbook`, JSON.stringify(summary, null, 2));
+    const academy = await new AcademyGroupsSeeder({
+      ...models,
+      groups: model<Group>(Group.name),
+      users: model<User>(User.name),
+      wallets: model<Wallet>(Wallet.name),
+      subscriptions: model<Subscription>(Subscription.name),
+    }).seed(organizationId, timezone);
+    // eslint-disable-next-line no-console
+    console.log(`${TAG} academy groups`, JSON.stringify(academy, null, 2));
   } finally {
     await app.close();
   }
