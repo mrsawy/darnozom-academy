@@ -58,7 +58,9 @@ export function NavSecondary({
                     <CollapsibleTrigger asChild>
                       <SidebarMenuButton
                         tooltip={item.title}
-                        className={cn(isSettingsActive && 'bg-accent/95 text-secondary')}>
+                        className={cn(
+                          isSettingsActive && 'bg-sidebar-accent text-sidebar-accent-foreground'
+                        )}>
                         <item.icon />
                         <span>{item.title}</span>
                         <ChevronRight className="ml-auto size-4 transition-transform group-data-[state=open]:rotate-90 rtl:rotate-180" />

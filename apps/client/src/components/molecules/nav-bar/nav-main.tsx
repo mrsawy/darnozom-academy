@@ -58,9 +58,9 @@ function NavSubTree({ items, activeUrl }: { items: NavMainChild[]; activeUrl?: s
     const icon = child.icon ? (
       <child.icon
         className={cn(
-          'text-sidebar-foreground! group-hover/menu-sub-item:text-accent-foreground! size-4 shrink-0',
+          'text-sidebar-foreground! group-hover/menu-sub-item:text-sidebar-accent-foreground! size-4 shrink-0',
           child.iconClassName,
-          child.url === activeUrl && !child.children?.length && 'text-accent-foreground!'
+          child.url === activeUrl && !child.children?.length && 'text-sidebar-accent-foreground!'
         )}
       />
     ) : null;
@@ -134,7 +134,8 @@ export function NavMain({ items }: { items: NavMainItem[] }) {
                         data-onboarding={item.key === 'courses' ? 'org-nav-courses' : undefined}
                         className={cn(
                           'cursor-pointer',
-                          (isActive || isChildActive) && 'bg-accent/95 text-accent-foreground'
+                          (isActive || isChildActive) &&
+                            'bg-sidebar-accent text-sidebar-accent-foreground'
                         )}>
                         {item.icon ? <item.icon /> : null}
                         <span>{item.title}</span>
@@ -164,7 +165,10 @@ export function NavMain({ items }: { items: NavMainItem[] }) {
                 }>
                 <SidebarMenuItem>
                   <SidebarMenuButton
-                    className={cn('cursor-pointer', isActive && 'bg-accent/95 text-secondary')}
+                    className={cn(
+                      'cursor-pointer',
+                      isActive && 'bg-sidebar-accent text-sidebar-accent-foreground'
+                    )}
                     tooltip={item.title}>
                     {item.icon ? <item.icon /> : null}
                     <span>{item.title}</span>
