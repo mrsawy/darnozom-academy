@@ -330,9 +330,12 @@ export const useImportAcademicWorkbook = (
     },
     false
   );
-export const useUpdateGroup = () =>
-  useAcademicsMutation(
-    async (v: {
+export const useUpdateGroup = () => {
+  const queryClient = useQueryClient();
+  const t = useTranslations('Academics');
+  const tErrors = useTranslations('errors');
+  return useMutation({
+    mutationFn: async (v: {
       id: string;
       data: Partial<GroupFormValues> & {
         coordinatorId?: string | null;
@@ -340,8 +343,20 @@ export const useUpdateGroup = () =>
         programId?: string;
         levelId?: string;
       };
-    }) => unwrap(await groupsApi.updateGroup(v.id, v.data))
-  );
+    }) => unwrap(await groupsApi.updateGroup(v.id, v.data)),
+    onSuccess: (updated, v) => {
+      // Show the saved group (and the sessions derived from it) right away, before the refetch lands.
+      queryClient.setQueryData(academicsKeys.group(v.id), (old: object | undefined) =>
+        old && updated ? { ...old, ...updated } : old
+      );
+      toast.success(t('saved'));
+      void queryClient.invalidateQueries({ queryKey: [ROOT] });
+    },
+    onError: (error: Error) => {
+      toast.error(translateApiMessage(error.message, tErrors));
+    },
+  });
+};
 export const useMarkGroupReady = () =>
   useAcademicsMutation(async (id: string) => unwrap(await groupsApi.markGroupReady(id)));
 export const useCancelGroup = () =>
