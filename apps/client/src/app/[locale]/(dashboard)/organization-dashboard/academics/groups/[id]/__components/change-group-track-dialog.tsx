@@ -197,14 +197,14 @@ export function ChangeGroupTrackDialog({
                     })}
                   </p>
                 ) : null}
-                {proposal.total !== (group.totalSessions ?? proposal.total) ? (
+                {proposal.total === (group.totalSessions ?? proposal.total) ? null : (
                   <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
                     {t('curriculum.change.totalGrows', {
                       from: group.totalSessions ?? 0,
                       to: proposal.total,
                     })}
                   </p>
-                ) : null}
+                )}
               </div>
             )}
             <DialogFooter>

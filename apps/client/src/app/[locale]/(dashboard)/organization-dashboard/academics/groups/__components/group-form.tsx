@@ -7,13 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/atoms/input';
 import { Label } from '@/components/atoms/label';
 import { MeetingProvider } from '@darnozom/shared-types';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/atoms/select';
 import type { GroupFormValues } from '@/lib/types/academics/academics';
 import { ScheduleEditor } from './schedule-editor';
 
@@ -120,7 +113,9 @@ export function GroupForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>{t(quickCreate ? 'form.sectionSchedule' : 'form.sectionScheduleAndSessions')}</CardTitle>
+          <CardTitle>
+            {t(quickCreate ? 'form.sectionSchedule' : 'form.sectionScheduleAndSessions')}
+          </CardTitle>
           <CardDescription>
             {t(quickCreate ? 'form.sectionScheduleHint' : 'form.sectionScheduleAndSessionsHint')}
             {values.schedule.length > 0

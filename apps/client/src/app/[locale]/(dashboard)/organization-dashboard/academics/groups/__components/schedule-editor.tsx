@@ -51,7 +51,7 @@ export function ScheduleEditor({
       startTime: template.startTime,
       durationMinutes: template.durationMinutes,
     };
-    onChange([...value, added].sort((a, b) => a.dayOfWeek - b.dayOfWeek));
+    onChange([...value, added].toSorted((a, b) => a.dayOfWeek - b.dayOfWeek));
   };
 
   return (
@@ -108,7 +108,7 @@ export function ScheduleEditor({
                 <SelectContent>
                   {(DURATION_PRESETS.includes(slot.durationMinutes)
                     ? DURATION_PRESETS
-                    : [...DURATION_PRESETS, slot.durationMinutes].sort((a, b) => a - b)
+                    : [...DURATION_PRESETS, slot.durationMinutes].toSorted((a, b) => a - b)
                   ).map((minutes) => (
                     <SelectItem key={minutes} value={String(minutes)}>
                       {minutes} {t('form.minutesShort')}

@@ -125,7 +125,15 @@ function Row({
   );
 }
 
-export function CurriculumEditor({ value, onChange, catalog, disabled, taught = {} }: CurriculumEditorProps) {
+const NO_TAUGHT: NonNullable<CurriculumEditorProps['taught']> = {};
+
+export function CurriculumEditor({
+  value,
+  onChange,
+  catalog,
+  disabled,
+  taught = NO_TAUGHT,
+}: CurriculumEditorProps) {
   const t = useTranslations('Academics');
   const [adding, setAdding] = useState('');
   const sensors = useSensors(

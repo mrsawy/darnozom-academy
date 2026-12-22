@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { ICourse } from '@/lib/types/academics/academics';
 import { proposeCurriculum } from './curriculum-proposal';
 
-const course = (id: string, order: number, suggestedSessions?: number) => ({ _id: id, order, suggestedSessions }) as ICourse;
+const course = (id: string, order: number, suggestedSessions?: number) =>
+  ({ _id: id, order, suggestedSessions }) as ICourse;
 
 describe('proposeCurriculum', () => {
   it('replaces untaught courses with the new catalog, keeping the group total', () => {

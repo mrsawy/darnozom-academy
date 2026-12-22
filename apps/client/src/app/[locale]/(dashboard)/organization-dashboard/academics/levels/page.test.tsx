@@ -78,9 +78,7 @@ it('renders shared levels with their age ranges and opens the shared level contr
     expect(editLevel).toBeDefined();
     await act(async () => editLevel?.click());
     const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog?.querySelector<HTMLInputElement>('input')?.value).toBe(
-      'Intermediate'
-    );
+    expect(dialog?.querySelector<HTMLInputElement>('input')?.value).toBe('Intermediate');
   } finally {
     await act(async () => root.unmount());
     container.remove();
