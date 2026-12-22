@@ -110,6 +110,11 @@ describe('ROLE_SEED_DEFINITIONS', () => {
     }
   });
 
+  it('lets the instructor read, but not change, the program catalog', () => {
+    expect(has(Roles.INSTRUCTOR, Actions.READ, Subjects.PROGRAM)).toBe(true);
+    expect(has(Roles.INSTRUCTOR, Actions.UPDATE, Subjects.PROGRAM)).toBe(false);
+  });
+
   it('seeds SESSION permissions: teachers update, staff manage, others read', () => {
     expect(has(Roles.INSTRUCTOR, Actions.READ, Subjects.SESSION)).toBe(true);
     expect(has(Roles.INSTRUCTOR, Actions.UPDATE, Subjects.SESSION)).toBe(true);

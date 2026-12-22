@@ -3,7 +3,13 @@
 import { LoadingState } from '@/components/atoms/loading-state';
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { GroupStatus, hasAnyRole, MeetingProvider, Roles } from '@darnozom/shared-types';
+import {
+  GroupStatus,
+  hasAnyRole,
+  MeetingProvider,
+  ReadinessKey,
+  Roles,
+} from '@darnozom/shared-types';
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
@@ -16,10 +22,12 @@ import {
   useStartGroup,
   useUpdateGroup,
 } from '@/lib/hooks/academics/use-academics.hook';
+import type { IGroupDetail } from '@/lib/types/academics/academics';
 import { useAuthUser, useUsersByOrganization } from '@/lib/hooks/user/use-user.hook';
 import { withDefaults } from '@/lib/types/Paginated';
 import { groupScreenAccess } from '@/lib/utils/academics/group-access';
 import { safeHref } from '@/lib/utils/academics/safe-href';
+import { isInstructorOnlyUser } from '../../../../__components/filter-nav';
 import { GroupForm } from '../../__components/group-form';
 import { StatusBadge } from '../../__components/status-badge';
 import { CancelGroupDialog } from './cancel-group-dialog';
@@ -37,6 +45,14 @@ import { SubscriptionsCard } from './subscriptions-card';
 import { TeacherCard } from './teacher-card';
 import { GroupCertificatesCard } from '@/components/organs/certificate/group-certificates-card';
 import { SendTemplateDialog } from '@/components/organs/message-template/send-template-dialog';
+
+/** Hides the payments checklist item from teachers; the server still decides when the group is ready. */
+function withoutPayments(readiness: IGroupDetail['readiness']): IGroupDetail['readiness'] {
+  return {
+    ...readiness,
+    items: readiness.items.filter((item) => item.key !== ReadinessKey.PAYMENTS_MADE),
+  };
+}
 
 export function GroupFormationScreen({ groupId }: { groupId: string }) {
   const t = useTranslations('Academics');
@@ -73,8 +89,15 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
     Roles.SUPER_ADMIN,
   ]);
   // The group's own teacher plans the order of courses and picks each session's course.
-  const isGroupTeacher = !!user?._id && group.teacherId != null && String(group.teacherId) === String(user._id);
-  const canPlanCourses = canManage || (isGroupTeacher && group.status !== GroupStatus.CANCELLED && group.status !== GroupStatus.COMPLETED);
+  const isGroupTeacher =
+    !!user?._id && group.teacherId != null && String(group.teacherId) === String(user._id);
+  const canPlanCourses =
+    canManage ||
+    (isGroupTeacher &&
+      group.status !== GroupStatus.CANCELLED &&
+      group.status !== GroupStatus.COMPLETED);
+  // Teachers teach the group; fees and subscriptions are not theirs to see.
+  const hideBilling = isInstructorOnlyUser(user);
   const started = group.status === GroupStatus.RUNNING || group.status === GroupStatus.COMPLETED;
   const missingTotal = !group.totalSessions;
   const planned = !started && group.plannedSessions?.length ? group.plannedSessions : [];
@@ -157,9 +180,13 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
           )}
           <GroupCurriculumCard group={group} disabled={!canPlanCourses} />
           <Card>
-            <StudentsCard group={group} disabled={locked} embedded />
-            <div className="border-t" />
-            <SubscriptionsCard group={group} disabled={locked} embedded />
+            <StudentsCard group={group} disabled={locked} embedded hidePayment={hideBilling} />
+            {hideBilling ? null : (
+              <>
+                <div className="border-t" />
+                <SubscriptionsCard group={group} disabled={locked} embedded />
+              </>
+            )}
           </Card>
           {planned.length > 0 && (
             <Card>
@@ -185,7 +212,7 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
         <div className="space-y-6">
           {started ? null : (
             <ReadinessPanel
-              readiness={group.readiness}
+              readiness={hideBilling ? withoutPayments(group.readiness) : group.readiness}
               status={group.status}
               contentSent={group.contentSent.done}
               disabled={locked || markReady.isPending}

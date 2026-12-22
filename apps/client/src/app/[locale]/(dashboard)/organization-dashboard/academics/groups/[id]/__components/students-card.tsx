@@ -24,6 +24,8 @@ import {
 } from '@/lib/hooks/academics/use-academics.hook';
 import { useSetFinalResultMutation } from '@/lib/hooks/certificate/use-certificate.hook';
 import { PaymentStatusBadge } from '@/components/organs/billing/payment-status-badge';
+import { SubscriptionForm } from '@/components/organs/billing/subscription-form';
+import { useCreateSubscription } from '@/lib/hooks/billing/use-billing.hook';
 import { StudentDetailDialog } from './student-detail-dialog';
 
 const isWithdrawn = (student: IGroupStudent) => student.status === GroupStudentStatus.WITHDRAWN;
@@ -32,17 +34,22 @@ export function StudentsCard({
   group,
   disabled,
   embedded = false,
+  hidePayment = false,
 }: {
   group: IGroupDetail;
   disabled: boolean;
   /** Render without its own Card so a parent card can group it with siblings. */
   embedded?: boolean;
+  /** Hide the payment column (teachers do not see fees). */
+  hidePayment?: boolean;
 }) {
   const t = useTranslations('Academics');
   const tCert = useTranslations('Certificates');
   const [search, setSearch] = useState('');
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const { data: candidates = [] } = useStudentCandidates(disabled ? '' : group._id, search);
+  const [pendingStudent, setPendingStudent] = useState<Option | null>(null);
+  const createSubscription = useCreateSubscription();
   const addStudent = useAddStudent();
   const removeStudent = useRemoveStudent();
   const setWhatsapp = useSetWhatsapp();
@@ -64,10 +71,11 @@ export function StudentsCard({
     const nextIds = new Set(next.map((option) => option.value));
     const currentIds = new Set(activeStudents.map((option) => option.value));
     for (const option of next) {
-      if (!currentIds.has(option.value)) addStudent.mutate({ id: group._id, studentId: option.value });
+      if (!currentIds.has(option.value)) setPendingStudent(option);
     }
     for (const option of activeStudents) {
-      if (!nextIds.has(option.value)) removeStudent.mutate({ id: group._id, studentId: option.value });
+      if (!nextIds.has(option.value))
+        removeStudent.mutate({ id: group._id, studentId: option.value });
     }
   };
 
@@ -85,7 +93,7 @@ export function StudentsCard({
           <TableHeader>
             <TableRow>
               <TableHead>{t('name')}</TableHead>
-              <TableHead>{t('students.payment')}</TableHead>
+              {hidePayment ? null : <TableHead>{t('students.payment')}</TableHead>}
               <TableHead>{t('students.whatsapp')}</TableHead>
               {started ? <TableHead>{tCert('finalResult.title')}</TableHead> : null}
               <TableHead />
@@ -107,9 +115,11 @@ export function StudentsCard({
                     </span>
                   ) : null}
                 </TableCell>
-                <TableCell>
-                  <PaymentStatusBadge status={student.paymentStatus} />
-                </TableCell>
+                {hidePayment ? null : (
+                  <TableCell>
+                    <PaymentStatusBadge status={student.paymentStatus} />
+                  </TableCell>
+                )}
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <Switch
                     checked={student.whatsappAdded}
@@ -178,7 +188,32 @@ export function StudentsCard({
             ))}
           </TableBody>
         </Table>
-        {disabled ? null : (
+        {pendingStudent && !disabled ? (
+          <div className="space-y-2">
+            <p className="text-sm font-medium">{pendingStudent.label}</p>
+            <SubscriptionForm
+              students={[{ _id: pendingStudent.value, name: pendingStudent.label }]}
+              lockedStudentId={pendingStudent.value}
+              defaultGroupId={group._id}
+              isSubmitting={addStudent.isPending || createSubscription.isPending}
+              onSubmit={(data) =>
+                addStudent.mutate(
+                  { id: group._id, studentId: pendingStudent.value },
+                  {
+                    onSuccess: () =>
+                      createSubscription.mutate(data, {
+                        onSuccess: () => setPendingStudent(null),
+                      }),
+                  }
+                )
+              }
+            />
+            <Button variant="ghost" size="sm" onClick={() => setPendingStudent(null)}>
+              {t('cancel')}
+            </Button>
+          </div>
+        ) : null}
+        {disabled || pendingStudent ? null : (
           <MultipleSelector
             className="bg-background border-primary/40 hover:border-primary min-h-11 border-2 shadow-sm"
             inputProps={{ className: 'placeholder:text-foreground/60 min-w-40' }}

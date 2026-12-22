@@ -23,6 +23,8 @@ export const INSTRUCTOR_PERMISSIONS: RolePermissionRule[] = [
   { action: Actions.READ, subject: Subjects.INSTRUCTOR_REPORT },
   { action: Actions.READ, subject: Subjects.STUDENT_REPORT },
   { action: Actions.READ, subject: Subjects.GROUP },
+  // Read-only catalog access so a teacher sees course names in their groups' curriculum.
+  { action: Actions.READ, subject: Subjects.PROGRAM },
   { action: Actions.MANAGE, subject: Subjects.TEACHER_AVAILABILITY },
   { action: Actions.READ, subject: Subjects.SESSION },
   { action: Actions.UPDATE, subject: Subjects.SESSION },
