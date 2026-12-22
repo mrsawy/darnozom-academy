@@ -69,7 +69,6 @@ export const ROUTE_ORG_ENROLLMENTS = '/organization-dashboard/enrollments';
 export const ROUTE_ORG_GALLERY = '/organization-dashboard/gallery';
 export const ROUTE_ORG_MY_PAGES = '/organization-dashboard/my-pages';
 export const ROUTE_ORG_MY_PAGE_EDIT = (slug: string) => `${ROUTE_ORG_MY_PAGES}/${slug}/edit`;
-export const ROUTE_ORG_ATTENDANCE = '/organization-dashboard/attendance';
 export const ROUTE_ORG_ATTENDANCE_SESSIONS = '/organization-dashboard/attendance/sessions';
 export const ROUTE_ORG_SETTINGS = '/organization-dashboard/settings';
 export const ROUTE_ORG_SETTINGS_PAYMENTS = '/organization-dashboard/settings/payments';
@@ -183,7 +182,6 @@ export const ROUTE_ORG_SESSION_CALL = (id: string) => `/organization-dashboard/s
 export const ROUTE_STUDENT_SESSION_CALL = (id: string) => `/student-dashboard/session-call/${id}`;
 export const ROUTE_STUDENT_MY_SESSIONS = '/student-dashboard/my-sessions';
 export const ROUTE_ORG_BILLING_RECEIPTS = '/organization-dashboard/billing/receipts';
-export const ROUTE_ORG_BILLING_COURSE_PAYMENTS = '/organization-dashboard/billing/course-payments';
 export const ROUTE_ORG_BILLING_SUBSCRIPTIONS = '/organization-dashboard/billing/subscriptions';
 export const ROUTE_ORG_BILLING_FAMILIES = '/organization-dashboard/billing/families';
 export const ROUTE_ORG_BILLING_FAMILY = (familyId: string) =>

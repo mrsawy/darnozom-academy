@@ -40,7 +40,6 @@ import {
 } from '@tabler/icons-react';
 import {
   ROUTE_ORG_AI_BILLING,
-  ROUTE_ORG_ATTENDANCE,
   ROUTE_ORG_ATTENDANCE_SESSIONS,
   ROUTE_ORG_BILLING,
   ROUTE_ORG_CATEGORIES,
@@ -78,7 +77,6 @@ import {
   ROUTE_ORG_MY_TASKS,
   ROUTE_ORG_MY_EVALUATIONS,
   ROUTE_ORG_BILLING_RECEIPTS,
-  ROUTE_ORG_BILLING_COURSE_PAYMENTS,
   ROUTE_ORG_BILLING_SUBSCRIPTIONS,
   ROUTE_ORG_PAYROLL,
   ROUTE_ORG_MY_PAY_STATEMENTS,
@@ -177,12 +175,6 @@ export const data = {
           titleKey: 'navMain.billingReceipts',
           url: ROUTE_ORG_BILLING_RECEIPTS,
           key: 'billing-receipts',
-          icon: IconCreditCard,
-        },
-        {
-          titleKey: 'navMain.billingCoursePayments',
-          url: ROUTE_ORG_BILLING_COURSE_PAYMENTS,
-          key: 'billing-course-payments',
           icon: IconCreditCard,
         },
         {
@@ -394,24 +386,10 @@ export const data = {
       ],
     },
     {
-      titleKey: 'navMain.attendance',
-      url: ROUTE_ORG_ATTENDANCE,
+      titleKey: 'navMain.attendanceSessions',
+      url: ROUTE_ORG_ATTENDANCE_SESSIONS,
       icon: IconCalendarStats,
       key: 'attendance',
-      children: [
-        {
-          titleKey: 'navMain.attendanceOffline',
-          url: ROUTE_ORG_ATTENDANCE,
-          key: 'attendance-offline',
-          icon: IconCalendarStats,
-        },
-        {
-          titleKey: 'navMain.attendanceSessions',
-          url: ROUTE_ORG_ATTENDANCE_SESSIONS,
-          key: 'attendance-sessions',
-          icon: IconUsersGroup,
-        },
-      ],
     },
     {
       titleKey: 'navMain.wallet',
