@@ -237,10 +237,38 @@ export const useUpdateCourse = () =>
     async (v: { id: string; data: Parameters<typeof structureApi.updateCourse>[1] }) =>
       unwrap(await structureApi.updateCourse(v.id, v.data))
   );
-export const useReorderCourses = () =>
-  useAcademicsMutation(async (v: { programId: string; levelId: string; courseIds: string[] }) =>
-    unwrap(await structureApi.reorderCourses(v.programId, v.levelId, v.courseIds))
-  );
+export const useReorderCourses = () => {
+  const queryClient = useQueryClient();
+  const t = useTranslations('Academics');
+  const tErrors = useTranslations('errors');
+  return useMutation({
+    mutationFn: async (v: { programId: string; levelId: string; courseIds: string[] }) =>
+      unwrap(await structureApi.reorderCourses(v.programId, v.levelId, v.courseIds)),
+    // Show the new order immediately instead of waiting for the refetch.
+    onMutate: async (v) => {
+      await queryClient.cancelQueries({ queryKey: [ROOT, 'courses'] });
+      const previous = queryClient.getQueriesData<{ _id: string }[]>({
+        queryKey: [ROOT, 'courses'],
+      });
+      const position = new Map(v.courseIds.map((id, index) => [id, index]));
+      queryClient.setQueriesData<{ _id: string }[]>({ queryKey: [ROOT, 'courses'] }, (old) => {
+        if (!Array.isArray(old) || !old.every((c) => position.has(c._id))) return old;
+        return old.toSorted((a, b) => position.get(a._id)! - position.get(b._id)!);
+      });
+      return { previous };
+    },
+    onSuccess: () => {
+      toast.success(t('saved'));
+    },
+    onError: (error: Error, _v, context) => {
+      context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
+      toast.error(translateApiMessage(error.message, tErrors));
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: [ROOT] });
+    },
+  });
+};
 export const useDeleteCourse = () =>
   useAcademicsMutation(async (id: string) => unwrap(await structureApi.deleteCourse(id)));
 export const useSetGroupCourses = () =>
