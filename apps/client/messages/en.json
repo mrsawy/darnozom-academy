@@ -2517,6 +2517,7 @@
       "academicsPrograms": "Programs",
       "academicsLevels": "Levels",
       "myGroups": "My groups",
+      "myCalendar": "My calendar",
       "myAvailability": "My availability",
       "mySessions": "My sessions",
       "myTasks": "My tasks",
@@ -3462,9 +3463,9 @@
       "leaveConfirmMessage": "Leaving now may cancel the upload. Are you sure you want to leave?"
     },
     "errors": {
-    "taskNotAssignedToYou": "This task is assigned to someone else, so you cannot close it.",
-    "taskNotFound": "The task could not be found. It may already be closed.",
-    "readinessItemStillMissing": "The problem this task reports is still there. Fix it first, then close the task.",
+      "taskNotAssignedToYou": "This task is assigned to someone else, so you cannot close it.",
+      "taskNotFound": "The task could not be found. It may already be closed.",
+      "readinessItemStillMissing": "The problem this task reports is still there. Fix it first, then close the task.",
       "organizationNotFound": "Organization not found",
       "videoUploadCancelledOrFailed": "Video upload was cancelled or failed",
       "assignmentTemplateFileRequired": "Please upload a template file (PDF or image) for the assignment.",
@@ -5300,12 +5301,44 @@
     "outstandingBalance": "Outstanding Balance",
     "payStatementsAwaitingApproval": "Pay Statements Pending",
     "certificatesAwaitingReview": "Certificates to Review",
-      "close": "Close",
+    "close": "Close",
     "attentionLoading": "Loading…",
     "attentionEmpty": "Nothing to show.",
     "attentionMore": "and {count} more — open the details page to see them all.",
-    "detail": {"group": "Group", "assignee": "Assigned to", "coordinator": "Group coordinator", "level": "Currently with", "created": "Created", "author": "Submitted by", "kind": "Type", "version": "Version", "student": "Student", "type": "Certificate type", "payer": "Paid by", "method": "Payment method", "teacher": "Teacher", "month": "Month", "reviewer": "Must be reviewed by"},
-    "detailValue": {"level": {"0": "Coordinator", "1": "Supervisor", "2": "Manager"}, "kind": {"new": "New content", "edit": "Edit to approved content"}, "reviewer": {"sharia": "A Sharia reviewer", "staff": "Academy staff", "billing": "Billing staff", "payroll": "Payroll staff"}},
+    "detail": {
+      "group": "Group",
+      "assignee": "Assigned to",
+      "coordinator": "Group coordinator",
+      "level": "Currently with",
+      "created": "Created",
+      "author": "Submitted by",
+      "kind": "Type",
+      "version": "Version",
+      "student": "Student",
+      "type": "Certificate type",
+      "payer": "Paid by",
+      "method": "Payment method",
+      "teacher": "Teacher",
+      "month": "Month",
+      "reviewer": "Must be reviewed by"
+    },
+    "detailValue": {
+      "level": {
+        "0": "Coordinator",
+        "1": "Supervisor",
+        "2": "Manager"
+      },
+      "kind": {
+        "new": "New content",
+        "edit": "Edit to approved content"
+      },
+      "reviewer": {
+        "sharia": "A Sharia reviewer",
+        "staff": "Academy staff",
+        "billing": "Billing staff",
+        "payroll": "Payroll staff"
+      }
+    },
     "attentionOpen": "Open details page",
     "attentionHint": {
       "overdueTasks": "Tasks that were due and are still not done. Open the list to see who owns each one and finish or reassign it.",
@@ -7637,11 +7670,26 @@
       "raisedBy": "Raised by",
       "raisedBySystem": "Automatic check (group readiness)",
       "readinessKey": {
-        "TEACHER_ASSIGNED": { "title": "Assign a teacher", "description": "The group has no teacher yet. Open the group and pick a teacher before it starts." },
-        "MINIMUM_STUDENTS": { "title": "Add students", "description": "The group has no students yet. Add at least one student." },
-        "PAYMENTS_MADE": { "title": "Collect payments", "description": "Some students in the group have not paid yet. Follow up with them and mark their payment as paid in the group." },
-        "CONTENT_SENT": { "title": "Send the course content", "description": "The course content has not been sent to the students yet. Send it, then mark it as sent in the group." },
-        "MEETING_LINK": { "title": "Create the meeting link", "description": "The group has no meeting link. Create one so teacher and students can join the sessions." }
+        "TEACHER_ASSIGNED": {
+          "title": "Assign a teacher",
+          "description": "The group has no teacher yet. Open the group and pick a teacher before it starts."
+        },
+        "MINIMUM_STUDENTS": {
+          "title": "Add students",
+          "description": "The group has no students yet. Add at least one student."
+        },
+        "PAYMENTS_MADE": {
+          "title": "Collect payments",
+          "description": "Some students in the group have not paid yet. Follow up with them and mark their payment as paid in the group."
+        },
+        "CONTENT_SENT": {
+          "title": "Send the course content",
+          "description": "The course content has not been sent to the students yet. Send it, then mark it as sent in the group."
+        },
+        "MEETING_LINK": {
+          "title": "Create the meeting link",
+          "description": "The group has no meeting link. Create one so teacher and students can join the sessions."
+        }
       },
       "overdueBy": "Overdue by {days, plural, one {# day} other {# days}}",
       "openGroup": "Open the group",
@@ -8238,6 +8286,8 @@
     "addBonus": "Add Bonus",
     "approve": "Approve",
     "markPaid": "Mark Paid",
+    "payBalance": "Pay balance",
+    "balanceDue": "Balance due: {amount}",
     "paymentReference": "Payment Reference",
     "paymentReferencePlaceholder": "Bank transfer reference / receipt #",
     "bonusAmount": "Bonus Amount",
@@ -8285,8 +8335,6 @@
     "rules": {
       "title": "Certificate Rules",
       "description": "Configure completion rules for {name}",
-    "payBalance": "Pay balance",
-    "balanceDue": "Balance due: {amount}",
       "button": "Certificate Rules",
       "minAttendancePercent": "Minimum Attendance Percentage (%)",
       "minHomeworkAverage": "Minimum Homework Score (1-5)",
@@ -8576,6 +8624,53 @@
         "STUDENT": "Will be sent to the student's phone",
         "PARENT": "Will be sent to the parent's phone"
       }
+    }
+  },
+  "MyCalendar": {
+    "title": "My calendar",
+    "previous": "Previous month",
+    "next": "Next month",
+    "today": "Today",
+    "groupSession": "Group session",
+    "privateSession": "Private session"
+  },
+  "TeacherInsights": {
+    "title": "Teaching insights",
+    "tabs": {
+      "overview": "Overview",
+      "payroll": "Payroll"
+    },
+    "month": "Month",
+    "viewAll": "View all",
+    "openCalendar": "Open calendar",
+    "stats": {
+      "activeGroups": "Active groups",
+      "totalGroups": "{count} groups in total",
+      "sessionsThisMonth": "Sessions this month",
+      "sessionsBreakdown": "{completed} done · {upcoming} upcoming · {cancelled} cancelled",
+      "reportsPending": "Reports pending",
+      "reportsPendingHint": "Ended sessions awaiting your report",
+      "appointments": "Upcoming appointments",
+      "appointmentsHint": "{count} completed this month",
+      "revisions": "Revisions received",
+      "earnedThisMonth": "Earned this month",
+      "outstanding": "Not yet paid",
+      "paid": "Paid so far"
+    },
+    "sections": {
+      "actionNeeded": "Needs your action",
+      "actionEmpty": "Nothing waiting — you're all caught up.",
+      "appointments": "Next appointments",
+      "appointmentsEmpty": "No upcoming private appointments.",
+      "groups": "My groups",
+      "groupsEmpty": "You have no active groups.",
+      "weeklySlots": "{count} weekly slots",
+      "revisions": "Latest revisions"
+    },
+    "actions": {
+      "TAKE_ATTENDANCE": "Take attendance",
+      "SUBMIT_REPORT": "Submit report",
+      "ENTER_FINAL_RESULTS": "Enter final results"
     }
   },
   "TeacherDashboard": {

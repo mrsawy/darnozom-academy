@@ -47,6 +47,17 @@ describe('isNavItemVisible', () => {
       expect(isNavItemVisible(teacherItem, instructorUser)).toBe(true);
     });
 
+    it('shows items that list INSTRUCTOR in requiredRoles or opt in via showToInstructors', () => {
+      expect(isNavItemVisible({ requiredRoles: [Roles.INSTRUCTOR] }, instructorUser)).toBe(true);
+      expect(isNavItemVisible({ showToInstructors: true }, instructorUser)).toBe(true);
+    });
+
+    it('hides academy settings (domains, payments, usage, AI plan) and search', () => {
+      for (const key of ['domains', 'payments', 'usage', 'ai-plan', 'plan', 'academy', 'search']) {
+        expect(isNavItemVisible({ key }, instructorUser)).toBe(false);
+      }
+    });
+
     it('shows all items for a user with INSTRUCTOR + COORDINATOR', () => {
       const dualUser = { roleName: Roles.INSTRUCTOR, additionalRoles: [Roles.COORDINATOR] } as any;
       const adminItem = { key: 'courses', titleKey: 'navMain.courses', url: '/org/courses' };

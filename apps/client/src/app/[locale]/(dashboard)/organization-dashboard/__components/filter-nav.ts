@@ -14,21 +14,31 @@ export interface RoleGatedNavItem {
   requiredRoles?: readonly Roles[];
   requiredPermission?: { action: Actions; subject: Subjects };
   instructorOnly?: boolean;
+  /** Stays visible for teacher-only accounts even without listing INSTRUCTOR in requiredRoles. */
+  showToInstructors?: boolean;
   [key: string]: unknown;
+}
+
+/** True when INSTRUCTOR is the user's only role (a teacher with no admin/staff role). */
+export function isInstructorOnlyUser(user?: RoleHolder | null): boolean {
+  const allRoles = [
+    ...(user?.roleName ? [user.roleName] : []),
+    ...((user?.additionalRoles as Roles[] | undefined) ?? []),
+  ];
+  return allRoles.length > 0 && allRoles.every((r) => r === Roles.INSTRUCTOR);
 }
 
 export function isNavItemVisible(
   item: RoleGatedNavItem,
   user?: (RoleHolder & Partial<Pick<IUser, 'role'>>) | null
 ): boolean {
-  const allRoles = [
-    ...(user?.roleName ? [user.roleName] : []),
-    ...((user?.additionalRoles as Roles[] | undefined) ?? []),
-  ];
-  const isInstructorOnly = allRoles.length > 0 && allRoles.every((r) => r === Roles.INSTRUCTOR);
-
-  if (isInstructorOnly && !item.instructorOnly) {
-    return false;
+  // Teacher-only accounts see only items made for teachers.
+  if (isInstructorOnlyUser(user)) {
+    const forTeachers =
+      item.instructorOnly ||
+      item.showToInstructors ||
+      item.requiredRoles?.includes(Roles.INSTRUCTOR);
+    if (!forTeachers) return false;
   }
   if (item.instructorOnly && !hasRole(user, Roles.INSTRUCTOR)) return false;
   if (item.requiredRoles && !hasAnyRole(user, item.requiredRoles)) return false;

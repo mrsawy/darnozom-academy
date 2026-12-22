@@ -76,6 +76,7 @@ import {
   ROUTE_ORG_MY_AVAILABILITY,
   ROUTE_ORG_MY_GROUPS,
   ROUTE_ORG_MY_SESSIONS,
+  ROUTE_ORG_MY_CALENDAR,
   ROUTE_ORG_MY_TASKS,
   ROUTE_ORG_MY_EVALUATIONS,
   ROUTE_ORG_BILLING_RECEIPTS,
@@ -209,6 +210,13 @@ export const data = {
       requiredRoles: [Roles.INSTRUCTOR],
     },
     {
+      titleKey: 'navMain.myCalendar',
+      url: ROUTE_ORG_MY_CALENDAR,
+      icon: IconCalendarStats,
+      key: 'my-calendar',
+      requiredRoles: [Roles.INSTRUCTOR],
+    },
+    {
       titleKey: 'navMain.myAvailability',
       url: ROUTE_ORG_MY_AVAILABILITY,
       icon: IconClockHour4,
@@ -241,12 +249,14 @@ export const data = {
       url: ROUTE_ORG_MY_CERTIFICATES,
       icon: IconCertificate,
       key: 'certificates',
+      showToInstructors: true,
       children: [
         {
           titleKey: 'navMain.myCertificates',
           url: ROUTE_ORG_MY_CERTIFICATES,
           key: 'my-certificates',
           icon: IconCertificate,
+          showToInstructors: true,
         },
         {
           titleKey: 'navMain.academicsCertificateTemplates',
@@ -474,6 +484,7 @@ export const data = {
       url: ROUTE_ORG_SETTINGS,
       icon: IconSettings,
       key: 'settings',
+      showToInstructors: true,
       children: [
         {
           titleKey: 'navSecondary.settings.academy',
@@ -486,6 +497,7 @@ export const data = {
           titleKey: 'navSecondary.settings.sidebar',
           url: ROUTE_ORG_SETTINGS_SIDEBAR,
           key: 'sidebar',
+          showToInstructors: true,
           icon: IconLayoutSidebar,
           iconClassName: 'text-rose-500!',
         },
@@ -526,7 +538,13 @@ export const data = {
         },
       ],
     },
-    { titleKey: 'navSecondary.getHelp', url: '#', icon: IconHelp, key: 'getHelp' },
+    {
+      titleKey: 'navSecondary.getHelp',
+      url: '#',
+      icon: IconHelp,
+      key: 'getHelp',
+      showToInstructors: true,
+    },
     { titleKey: 'navSecondary.search', url: '#', icon: IconSearch, key: 'search' },
   ],
 };

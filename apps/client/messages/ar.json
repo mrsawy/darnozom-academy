@@ -2517,6 +2517,7 @@
       "academicsPrograms": "البرامج",
       "academicsLevels": "المستويات",
       "myGroups": "مجموعاتي",
+      "myCalendar": "تقويمي",
       "myAvailability": "أوقات توفري",
       "mySessions": "جلساتي",
       "myTasks": "مهامي",
@@ -3462,9 +3463,9 @@
       "leaveConfirmMessage": "المغادرة الآن قد تلغي الرفع. هل أنت متأكد أنك تريد المغادرة؟"
     },
     "errors": {
-    "taskNotAssignedToYou": "هذه المهمة مسندة لشخص آخر، لذلك لا يمكنك إغلاقها.",
-    "taskNotFound": "لم يتم العثور على المهمة. ربما تم إغلاقها بالفعل.",
-    "readinessItemStillMissing": "المشكلة التي تشير إليها المهمة ما زالت قائمة. عالجها أولاً ثم أغلق المهمة.",
+      "taskNotAssignedToYou": "هذه المهمة مسندة لشخص آخر، لذلك لا يمكنك إغلاقها.",
+      "taskNotFound": "لم يتم العثور على المهمة. ربما تم إغلاقها بالفعل.",
+      "readinessItemStillMissing": "المشكلة التي تشير إليها المهمة ما زالت قائمة. عالجها أولاً ثم أغلق المهمة.",
       "organizationNotFound": "لم يتم العثور على المنظمة",
       "videoUploadCancelledOrFailed": "تم إلغاء رفع الفيديو أو فشل",
       "assignmentTemplateFileRequired": "يرجى رفع ملف نموذج (PDF أو صورة) للواجب.",
@@ -5300,12 +5301,44 @@
     "outstandingBalance": "الرصيد المستحق",
     "payStatementsAwaitingApproval": "مستحقات بانتظار الاعتماد",
     "certificatesAwaitingReview": "شهادات بانتظار المراجعة",
-      "close": "إغلاق",
+    "close": "إغلاق",
     "attentionLoading": "جارٍ التحميل…",
     "attentionEmpty": "لا يوجد شيء للعرض.",
     "attentionMore": "و{count} أخرى — افتح صفحة التفاصيل لعرضها كلها.",
-    "detail": {"group": "المجموعة", "assignee": "مسندة إلى", "coordinator": "منسق المجموعة", "level": "حالياً لدى", "created": "تاريخ الإنشاء", "author": "قدّمها", "kind": "النوع", "version": "الإصدار", "student": "الطالب", "type": "نوع الشهادة", "payer": "دفعها", "method": "طريقة الدفع", "teacher": "المعلم", "month": "الشهر", "reviewer": "يجب أن يراجعها"},
-    "detailValue": {"level": {"0": "المنسق", "1": "المشرف", "2": "المدير"}, "kind": {"new": "محتوى جديد", "edit": "تعديل على محتوى معتمد"}, "reviewer": {"sharia": "مراجع شرعي", "staff": "موظفو الأكاديمية", "billing": "موظفو المحاسبة", "payroll": "موظفو الرواتب"}},
+    "detail": {
+      "group": "المجموعة",
+      "assignee": "مسندة إلى",
+      "coordinator": "منسق المجموعة",
+      "level": "حالياً لدى",
+      "created": "تاريخ الإنشاء",
+      "author": "قدّمها",
+      "kind": "النوع",
+      "version": "الإصدار",
+      "student": "الطالب",
+      "type": "نوع الشهادة",
+      "payer": "دفعها",
+      "method": "طريقة الدفع",
+      "teacher": "المعلم",
+      "month": "الشهر",
+      "reviewer": "يجب أن يراجعها"
+    },
+    "detailValue": {
+      "level": {
+        "0": "المنسق",
+        "1": "المشرف",
+        "2": "المدير"
+      },
+      "kind": {
+        "new": "محتوى جديد",
+        "edit": "تعديل على محتوى معتمد"
+      },
+      "reviewer": {
+        "sharia": "مراجع شرعي",
+        "staff": "موظفو الأكاديمية",
+        "billing": "موظفو المحاسبة",
+        "payroll": "موظفو الرواتب"
+      }
+    },
     "attentionOpen": "فتح صفحة التفاصيل",
     "attentionHint": {
       "overdueTasks": "مهام انتهى موعدها ولم تُنجز بعد. افتح القائمة لترى صاحب كل مهمة وأنجزها أو أعد إسنادها.",
@@ -7637,11 +7670,26 @@
       "raisedBy": "أُنشئت بواسطة",
       "raisedBySystem": "فحص تلقائي (جاهزية المجموعة)",
       "readinessKey": {
-        "TEACHER_ASSIGNED": { "title": "تعيين معلم", "description": "لا يوجد معلم للمجموعة بعد. افتح المجموعة واختر معلماً قبل بدايتها." },
-        "MINIMUM_STUDENTS": { "title": "إضافة طلاب", "description": "لا يوجد طلاب في المجموعة بعد. أضف طالباً واحداً على الأقل." },
-        "PAYMENTS_MADE": { "title": "تحصيل المدفوعات", "description": "بعض طلاب المجموعة لم يدفعوا بعد. تابع معهم وسجّل الدفع في المجموعة." },
-        "CONTENT_SENT": { "title": "إرسال محتوى الدورة", "description": "لم يتم إرسال محتوى الدورة للطلاب بعد. أرسله ثم علّمه كمُرسل في المجموعة." },
-        "MEETING_LINK": { "title": "إنشاء رابط الاجتماع", "description": "لا يوجد رابط اجتماع للمجموعة. أنشئ رابطاً ليتمكن المعلم والطلاب من دخول الجلسات." }
+        "TEACHER_ASSIGNED": {
+          "title": "تعيين معلم",
+          "description": "لا يوجد معلم للمجموعة بعد. افتح المجموعة واختر معلماً قبل بدايتها."
+        },
+        "MINIMUM_STUDENTS": {
+          "title": "إضافة طلاب",
+          "description": "لا يوجد طلاب في المجموعة بعد. أضف طالباً واحداً على الأقل."
+        },
+        "PAYMENTS_MADE": {
+          "title": "تحصيل المدفوعات",
+          "description": "بعض طلاب المجموعة لم يدفعوا بعد. تابع معهم وسجّل الدفع في المجموعة."
+        },
+        "CONTENT_SENT": {
+          "title": "إرسال محتوى الدورة",
+          "description": "لم يتم إرسال محتوى الدورة للطلاب بعد. أرسله ثم علّمه كمُرسل في المجموعة."
+        },
+        "MEETING_LINK": {
+          "title": "إنشاء رابط الاجتماع",
+          "description": "لا يوجد رابط اجتماع للمجموعة. أنشئ رابطاً ليتمكن المعلم والطلاب من دخول الجلسات."
+        }
       },
       "overdueBy": "متأخرة بـ {days, plural, one {يوم} two {يومين} few {# أيام} other {# يوماً}}",
       "openGroup": "فتح المجموعة",
@@ -8238,6 +8286,8 @@
     "addBonus": "إضافة مكافأة",
     "approve": "اعتماد",
     "markPaid": "تسجيل كمدفوع",
+    "payBalance": "دفع المتبقي",
+    "balanceDue": "المتبقي: {amount}",
     "paymentReference": "المرجع المالي للتحويل",
     "paymentReferencePlaceholder": "رقم الحوالة البنكية أو الإيصال",
     "bonusAmount": "مبلغ المكافأة",
@@ -8285,8 +8335,6 @@
     "rules": {
       "title": "شروط الشهادة",
       "description": "ضبط شروط ومعايير التخرج لهذا المستوى ({name})",
-    "payBalance": "دفع المتبقي",
-    "balanceDue": "المتبقي: {amount}",
       "button": "شروط الشهادة",
       "minAttendancePercent": "الحد الأدنى لنسبة الحضور (%)",
       "minHomeworkAverage": "الحد الأدنى لمتوسط الواجبات (1-5)",
@@ -8576,6 +8624,53 @@
         "STUDENT": "سيتم الإرسال إلى هاتف الطالب",
         "PARENT": "سيتم الإرسال إلى هاتف ولي الأمر"
       }
+    }
+  },
+  "MyCalendar": {
+    "title": "تقويمي",
+    "previous": "الشهر السابق",
+    "next": "الشهر التالي",
+    "today": "اليوم",
+    "groupSession": "جلسة مجموعة",
+    "privateSession": "جلسة خاصة"
+  },
+  "TeacherInsights": {
+    "title": "نظرة على التدريس",
+    "tabs": {
+      "overview": "نظرة عامة",
+      "payroll": "الرواتب"
+    },
+    "month": "الشهر",
+    "viewAll": "عرض الكل",
+    "openCalendar": "فتح التقويم",
+    "stats": {
+      "activeGroups": "المجموعات النشطة",
+      "totalGroups": "{count} مجموعة إجمالاً",
+      "sessionsThisMonth": "جلسات هذا الشهر",
+      "sessionsBreakdown": "{completed} منتهية · {upcoming} قادمة · {cancelled} ملغاة",
+      "reportsPending": "تقارير معلّقة",
+      "reportsPendingHint": "جلسات انتهت وتنتظر تقريرك",
+      "appointments": "المواعيد القادمة",
+      "appointmentsHint": "{count} مكتملة هذا الشهر",
+      "revisions": "المراجعات المستلمة",
+      "earnedThisMonth": "المستحق هذا الشهر",
+      "outstanding": "غير مدفوع بعد",
+      "paid": "المدفوع حتى الآن"
+    },
+    "sections": {
+      "actionNeeded": "يحتاج إلى إجراء منك",
+      "actionEmpty": "لا يوجد شيء معلّق.",
+      "appointments": "المواعيد القادمة",
+      "appointmentsEmpty": "لا توجد مواعيد خاصة قادمة.",
+      "groups": "مجموعاتي",
+      "groupsEmpty": "ليس لديك مجموعات نشطة.",
+      "weeklySlots": "{count} مواعيد أسبوعية",
+      "revisions": "آخر المراجعات"
+    },
+    "actions": {
+      "TAKE_ATTENDANCE": "تسجيل الحضور",
+      "SUBMIT_REPORT": "تسليم التقرير",
+      "ENTER_FINAL_RESULTS": "إدخال النتائج النهائية"
     }
   },
   "TeacherDashboard": {

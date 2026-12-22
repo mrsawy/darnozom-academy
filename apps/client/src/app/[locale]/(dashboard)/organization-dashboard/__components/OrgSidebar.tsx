@@ -49,15 +49,20 @@ export function OrgSidebar({ user }: { user?: IUser }) {
 
   const translatedData = {
     navMain: data.navMain
-      .filter((item) => isNavItemVisible(item, user) && isVisible(item.key)).map(translateItem),
-    navSecondary: data.navSecondary.filter((item) => isVisible(item.key)).map((item) => ({
-      ...item,
-      title: t(item.titleKey),
-      children: item.children?.map((child) => ({
-        ...child,
-        title: t(child.titleKey),
+      .filter((item) => isNavItemVisible(item, user) && isVisible(item.key))
+      .map(translateItem),
+    navSecondary: data.navSecondary
+      .filter((item) => isNavItemVisible(item, user) && isVisible(item.key))
+      .map((item) => ({
+        ...item,
+        title: t(item.titleKey),
+        children: item.children
+          ?.filter((child) => isNavItemVisible(child, user))
+          .map((child) => ({
+            ...child,
+            title: t(child.titleKey),
+          })),
       })),
-    })),
   };
 
   return (
