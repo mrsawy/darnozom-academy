@@ -54,4 +54,4 @@ export interface GroupAgeRange {
 export type GroupView = GroupLean & { readiness: Readiness; ageRanges?: GroupAgeRange[] };
 
 /** findOne adds display names (id → "First Last") for the teacher and every visible student. */
-export type GroupDetailView = GroupView & { people: Record<string, string> };
+export type GroupDetailView = GroupView & { people: Record<string, string>; courseNames: Record<string, string> };

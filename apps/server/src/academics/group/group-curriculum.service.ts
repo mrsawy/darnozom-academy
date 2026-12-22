@@ -35,6 +35,14 @@ export class GroupCurriculumService {
     return group;
   }
 
+  /** Names of the group's courses (id → name), so a teacher without catalog access still sees them. */
+  async courseNames(actor: AcademicsActor, group: Pick<GroupLean, 'programId' | 'levelId' | 'courses'>): Promise<Record<string, string>> {
+    if (!group.courses?.length) return {};
+    const wanted = new Set(group.courses.map((c) => String(c.courseId)));
+    const catalog = await this.courses.findAll(actor, { programId: String(group.programId), levelId: String(group.levelId) });
+    return Object.fromEntries(catalog.filter((c) => wanted.has(String(c._id))).map((c) => [String(c._id), c.name]));
+  }
+
   private assertUnique(ids: string[]) {
     if (new Set(ids).size !== ids.length) throw new BadRequestException(AcademicsErrors.GROUP_COURSES_INVALID);
   }

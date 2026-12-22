@@ -85,7 +85,9 @@ describe('GroupStudentsService', () => {
       groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 0 }));
       groupModel.findOne.mockReturnValue(mockQuery(group({ students: [] })));
 
-      await expect(service.addStudent(staff, String(groupId), studentId)).rejects.toThrow(new ConflictException(AcademicsErrors.STUDENT_ALREADY_IN_GROUP));
+      await expect(service.addStudent(staff, String(groupId), studentId)).rejects.toThrow(
+        new ConflictException(AcademicsErrors.STUDENT_ALREADY_IN_GROUP)
+      );
       const filter = groupModel.updateOne.mock.calls[0][0];
       expect(filter.$expr).toBeUndefined();
       expect(filter.status).toEqual({ $ne: GroupStatus.CANCELLED });

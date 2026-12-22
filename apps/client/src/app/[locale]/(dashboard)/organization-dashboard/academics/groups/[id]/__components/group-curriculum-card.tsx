@@ -13,9 +13,13 @@ import {
   useSessions,
   useSetGroupCourses,
 } from '@/lib/hooks/academics/use-academics.hook';
-import type { IGroup } from '@/lib/types/academics/academics';
+import type { ICourse, IGroup } from '@/lib/types/academics/academics';
 import { ChangeGroupTrackDialog } from './change-group-track-dialog';
-import { DEFAULT_SESSION_COUNT, CurriculumEditor, type CurriculumItem } from '../../../__components/curriculum-editor';
+import {
+  DEFAULT_SESSION_COUNT,
+  CurriculumEditor,
+  type CurriculumItem,
+} from '../../../__components/curriculum-editor';
 
 function fromGroup(group: IGroup): CurriculumItem[] {
   // Groups created before the curriculum rework have no `courses` field.
@@ -24,15 +28,35 @@ function fromGroup(group: IGroup): CurriculumItem[] {
     .map(({ courseId, sessionCount }) => ({ courseId, sessionCount }));
 }
 
-export function GroupCurriculumCard({ group, disabled }: { group: IGroup; disabled: boolean }) {
+export function GroupCurriculumCard({
+  group,
+  disabled,
+}: {
+  group: IGroup & { courseNames?: Record<string, string> };
+  disabled: boolean;
+}) {
   const t = useTranslations('Academics');
   const [items, setItems] = useState<CurriculumItem[]>(() => fromGroup(group));
   const setCourses = useSetGroupCourses();
   const redistribute = useRedistributeGroupCourses();
-  const { data: catalog = [] } = useCourses({
+  const { data: fetched = [] } = useCourses({
     programId: group.programId,
     levelId: group.levelId,
   });
+  // Viewers who cannot read the catalog (teachers) still get the names of the group's own courses.
+  const catalog = useMemo((): ICourse[] => {
+    const known = new Set(fetched.map((c) => c._id));
+    const stubs = (group.courses ?? [])
+      .filter((c) => !known.has(c.courseId) && group.courseNames?.[c.courseId])
+      .map((c) => ({
+        _id: c.courseId,
+        programId: group.programId,
+        levelId: group.levelId,
+        name: group.courseNames?.[c.courseId] as string,
+        order: c.order,
+      }));
+    return [...fetched, ...stubs];
+  }, [fetched, group.courses, group.courseNames, group.programId, group.levelId]);
   const { data: sessions = [] } = useSessions({ groupId: group._id });
   // Courses that already have held sessions are history: pinned in the editor and protected by the server.
   const taught = useMemo(() => {
@@ -40,7 +64,8 @@ export function GroupCurriculumCard({ group, disabled }: { group: IGroup; disabl
     const now = Date.now();
     for (const s of sessions) {
       const held = s.status !== SessionStatus.SCHEDULED || new Date(s.startsAt).getTime() <= now;
-      if (held && s.status !== SessionStatus.CANCELLED && s.courseId) counts[s.courseId] = (counts[s.courseId] ?? 0) + 1;
+      if (held && s.status !== SessionStatus.CANCELLED && s.courseId)
+        counts[s.courseId] = (counts[s.courseId] ?? 0) + 1;
     }
     return counts;
   }, [sessions]);
@@ -65,7 +90,9 @@ export function GroupCurriculumCard({ group, disabled }: { group: IGroup; disabl
             <p className="font-medium">{t('curriculum.noneTitle')}</p>
             {catalog.length > 0 ? (
               <>
-                <p className="text-muted-foreground">{t('curriculum.noneFillHint', { count: catalog.length })}</p>
+                <p className="text-muted-foreground">
+                  {t('curriculum.noneFillHint', { count: catalog.length })}
+                </p>
                 <Button
                   type="button"
                   size="sm"
@@ -73,7 +100,10 @@ export function GroupCurriculumCard({ group, disabled }: { group: IGroup; disabl
                     setItems(
                       catalog
                         .toSorted((a, b) => a.order - b.order)
-                        .map((c) => ({ courseId: c._id, sessionCount: c.suggestedSessions ?? DEFAULT_SESSION_COUNT }))
+                        .map((c) => ({
+                          courseId: c._id,
+                          sessionCount: c.suggestedSessions ?? DEFAULT_SESSION_COUNT,
+                        }))
                     )
                   }>
                   {t('curriculum.fillFromProgram')}
@@ -83,14 +113,24 @@ export function GroupCurriculumCard({ group, disabled }: { group: IGroup; disabl
               <>
                 <p className="text-muted-foreground">{t('curriculum.noneNoCatalog')}</p>
                 <Button asChild type="button" size="sm" variant="outline">
-                  <Link href={ROUTE_ORG_ACADEMICS_PROGRAM(group.programId)}>{t('curriculum.openProgram')}</Link>
+                  <Link href={ROUTE_ORG_ACADEMICS_PROGRAM(group.programId)}>
+                    {t('curriculum.openProgram')}
+                  </Link>
                 </Button>
               </>
             )}
           </div>
         ) : null}
-        <CurriculumEditor value={items} onChange={setItems} catalog={catalog} disabled={disabled} taught={taught} />
-        {dirty && !disabled ? <p className="text-muted-foreground text-xs">{t('curriculum.unsaved')}</p> : null}
+        <CurriculumEditor
+          value={items}
+          onChange={setItems}
+          catalog={catalog}
+          disabled={disabled}
+          taught={taught}
+        />
+        {dirty && !disabled ? (
+          <p className="text-muted-foreground text-xs">{t('curriculum.unsaved')}</p>
+        ) : null}
         {disabled ? null : (
           <div className="flex flex-wrap gap-2">
             <Button

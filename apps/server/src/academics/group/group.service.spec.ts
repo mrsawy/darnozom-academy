@@ -63,6 +63,7 @@ function setup() {
       courses: [{ courseId, order: 1, sessionCount: total ?? 0 }],
       totalSessions: total ?? null,
     })),
+    courseNames: jest.fn(async () => ({})),
     rescale: jest.fn((_courses: unknown, total: number) => [{ courseId, order: 1, sessionCount: total }]),
   };
   const service = new GroupService(
@@ -405,7 +406,6 @@ describe('GroupService totalSessions and running locks', () => {
     expect(groupModel.updateOne).toHaveBeenCalled();
     expect(groupTeacher.assertScheduleChangeFits).not.toHaveBeenCalled();
   });
-
 });
 
 describe('GroupService own start date', () => {

@@ -70,13 +70,18 @@ export function GroupSessionsCard({
     .filter((s) => (view === 'upcoming' ? isUpcoming(s) : !isUpcoming(s)))
     .toSorted((a, b) => a.sequence - b.sequence);
   const AUTO = 'auto';
-  const courseName = new Map(catalog.map((c) => [c._id, c.name]));
+  const courseName = new Map([
+    ...Object.entries(group.courseNames ?? {}),
+    ...catalog.map((c) => [c._id, c.name] as const),
+  ]);
 
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <div className="space-y-1.5">
-          <CardTitle>{t(view === 'upcoming' ? 'sessions.upcomingTitle' : 'sessions.title')}</CardTitle>
+          <CardTitle>
+            {t(view === 'upcoming' ? 'sessions.upcomingTitle' : 'sessions.title')}
+          </CardTitle>
           <p className="text-muted-foreground text-sm">{t('sessions.upcomingHint')}</p>
           <div className="flex gap-2 pt-1">
             <Button
@@ -155,10 +160,17 @@ export function GroupSessionsCard({
                     ) : (
                       <span
                         className="inline-flex items-center gap-1"
-                        title={session.status === SessionStatus.SCHEDULED ? undefined : t('sessions.courseLocked')}>
+                        title={
+                          session.status === SessionStatus.SCHEDULED
+                            ? undefined
+                            : t('sessions.courseLocked')
+                        }>
                         {(session.courseId && courseName.get(session.courseId)) || '—'}
                         {session.status === SessionStatus.SCHEDULED ? null : (
-                          <Lock className="text-muted-foreground size-3" aria-label={t('sessions.courseLocked')} />
+                          <Lock
+                            className="text-muted-foreground size-3"
+                            aria-label={t('sessions.courseLocked')}
+                          />
                         )}
                       </span>
                     )}

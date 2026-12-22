@@ -123,6 +123,8 @@ export interface IGroup {
 
 export interface IGroupDetail extends IGroup {
   people: Record<string, string>;
+  /** courseId → name, so viewers without catalog access still see course names. */
+  courseNames?: Record<string, string>;
 }
 
 export interface GroupQuery {

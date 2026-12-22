@@ -44,7 +44,9 @@ function setup() {
     findMany: jest.fn(async (_actor: unknown, ids: string[]) => ids.map((id) => course(new Types.ObjectId(id), 5))),
   };
   const state = { loadForWrite: jest.fn(async () => group()), syncReadiness: jest.fn(async (id) => ({ _id: id })) };
-  const schedule = { regenerateUpcoming: jest.fn(async () => ({ removed: 0, created: 0 })), redistributeCourses: jest.fn(async () => 0),
+  const schedule = {
+    regenerateUpcoming: jest.fn(async () => ({ removed: 0, created: 0 })),
+    redistributeCourses: jest.fn(async () => 0),
     heldCountsByCourse: jest.fn(async () => new Map<string, number>()),
   };
   const service = new GroupCurriculumService(groupModel as never, courses as never, state as never, schedule as never);

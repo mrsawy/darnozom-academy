@@ -134,7 +134,7 @@ export class GroupService {
       .exec();
     if (!group) throw new NotFoundException(AcademicsErrors.GROUP_NOT_FOUND);
     const view = await this.present(group, resolved.visibleStudentIds);
-    return { ...view, people: await this.peopleNames(view) };
+    return { ...view, people: await this.peopleNames(view), courseNames: await this.curriculum.courseNames(actor, group) };
   }
 
   async create(actor: AcademicsActor, dto: CreateGroupDto): Promise<GroupView> {
@@ -233,7 +233,9 @@ export class GroupService {
       });
     }
     if (dto.programId !== undefined && dto.programId !== String(group.programId)) {
-      const found = await this.programModel.exists(withNotDeletedFilter({ _id: oid(dto.programId), organizationId: oid(actor.organizationId) })).exec();
+      const found = await this.programModel
+        .exists(withNotDeletedFilter({ _id: oid(dto.programId), organizationId: oid(actor.organizationId) }))
+        .exec();
       if (!found) throw new NotFoundException(AcademicsErrors.PROGRAM_NOT_FOUND);
     }
     if (dto.levelId !== undefined && dto.levelId !== String(group.levelId)) {
