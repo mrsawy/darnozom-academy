@@ -16,7 +16,14 @@ const STATUS_VARIANT: Record<GroupStatus, 'default' | 'secondary' | 'destructive
   [GroupStatus.CANCELLED]: 'destructive',
 };
 
-export function GroupSummaryList({ groups }: { groups: IGroup[] }) {
+export function GroupSummaryList({
+  groups,
+  hrefFor = ROUTE_STUDENT_MY_GROUP,
+}: {
+  groups: IGroup[];
+  /** Where a card leads; defaults to the student/parent group page. */
+  hrefFor?: (groupId: string) => string;
+}) {
   const t = useTranslations('Academics');
 
   if (groups.length === 0) {
@@ -37,7 +44,7 @@ export function GroupSummaryList({ groups }: { groups: IGroup[] }) {
         return (
           <li key={group._id}>
             <Link
-              href={ROUTE_STUDENT_MY_GROUP(group._id)}
+              href={hrefFor(group._id)}
               className="group bg-card hover:border-primary/60 focus-visible:ring-ring flex h-full flex-col gap-3 rounded-xl border p-4 shadow-sm transition-all hover:shadow-md focus-visible:ring-2 focus-visible:outline-none">
               {/* Header row */}
               <div className="flex items-start justify-between gap-2">
@@ -61,9 +68,7 @@ export function GroupSummaryList({ groups }: { groups: IGroup[] }) {
               <div className="mt-auto flex flex-wrap gap-3 border-t pt-3 text-sm">
                 <span className="flex items-center gap-1">
                   <span className="text-muted-foreground">{t('groups.students')}</span>
-                  <span className="font-medium">
-                    {studentCount}
-                  </span>
+                  <span className="font-medium">{studentCount}</span>
                 </span>
                 {group.totalSessions == null ? null : (
                   <span className="flex items-center gap-1">
