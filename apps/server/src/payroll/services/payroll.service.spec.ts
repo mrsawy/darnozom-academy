@@ -250,6 +250,26 @@ describe('PayrollService', () => {
       expect(result.paidAmount).toBe(100);
     });
 
+    it('adds a bonus without a reason', async () => {
+      const statement: MockDoc = {
+        _id: statementId,
+        organizationId: orgId,
+        status: PayStatementStatus.DRAFT,
+        baseAmount: 100,
+        total: 100,
+        bonuses: [],
+        save: jest.fn().mockImplementation(function (this: MockDoc) {
+          return Promise.resolve(this);
+        }),
+      };
+      payStatementModel.findById.mockResolvedValue(statement);
+
+      const result = await service.addBonus(statementId.toString(), { amount: 25 }, accountantActor._id);
+
+      expect(result.total).toBe(125);
+      expect(result.bonuses?.[0].reason).toBe('');
+    });
+
     it('rejects non-positive bonus amount', async () => {
       payStatementModel.findById.mockResolvedValue({
         status: PayStatementStatus.DRAFT,

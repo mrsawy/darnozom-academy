@@ -109,9 +109,9 @@ export class AddBonusDto {
   @IsPositive()
   amount: number;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
-  reason: string;
+  reason?: string;
 }
 
 export class AddBonusPayload extends AddBonusDto {

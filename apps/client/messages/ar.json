@@ -8241,7 +8241,7 @@
     "paymentReference": "المرجع المالي للتحويل",
     "paymentReferencePlaceholder": "رقم الحوالة البنكية أو الإيصال",
     "bonusAmount": "مبلغ المكافأة",
-    "bonusReason": "سبب المكافأة",
+    "bonusReason": "سبب المكافأة (اختياري)",
     "bonusReasonPlaceholder": "أداء متميز، تغطية حصص بديلة، إلخ",
     "save": "حفظ",
     "cancel": "إلغاء",

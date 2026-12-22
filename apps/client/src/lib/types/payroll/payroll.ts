@@ -134,7 +134,7 @@ export interface FindStatementsQuery {
 export interface AddBonusInput {
   id: string;
   amount: number;
-  reason: string;
+  reason?: string;
 }
 
 export interface MarkPaidInput {

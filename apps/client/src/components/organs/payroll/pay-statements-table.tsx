@@ -362,7 +362,7 @@ export function PayStatementsTable({
                     key={idx}
                     className="bg-muted/40 flex items-center justify-between rounded border p-2 text-sm">
                     <div>
-                      <p className="font-medium">{b.reason}</p>
+                      <p className="font-medium">{b.reason || t('bonuses')}</p>
                       <p className="text-muted-foreground text-xs">
                         {new Date(b.addedAt).toLocaleDateString(locale)}
                       </p>

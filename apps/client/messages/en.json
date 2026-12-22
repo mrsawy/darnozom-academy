@@ -8241,7 +8241,7 @@
     "paymentReference": "Payment Reference",
     "paymentReferencePlaceholder": "Bank transfer reference / receipt #",
     "bonusAmount": "Bonus Amount",
-    "bonusReason": "Reason for Bonus",
+    "bonusReason": "Reason for Bonus (optional)",
     "bonusReasonPlaceholder": "Performance, substitute coverage, etc.",
     "save": "Save",
     "cancel": "Cancel",

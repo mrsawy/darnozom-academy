@@ -36,7 +36,8 @@ export class PayBonus {
   @Prop({ type: Number, required: true, min: 0.01 })
   amount: number;
 
-  @Prop({ type: String, required: true, trim: true })
+  /** Optional: a bonus can be recorded without saying why. */
+  @Prop({ type: String, required: false, trim: true, default: '' })
   reason: string;
 
   @Prop({ type: Types.ObjectId, ref: 'User', required: true })

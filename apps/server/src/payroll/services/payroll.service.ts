@@ -221,7 +221,7 @@ export class PayrollService {
     statement.bonuses = statement.bonuses || [];
     statement.bonuses.push({
       amount: dto.amount,
-      reason: dto.reason.trim(),
+      reason: (dto.reason ?? '').trim(),
       addedBy: new Types.ObjectId(actorId),
       addedAt: new Date(),
     });

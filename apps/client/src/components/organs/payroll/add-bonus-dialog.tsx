@@ -37,12 +37,12 @@ export function AddBonusDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!statement || amount <= 0 || !reason.trim()) return;
+    if (!statement || amount <= 0) return;
 
     await addBonus.mutateAsync({
       id: statement._id,
       amount,
-      reason: reason.trim(),
+      ...(reason.trim() ? { reason: reason.trim() } : {}),
     });
 
     setAmount(0);
@@ -89,7 +89,6 @@ export function AddBonusDialog({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder={t('bonusReasonPlaceholder')}
-                required
               />
             </div>
 
@@ -97,7 +96,7 @@ export function AddBonusDialog({
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t('cancel')}
               </Button>
-              <Button type="submit" disabled={addBonus.isPending || amount <= 0 || !reason.trim()}>
+              <Button type="submit" disabled={addBonus.isPending || amount <= 0}>
                 {t('save')}
               </Button>
             </DialogFooter>
