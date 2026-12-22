@@ -96,12 +96,13 @@ export class SubscriptionOverviewService {
 
     const [users, groups, money] = await Promise.all([
       this.userModel
-        .find({ _id: { $in: [...userIds].map(oid) } })
+        // Removed users still own old subscriptions: show their names instead of ids.
+        .find({ _id: { $in: [...userIds].map(oid) } }, null, { withDeleted: true })
         .select('firstName lastName')
         .lean<{ _id: Types.ObjectId; firstName?: string; lastName?: string }[]>()
         .exec(),
       this.groupModel
-        .find({ _id: { $in: [...groupIds].map(oid) } })
+        .find({ _id: { $in: [...groupIds].map(oid) } }, null, { withDeleted: true })
         .select('name')
         .lean<{ _id: Types.ObjectId; name: string }[]>()
         .exec(),
