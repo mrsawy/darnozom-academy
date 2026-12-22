@@ -4,7 +4,7 @@ import { FilterQuery, Model, Types } from 'mongoose';
 import { AcademicsErrors, CertificateErrors, FinalResult, GroupPaymentStatus, GroupStatus, GroupStudentStatus, Roles } from '@darnozom/shared-types';
 import { User } from 'src/user/entities/user.entity';
 import { AcademicsActor } from '../common/actor';
-import { escapeRegex } from '../common/escape-regex';
+import { buildUserSearch } from '../../user/utils/user-search.util';
 import { Group } from './entities/group.entity';
 import { GroupStateService } from './group-state.service';
 import { GroupLean, GroupView } from './group.types';
@@ -33,11 +33,9 @@ export class GroupStudentsService {
       _id: { $nin: group.students.map((s) => s.studentId) },
     };
     const text = q?.trim();
-    if (text) {
-      const pattern = new RegExp(escapeRegex(text), 'i');
-      filter.$or = [{ firstName: pattern }, { lastName: pattern }, { username: pattern }, { email: pattern }];
-    }
-    return this.userModel.find(filter).select('_id firstName lastName username email').limit(CANDIDATE_LIMIT).lean().exec();
+    const search = buildUserSearch(text);
+    if (search) filter.$and = search.$and;
+    return this.userModel.find(filter).select('_id firstName lastName username email phone').limit(CANDIDATE_LIMIT).lean().exec();
   }
 
   async addStudent(actor: AcademicsActor, id: string, studentId: string): Promise<GroupView> {

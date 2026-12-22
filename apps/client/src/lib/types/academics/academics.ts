@@ -203,6 +203,7 @@ export interface IStudentCandidate {
   lastName?: string;
   username?: string;
   email?: string;
+  phone?: string;
 }
 
 export interface ITeacherCandidate {

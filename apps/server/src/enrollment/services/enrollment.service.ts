@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { SubscriptionTypeDef } from 'src/utils/types/Subscription.interface';
-import { APPROVED_STATUSES, escapeRegex } from 'src/utils/approval.utils';
+import { APPROVED_STATUSES } from 'src/utils/approval.utils';
+import { buildUserSearch } from 'src/user/utils/user-search.util';
 import { CourseService } from 'src/course/services/course/course.service';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Enrollment } from '../entities/enrollment.entity';
@@ -487,17 +488,9 @@ export class EnrollmentService {
     };
 
     if (search) {
-      const escapedSearch = escapeRegex(search.trim());
-      const matchingUserIds = await this.userModel
-        .find({
-          $or: [
-            { firstName: { $regex: escapedSearch, $options: 'i' } },
-            { lastName: { $regex: escapedSearch, $options: 'i' } },
-            { email: { $regex: escapedSearch, $options: 'i' } },
-          ],
-        })
-        .distinct('_id');
-      query.userId = { $in: matchingUserIds };
+      const userSearch = buildUserSearch(search);
+      const matchingUserIds = userSearch ? await this.userModel.find(userSearch).distinct('_id') : null;
+      if (matchingUserIds) query.userId = { $in: matchingUserIds };
     }
 
     return this.enrollmentModel.paginate(query, {

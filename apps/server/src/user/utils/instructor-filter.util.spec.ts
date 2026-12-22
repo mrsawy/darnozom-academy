@@ -24,12 +24,12 @@ describe('buildInstructorMatch', () => {
     expect(buildInstructorMatch({})).toEqual({});
   });
 
-  it('builds an escaped $or search across name/email/username', () => {
+  it('builds an escaped search across name/email/username/phone', () => {
     const match = buildInstructorMatch({ search: 'a.b*c' });
-    const or = (match.$or as { firstName?: { $regex: string } }[]) ?? [];
-    expect(or).toHaveLength(4);
+    const [word] = (match.$and as { $or: { firstName?: { $regex: string } }[] }[]) ?? [];
+    expect(word.$or).toHaveLength(5);
     // Regex metacharacters must be escaped so the term is matched literally.
-    expect(or[0].firstName?.$regex).toBe(String.raw`a\.b\*c`);
+    expect(word.$or[0].firstName?.$regex).toBe(String.raw`a\.b\*c`);
   });
 
   it('ignores blank search', () => {
@@ -56,7 +56,7 @@ describe('buildInstructorMatch', () => {
 
   it('combines multiple filters into one match (intersection semantics)', () => {
     const match = buildInstructorMatch({ search: 'ali', minRating: 3, ageRangeIds: ['g1'] });
-    expect(match.$or).toBeDefined();
+    expect(match.$and).toBeDefined();
     expect(match.averageCoursesRating).toEqual({ $gte: 3 });
     expect(match.ageRangesIds).toEqual({ $in: ['g1'] });
   });

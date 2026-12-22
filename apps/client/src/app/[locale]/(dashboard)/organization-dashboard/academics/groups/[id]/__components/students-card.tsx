@@ -63,7 +63,8 @@ export function StudentsCard({
     value: candidate._id,
     label:
       `${candidate.firstName ?? ''} ${candidate.lastName ?? ''}`.trim() +
-      ` (${candidate.email ?? candidate.username ?? ''})`,
+      ` (${candidate.email ?? candidate.username ?? ''})` +
+      (candidate.phone ? ` · ${candidate.phone}` : ''),
   }));
 
   /** The selector is the group's roster: picking a student adds them, removing a chip withdraws them. */

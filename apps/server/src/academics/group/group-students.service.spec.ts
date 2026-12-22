@@ -39,7 +39,8 @@ describe('GroupStudentsService', () => {
       userModel.find.mockReturnValue(mockQuery([]));
       await expect(service.studentCandidates(staff, String(groupId), '(a.*')).resolves.toEqual([]);
       const filter = userModel.find.mock.calls[0][0];
-      const regex: RegExp = filter.$or[0].firstName;
+      const pattern: string = filter.$and[0].$or[0].firstName.$regex;
+      const regex = new RegExp(pattern, 'i');
       expect(regex.test('(a.*')).toBe(true);
       expect(regex.test('abc')).toBe(false);
     });

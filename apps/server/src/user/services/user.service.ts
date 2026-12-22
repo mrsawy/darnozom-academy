@@ -16,7 +16,7 @@ import type { UserCsvExportPage } from '../dto/user-csv.dto';
 import { User, UserDocument } from '../entities/user.entity';
 import * as bcrypt from 'bcrypt';
 import { handleError } from '../../utils/errorHandling';
-import { escapeRegex } from '../../utils/approval.utils';
+import { buildUserSearch } from '../utils/user-search.util';
 import { CreateUserDto, UpdateUserDto } from '@darnozom/shared-types/dto';
 import { AcademicsErrors, getAdditionalRolesViolation, Roles, UserErrors, UserSuccessMessages } from '@darnozom/shared-types';
 import { INSTRUCTOR_CATEGORY_CHANGED_EVENT, InstructorCategoryChangedEvent } from '../../category/events/category-count.events';
@@ -317,13 +317,8 @@ export class UserService {
     }) as mongoose.RootFilterQuery<User> & Record<string, unknown>;
 
     if (options.search?.trim()) {
-      const searchRegex = new RegExp(escapeRegex(options.search.trim()), 'i');
-      paginateQuery.$or = [
-        { firstName: { $regex: searchRegex } },
-        { lastName: { $regex: searchRegex } },
-        { email: { $regex: searchRegex } },
-        { username: { $regex: searchRegex } },
-      ];
+      const search = buildUserSearch(options.search);
+      if (search) paginateQuery.$and = [...((paginateQuery.$and as unknown[] | undefined) ?? []), ...search.$and];
     }
 
     const { search: _search, ...restOptions } = options;

@@ -1,4 +1,4 @@
-import { escapeRegex } from '../../utils/approval.utils';
+import { buildUserSearch } from './user-search.util';
 
 /**
  * Flat, transport-agnostic instructor filter input. Both the HTTP and NATS
@@ -30,13 +30,8 @@ export function buildInstructorMatch(input: InstructorFilterInput): Record<strin
   const match: Record<string, unknown> = {};
 
   if (input.search && input.search.trim().length > 0) {
-    const escaped = escapeRegex(input.search.trim());
-    match.$or = [
-      { firstName: { $regex: escaped, $options: 'i' } },
-      { lastName: { $regex: escaped, $options: 'i' } },
-      { email: { $regex: escaped, $options: 'i' } },
-      { username: { $regex: escaped, $options: 'i' } },
-    ];
+    const search = buildUserSearch(input.search);
+    if (search) match.$and = search.$and;
   }
 
   if (input.minRating !== undefined && input.minRating !== null) {
