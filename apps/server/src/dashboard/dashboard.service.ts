@@ -38,6 +38,8 @@ import { User } from '../user/entities/user.entity';
 import { Program } from '../academics/program/entities/program.entity';
 import { avg, rate, tallySessions, topAndBottom, OverviewSession } from './admin-overview.calc';
 
+const iso = (d?: Date | null) => (d ? new Date(d).toISOString() : null);
+
 @Injectable()
 export class DashboardService {
   constructor(
@@ -200,7 +202,6 @@ export class DashboardService {
   /** The first rows behind one "needs follow-up" count, oldest first, so the modal can show what is waiting. */
   async getAttentionItems(userId: string, orgId: string, key: AttentionKey, seesAllTasks = false): Promise<IAttentionItem[]> {
     const oid = new Types.ObjectId(orgId);
-    const iso = (d?: Date | null) => (d ? new Date(d).toISOString() : null);
     const LIMIT = 10;
     type Detail = IAttentionItem['details'][number];
     const add = (list: Detail[], key: Detail['key'], value: string | null | undefined, format: Detail['format'] = 'text') => {
@@ -232,6 +233,7 @@ export class DashboardService {
             dueAt: { $lt: new Date() },
             ...this._taskScope(userId, seesAllTasks),
           })
+          // eslint-disable-next-line unicorn/no-array-sort -- Mongoose query sort, not Array#sort
           .sort({ dueAt: 1 })
           .limit(LIMIT)
           .lean<
@@ -290,10 +292,19 @@ export class DashboardService {
       case 'certificatesAwaitingReview': {
         const rows = await this.certificateModel
           .find({ organizationId: oid, status: CertificateStatus.NAME_REVIEW })
+          // eslint-disable-next-line unicorn/no-array-sort -- Mongoose query sort, not Array#sort
           .sort({ createdAt: 1 })
           .limit(LIMIT)
           .lean<
-            { _id: Types.ObjectId; nameAr: string; nameEn: string; type: string; groupId: Types.ObjectId; studentId: Types.ObjectId; createdAt?: Date }[]
+            {
+              _id: Types.ObjectId;
+              nameAr: string;
+              nameEn: string;
+              type: string;
+              groupId: Types.ObjectId;
+              studentId: Types.ObjectId;
+              createdAt?: Date;
+            }[]
           >();
         const groups = await groupInfo(rows.map((c) => c.groupId));
         const names = await userNames(rows.map((c) => c.studentId));
@@ -310,6 +321,7 @@ export class DashboardService {
       case 'receiptsAwaitingReview': {
         const rows = await this.familyPaymentModel
           .find({ organizationId: oid, status: FamilyPaymentState.PENDING_REVIEW })
+          // eslint-disable-next-line unicorn/no-array-sort -- Mongoose query sort, not Array#sort
           .sort({ createdAt: 1 })
           .limit(LIMIT)
           .lean<{ _id: Types.ObjectId; amountMinor: number; currency: string; method: string; payerId: Types.ObjectId; createdAt?: Date }[]>();

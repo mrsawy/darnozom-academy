@@ -9,8 +9,7 @@ import { AttentionItemsPayload } from './dto/attention-items.dto';
 import { hasAnyRole, TASK_OVERSIGHT_ROLES } from '@darnozom/shared-types';
 import { DashboardService } from './dashboard.service';
 
-const isManagerOrOwner = (actor: ReturnType<typeof actorFromContext>) =>
-  hasAnyRole(actor, TASK_OVERSIGHT_ROLES);
+const isManagerOrOwner = (actor: ReturnType<typeof actorFromContext>) => hasAnyRole(actor, TASK_OVERSIGHT_ROLES);
 
 @Controller()
 @UseGuards(AuthGuard)

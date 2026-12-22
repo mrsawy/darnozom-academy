@@ -192,7 +192,7 @@ export class SessionPresenceService {
       .exec();
   }
 
-  private async meetingFor(groupId: Types.ObjectId, sessionId: Types.ObjectId, userId: string): Promise<JoinResult> {
+  private async meetingFor(groupId: Types.ObjectId, _sessionId: Types.ObjectId, _userId: string): Promise<JoinResult> {
     const group = await this.groupModel
       .findOne({ _id: groupId })
       .select('meetingLink meetingProvider')

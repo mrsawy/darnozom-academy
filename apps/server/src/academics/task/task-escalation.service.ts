@@ -60,13 +60,11 @@ export class TaskEscalationService {
 
     if (task.escalationLevel >= TASK_MAX_ESCALATION_LEVEL) return false;
 
-    if (task.escalationLevel === 0) {
-      if (group.coordinatorId != null && String(group.coordinatorId) !== String(task.assigneeId)) {
-        // Seat changed hands; give the new coordinator their own window before escalating.
-        await this.apply(task, { assigneeId: group.coordinatorId, dueAt: nextDue });
-        await this.notifications.taskAssigned(task, group.name, [String(group.coordinatorId)]);
-        return true;
-      }
+    if (task.escalationLevel === 0 && group.coordinatorId != null && String(group.coordinatorId) !== String(task.assigneeId)) {
+      // Seat changed hands; give the new coordinator their own window before escalating.
+      await this.apply(task, { assigneeId: group.coordinatorId, dueAt: nextDue });
+      await this.notifications.taskAssigned(task, group.name, [String(group.coordinatorId)]);
+      return true;
     }
 
     const toLevel = task.escalationLevel === 0 && group.supervisorId != null ? 1 : TASK_MAX_ESCALATION_LEVEL;

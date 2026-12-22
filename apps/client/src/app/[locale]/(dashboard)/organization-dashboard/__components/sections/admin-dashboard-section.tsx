@@ -14,9 +14,18 @@ import { LoadingState } from '@/components/atoms/loading-state';
 import { Link } from '@/i18n/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Roles } from '@darnozom/shared-types';
-import type { AttentionKey, IAttentionItem, IOverviewStudentStat, IOverviewTeacherStat } from '@darnozom/shared-types';
+import type {
+  AttentionKey,
+  IAttentionItem,
+  IOverviewStudentStat,
+  IOverviewTeacherStat,
+} from '@darnozom/shared-types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
-import { useAdminDashboard, useAdminOverview, useAttentionItems } from '@/lib/hooks/dashboard/use-dashboard.hook';
+import {
+  useAdminDashboard,
+  useAdminOverview,
+  useAttentionItems,
+} from '@/lib/hooks/dashboard/use-dashboard.hook';
 import { useAuthUser } from '@/lib/hooks/user/use-user.hook';
 import {
   ROUTE_ORG_ACADEMICS_GROUPS,
@@ -111,7 +120,8 @@ function AttentionList({
   const t = useTranslations('AdminDashboard');
   const format = useFormatter();
   if (loading) return <p className="text-muted-foreground text-sm">{t('attentionLoading')}</p>;
-  if (!items || items.length === 0) return <p className="text-muted-foreground text-sm">{t('attentionEmpty')}</p>;
+  if (!items || items.length === 0)
+    return <p className="text-muted-foreground text-sm">{t('attentionEmpty')}</p>;
   return (
     <div className="space-y-2">
       <ul className="max-h-72 divide-y overflow-y-auto rounded-md border">
@@ -119,7 +129,9 @@ function AttentionList({
           <li key={item.id} className="flex items-start justify-between gap-3 px-3 py-2 text-sm">
             <div className="min-w-0">
               <p className="truncate font-medium">{item.title}</p>
-              {item.meta ? <p className="text-muted-foreground truncate text-xs">{item.meta}</p> : null}
+              {item.meta ? (
+                <p className="text-muted-foreground truncate text-xs">{item.meta}</p>
+              ) : null}
               <dl className="text-muted-foreground mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-xs">
                 {item.details.map((d) => (
                   <Fragment key={d.key}>
@@ -144,7 +156,9 @@ function AttentionList({
         ))}
       </ul>
       {total > items.length ? (
-        <p className="text-muted-foreground text-xs">{t('attentionMore', { count: total - items.length })}</p>
+        <p className="text-muted-foreground text-xs">
+          {t('attentionMore', { count: total - items.length })}
+        </p>
       ) : null}
     </div>
   );
@@ -157,7 +171,9 @@ export function AdminDashboardSection() {
   const { data: user } = useAuthUser();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   // Must stay above the early returns below: hooks cannot be skipped between renders.
-  const { data: items, isLoading: itemsLoading } = useAttentionItems(selectedKey as AttentionKey | null);
+  const { data: items, isLoading: itemsLoading } = useAttentionItems(
+    selectedKey as AttentionKey | null
+  );
 
   const allUserRoles = new Set([
     ...(user?.roleName ? [user.roleName] : []),
@@ -256,7 +272,7 @@ export function AdminDashboardSection() {
               key={a.key}
               type="button"
               onClick={() => setSelectedKey(a.key)}
-              className="bg-accent cursor-pointer  hover:bg-accent/70 rounded-full border px-3 py-1 text-xs font-medium">
+              className="bg-accent hover:bg-accent/70 cursor-pointer rounded-full border px-3 py-1 text-xs font-medium">
               {t(a.key)}: <span className="font-bold tabular-nums">{a.value}</span>
             </button>
           ))}

@@ -14,7 +14,8 @@ interface Props {
   onMarkDone: (id: string) => void;
 }
 
-const daysLate = (dueAt: string) => Math.floor((Date.now() - new Date(dueAt).getTime()) / 86_400_000);
+const daysLate = (dueAt: string) =>
+  Math.floor((Date.now() - new Date(dueAt).getTime()) / 86_400_000);
 
 export function MyTasksList({ tasks, isLoading, onMarkDone }: Props) {
   const t = useTranslations('Academics');
@@ -26,9 +27,13 @@ export function MyTasksList({ tasks, isLoading, onMarkDone }: Props) {
     <ul className="divide-y rounded-lg border">
       {tasks.map((task) => (
         <li key={task._id} className="flex items-center justify-between gap-4 p-4">
-          <Link href={ROUTE_ORG_ACADEMICS_GROUP(task.groupId)} className="min-w-0 flex-1 space-y-1 hover:opacity-80">
+          <Link
+            href={ROUTE_ORG_ACADEMICS_GROUP(task.groupId)}
+            className="min-w-0 flex-1 space-y-1 hover:opacity-80">
             <p className="font-medium underline-offset-2 hover:underline">{task.groupName}</p>
-            <p className="text-sm font-medium">{t(`tasks.readinessKey.${task.readinessKey}.title` as 'tasks.title')}</p>
+            <p className="text-sm font-medium">
+              {t(`tasks.readinessKey.${task.readinessKey}.title` as 'tasks.title')}
+            </p>
             <p className="text-muted-foreground text-sm">
               {t(`tasks.readinessKey.${task.readinessKey}.description` as 'tasks.title')}
             </p>
@@ -48,7 +53,9 @@ export function MyTasksList({ tasks, isLoading, onMarkDone }: Props) {
             </dl>
             <p className="text-muted-foreground text-xs">
               {t('tasks.due', { date: new Date(task.dueAt).toLocaleDateString() })}
-              {daysLate(task.dueAt) > 0 ? ` · ${t('tasks.overdueBy', { days: daysLate(task.dueAt) })}` : ''}
+              {daysLate(task.dueAt) > 0
+                ? ` · ${t('tasks.overdueBy', { days: daysLate(task.dueAt) })}`
+                : ''}
             </p>
           </Link>
           <div className="flex shrink-0 items-center gap-2">

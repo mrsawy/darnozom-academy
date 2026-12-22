@@ -24,7 +24,11 @@ describe('TaskClosingService.closeDoneItems', () => {
     const { service, taskModel } = makeService(2);
     await expect(service.closeDoneItems(group(), NOW)).resolves.toBe(2);
     expect(taskModel.updateMany).toHaveBeenCalledWith(
-      { groupId: GROUP, status: TaskStatus.OPEN, readinessKey: { $in: [...Object.values(ReadinessKey).filter((k) => k !== ReadinessKey.MINIMUM_STUDENTS), ReadinessKey.MINIMUM_STUDENTS] } },
+      {
+        groupId: GROUP,
+        status: TaskStatus.OPEN,
+        readinessKey: { $in: [...Object.values(ReadinessKey).filter((k) => k !== ReadinessKey.MINIMUM_STUDENTS), ReadinessKey.MINIMUM_STUDENTS] },
+      },
       { $set: { status: TaskStatus.DONE, closedAt: NOW, closedReason: TaskClosedReason.ITEM_DONE } }
     );
   });
@@ -44,7 +48,6 @@ describe('TaskClosingService.closeDoneItems', () => {
     await expect(service.closeDoneItems(nothingDone, NOW)).resolves.toBe(0);
     expect(taskModel.updateMany).not.toHaveBeenCalled();
   });
-
 });
 
 describe('TaskClosingService.closeAll', () => {
@@ -65,5 +68,4 @@ describe('TaskClosingService.closeAll', () => {
     expect(update.$set['closedReason']).toBe(TaskClosedReason.GROUP_CANCELLED);
     expect(update.$set['status']).toBe(TaskStatus.CANCELLED);
   });
-
 });

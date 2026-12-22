@@ -11,9 +11,7 @@ type GroupForClosing = ReadinessInput & { _id: Types.ObjectId };
 
 @Injectable()
 export class TaskClosingService {
-  constructor(
-    @InjectModel(Task.name) private readonly taskModel: Model<Task>
-  ) {}
+  constructor(@InjectModel(Task.name) private readonly taskModel: Model<Task>) {}
 
   /** Closes the open tasks whose readiness item is now done. Returns how many closed (spec §5.2). */
   async closeDoneItems(group: GroupForClosing, now: Date): Promise<number> {
