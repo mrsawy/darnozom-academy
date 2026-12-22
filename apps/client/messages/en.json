@@ -7757,6 +7757,7 @@
       "previewTime": "Start time",
       "previewDuration": "Duration (minutes)",
       "previewSave": "Save",
+      "previewKeep": "Cancel",
       "courseLocked": "This session has been held, so its course can no longer be changed.",
       "title": "Sessions",
       "empty": "No sessions yet.",

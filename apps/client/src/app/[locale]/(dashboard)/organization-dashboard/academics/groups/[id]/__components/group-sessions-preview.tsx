@@ -3,6 +3,17 @@
 import { useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/atoms/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/atoms/alert-dialog';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
 import {
   Dialog,
@@ -42,6 +53,41 @@ const toItem = ({ date, startTime, durationMinutes }: PreviewSession): PlanItem 
   startTime,
   durationMinutes,
 });
+
+function ConfirmButton({
+  label,
+  message,
+  variant,
+  disabled,
+  onConfirm,
+}: {
+  label: string;
+  message: string;
+  variant: 'outline' | 'destructive';
+  disabled: boolean;
+  onConfirm: () => void;
+}) {
+  const t = useTranslations('Academics');
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button type="button" variant={variant} size="sm" disabled={disabled}>
+          {label}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{label}</AlertDialogTitle>
+          <AlertDialogDescription>{message}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t('sessions.previewKeep')}</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>{label}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
 
 function EditSessionDialog({
   session,
@@ -176,16 +222,13 @@ export function GroupSessionsPreview({
           <CardDescription>{t('sessions.previewHint')}</CardDescription>
         </div>
         {canManage && hasPlan ? (
-          <Button
-            type="button"
+          <ConfirmButton
+            label={t('sessions.previewReset')}
+            message={t('sessions.previewResetConfirm')}
             variant="outline"
-            size="sm"
             disabled={savePlan.isPending}
-            onClick={() => {
-              if (globalThis.confirm(t('sessions.previewResetConfirm'))) save([]);
-            }}>
-            {t('sessions.previewReset')}
-          </Button>
+            onConfirm={() => save([])}
+          />
         ) : null}
       </CardHeader>
       <CardContent>
@@ -220,21 +263,13 @@ export function GroupSessionsPreview({
                             save(sessions.map((x, i) => (i === index ? item : toItem(x))))
                           }
                         />
-                        <Button
+                        <ConfirmButton
+                          label={t('sessions.previewDelete')}
+                          message={t('sessions.previewDeleteConfirm', { number: s.sequence })}
                           variant="destructive"
-                          size="sm"
                           disabled={savePlan.isPending || sessions.length <= 1}
-                          onClick={() => {
-                            if (
-                              globalThis.confirm(
-                                t('sessions.previewDeleteConfirm', { number: s.sequence })
-                              )
-                            ) {
-                              save(sessions.filter((_, i) => i !== index).map(toItem));
-                            }
-                          }}>
-                          {t('sessions.previewDelete')}
-                        </Button>
+                          onConfirm={() => save(sessions.filter((_, i) => i !== index).map(toItem))}
+                        />
                       </div>
                     </TableCell>
                   ) : null}

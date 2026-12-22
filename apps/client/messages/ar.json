@@ -7757,6 +7757,7 @@
       "previewTime": "وقت البدء",
       "previewDuration": "المدة (بالدقائق)",
       "previewSave": "حفظ",
+      "previewKeep": "إلغاء",
       "courseLocked": "انعقدت هذه الحصة، لذلك لا يمكن تغيير دورتها بعد الآن.",
       "title": "الجلسات",
       "empty": "لا توجد جلسات بعد.",
