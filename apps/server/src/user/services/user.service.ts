@@ -16,7 +16,7 @@ import type { UserCsvExportPage } from '../dto/user-csv.dto';
 import { User, UserDocument } from '../entities/user.entity';
 import * as bcrypt from 'bcrypt';
 import { handleError } from '../../utils/errorHandling';
-import { buildUserSearch } from '../utils/user-search.util';
+import { fuzzyUserIds } from '../utils/fuzzy-user-search';
 import { CreateUserDto, UpdateUserDto } from '@darnozom/shared-types/dto';
 import { AcademicsErrors, getAdditionalRolesViolation, Roles, UserErrors, UserSuccessMessages } from '@darnozom/shared-types';
 import { INSTRUCTOR_CATEGORY_CHANGED_EVENT, InstructorCategoryChangedEvent } from '../../category/events/category-count.events';
@@ -317,8 +317,9 @@ export class UserService {
     }) as mongoose.RootFilterQuery<User> & Record<string, unknown>;
 
     if (options.search?.trim()) {
-      const search = buildUserSearch(options.search);
-      if (search) paginateQuery.$and = [...((paginateQuery.$and as unknown[] | undefined) ?? []), ...search.$and];
+      // Typos allowed: the users of this organization (within the other filters) that fit the text.
+      const ids = await fuzzyUserIds(this.userModel, paginateQuery, options.search, 1000);
+      paginateQuery.$and = [...((paginateQuery.$and as unknown[] | undefined) ?? []), { _id: { $in: ids } }];
     }
 
     const { search: _search, ...restOptions } = options;

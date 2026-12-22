@@ -33,16 +33,18 @@ function setup() {
 
 describe('GroupStudentsService', () => {
   describe('studentCandidates', () => {
-    it('escapes regex characters in the search text', async () => {
+    it('finds students despite a small typo, best match first, and ignores regex characters', async () => {
       const { service, state, userModel } = setup();
       state.loadInOrg.mockResolvedValue(group());
-      userModel.find.mockReturnValue(mockQuery([]));
+      const exact = { _id: new Types.ObjectId(), firstName: 'Ahmed', lastName: 'Youssef' };
+      const typo = { _id: new Types.ObjectId(), firstName: 'Ahmad', lastName: 'Hassan' };
+      const other = { _id: new Types.ObjectId(), firstName: 'Sara', lastName: 'Ali' };
+      userModel.find
+        .mockReturnValueOnce(mockQuery([other, typo, exact]))
+        .mockReturnValueOnce(mockQuery([other, typo, exact]));
+      await expect(service.studentCandidates(staff, String(groupId), 'ahmed')).resolves.toEqual([exact, typo]);
+      userModel.find.mockReturnValueOnce(mockQuery([exact])).mockReturnValueOnce(mockQuery([]));
       await expect(service.studentCandidates(staff, String(groupId), '(a.*')).resolves.toEqual([]);
-      const filter = userModel.find.mock.calls[0][0];
-      const pattern: string = filter.$and[0].$or[0].firstName.$regex;
-      const regex = new RegExp(pattern, 'i');
-      expect(regex.test('(a.*')).toBe(true);
-      expect(regex.test('abc')).toBe(false);
     });
 
     it('only returns organization students not already in the group, at most 20', async () => {

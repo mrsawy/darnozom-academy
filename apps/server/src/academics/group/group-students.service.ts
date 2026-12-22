@@ -4,7 +4,7 @@ import { FilterQuery, Model, Types } from 'mongoose';
 import { AcademicsErrors, CertificateErrors, FinalResult, GroupPaymentStatus, GroupStatus, GroupStudentStatus, Roles } from '@darnozom/shared-types';
 import { User } from 'src/user/entities/user.entity';
 import { AcademicsActor } from '../common/actor';
-import { buildUserSearch } from '../../user/utils/user-search.util';
+import { fuzzyUserIds } from '../../user/utils/fuzzy-user-search';
 import { Group } from './entities/group.entity';
 import { GroupStateService } from './group-state.service';
 import { GroupLean, GroupView } from './group.types';
@@ -33,8 +33,13 @@ export class GroupStudentsService {
       _id: { $nin: group.students.map((s) => s.studentId) },
     };
     const text = q?.trim();
-    const search = buildUserSearch(text);
-    if (search) filter.$and = search.$and;
+    if (text) {
+      // Typos allowed: rank the organization's students by how well they match, best first.
+      const ids = await fuzzyUserIds(this.userModel, filter, text, CANDIDATE_LIMIT);
+      const found = await this.userModel.find({ _id: { $in: ids } }).select('_id firstName lastName username email phone').lean().exec();
+      const byId = new Map(found.map((user) => [String(user._id), user]));
+      return ids.flatMap((id) => byId.get(String(id)) ?? []);
+    }
     return this.userModel.find(filter).select('_id firstName lastName username email phone').limit(CANDIDATE_LIMIT).lean().exec();
   }
 
