@@ -45,7 +45,7 @@ function AboutHeroSection() {
           fill
           className="object-cover"
           sizes="(max-width: 1024px) 100vw, 600px"
-          priority
+          preload
         />
       </div>
     </section>

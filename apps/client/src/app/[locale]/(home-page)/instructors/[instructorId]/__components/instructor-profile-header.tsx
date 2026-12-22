@@ -41,7 +41,7 @@ function InstructorProfileHeader({ instructor }: Props) {
               alt={`${instructor.firstName} ${instructor.lastName}`}
               fill
               className="object-cover"
-              priority
+              preload
             />
           </div>
 

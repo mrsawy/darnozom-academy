@@ -83,12 +83,9 @@ export function LoginForm({
 
   return (
     <div className={cn('flex flex-col gap-5', withImage ? '' : 'container max-w-6xl', className)}>
-      <Card className="overflow-hidden rounded-3xl border-emerald-200/80 bg-white/95 p-0 shadow-xl shadow-emerald-950/10 backdrop-blur-sm dark:border-emerald-900/50 dark:bg-card">
+      <Card className="dark:bg-card overflow-hidden rounded-3xl border-emerald-200/80 bg-white/95 p-0 shadow-xl shadow-emerald-950/10 backdrop-blur-sm dark:border-emerald-900/50">
         <CardContent
-          className={cn(
-            'grid gap-0 p-0',
-            withImage ? 'md:grid-cols-12' : 'md:grid-cols-1'
-          )}>
+          className={cn('grid gap-0 p-0', withImage ? 'md:grid-cols-12' : 'md:grid-cols-1')}>
           {withImage ? (
             <div className="w-full overflow-hidden bg-emerald-50/70 md:hidden dark:bg-emerald-950/40">
               <Image
@@ -96,7 +93,7 @@ export function LoginForm({
                 alt={tCommon('authImageAlt')}
                 width={1408}
                 height={768}
-                priority
+                preload
                 className="h-auto w-full object-contain"
               />
             </div>
@@ -133,7 +130,7 @@ export function LoginForm({
               <Input
                 id="identifier"
                 placeholder={t('identifierPlaceholder')}
-                className="lg:placeholder:text-medium lg:text-medium h-11 rounded-xl border-emerald-200/80 bg-white text-sm placeholder:text-sm focus-visible:border-emerald-600 focus-visible:ring-emerald-600/20 dark:border-emerald-900/60 dark:bg-background"
+                className="lg:placeholder:text-medium lg:text-medium dark:bg-background h-11 rounded-xl border-emerald-200/80 bg-white text-sm placeholder:text-sm focus-visible:border-emerald-600 focus-visible:ring-emerald-600/20 dark:border-emerald-900/60"
                 dir="ltr"
                 {...register('identifier')}
               />
@@ -155,7 +152,7 @@ export function LoginForm({
               </div>
               <PasswordInput
                 id="password"
-                className="lg:placeholder:text-medium lg:text-medium h-11 rounded-xl border-emerald-200/80 bg-white text-sm placeholder:text-sm focus-visible:border-emerald-600 focus-visible:ring-emerald-600/20 dark:border-emerald-900/60 dark:bg-background"
+                className="lg:placeholder:text-medium lg:text-medium dark:bg-background h-11 rounded-xl border-emerald-200/80 bg-white text-sm placeholder:text-sm focus-visible:border-emerald-600 focus-visible:ring-emerald-600/20 dark:border-emerald-900/60"
                 placeholder={t('passwordPlaceholder')}
                 {...register('password')}
               />
@@ -186,14 +183,14 @@ export function LoginForm({
                 alt={tCommon('authImageAlt')}
                 width={1408}
                 height={768}
-                priority
+                preload
                 className="h-auto w-full rounded-2xl object-contain shadow-md"
               />
             </div>
           ) : null}
         </CardContent>
       </Card>
-      <div className="text-muted-foreground *:[a]:hover:text-emerald-700 text-center text-xs text-balance *:[a]:underline *:[a]:underline-offset-4">
+      <div className="text-muted-foreground text-center text-xs text-balance *:[a]:underline *:[a]:underline-offset-4 *:[a]:hover:text-emerald-700">
         {t('termsFooter')} <Link href={ROUTE_TERMS}>{tCommon('termsOfService')}</Link>{' '}
         {tCommon('termsAnd')} <Link href={ROUTE_PRIVACY}>{tCommon('privacyPolicy')}</Link>.
       </div>

@@ -16,18 +16,22 @@ export function SidebarVisibilityForm({ user }: { user?: IUser | null }) {
 
   // Every top-level entry this user is allowed to see (permission/role filtered).
   const items = [...data.navMain, ...data.navSecondary].filter(
-    (item) => !SIDEBAR_ALWAYS_VISIBLE.includes(item.key) && isNavItemVisible(item, user ?? undefined)
+    (item) =>
+      !SIDEBAR_ALWAYS_VISIBLE.includes(item.key) && isNavItemVisible(item, user ?? undefined)
   );
 
   return (
     <Card className="divide-y">
-      {items.length === 0 && <p className="p-4 text-muted-foreground">{tS('empty')}</p>}
+      {items.length === 0 && <p className="text-muted-foreground p-4">{tS('empty')}</p>}
       {items.map((item) => {
         const id = `sidebar-toggle-${item.key}`;
         return (
-          <label key={item.key} htmlFor={id} className="flex cursor-pointer items-center justify-between gap-4 p-4">
+          <label
+            key={item.key}
+            htmlFor={id}
+            className="flex cursor-pointer items-center justify-between gap-4 p-4">
             <span className="font-medium">{t(item.titleKey)}</span>
-            <span className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span className="text-muted-foreground flex items-center gap-2 text-sm">
               {isVisible(item.key) ? tS('shown') : tS('hidden')}
               <Switch
                 id={id}

@@ -129,8 +129,8 @@ const ARCHIVED_MARKETING_PREFIXES = [
   '/instructor',
 ];
 
-function isArchivedMarketingRoute(pathWithoutLocale: string): boolean {
-  const clean = pathWithoutLocale || '/';
+function isArchivedMarketingRoute(pathWithoutLocale = '/'): boolean {
+  const clean = pathWithoutLocale === '' ? '/' : pathWithoutLocale;
   if (clean === '/') return true;
   return ARCHIVED_MARKETING_PREFIXES.some(
     (prefix) => clean === prefix || clean.startsWith(`${prefix}/`)

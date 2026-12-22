@@ -10,12 +10,13 @@ import {
 
 type Overrides = Record<string, boolean>;
 
-const storageKey = (userId?: string) => `${SIDEBAR_VISIBILITY_STORAGE_PREFIX}:${userId ?? 'anonymous'}`;
+const storageKey = (userId?: string) =>
+  `${SIDEBAR_VISIBILITY_STORAGE_PREFIX}:${userId ?? 'anonymous'}`;
 
 function readOverrides(userId?: string): Overrides {
-  if (typeof window === 'undefined') return {};
+  if (globalThis.window === undefined) return {};
   try {
-    const raw = window.localStorage.getItem(storageKey(userId));
+    const raw = globalThis.localStorage.getItem(storageKey(userId));
     return raw ? (JSON.parse(raw) as Overrides) : {};
   } catch {
     return {};
@@ -29,11 +30,11 @@ export function useSidebarVisibility(userId?: string) {
   useEffect(() => {
     const sync = () => setOverrides(readOverrides(userId));
     sync();
-    window.addEventListener(SIDEBAR_VISIBILITY_EVENT, sync);
-    window.addEventListener('storage', sync);
+    globalThis.addEventListener(SIDEBAR_VISIBILITY_EVENT, sync);
+    globalThis.addEventListener('storage', sync);
     return () => {
-      window.removeEventListener(SIDEBAR_VISIBILITY_EVENT, sync);
-      window.removeEventListener('storage', sync);
+      globalThis.removeEventListener(SIDEBAR_VISIBILITY_EVENT, sync);
+      globalThis.removeEventListener('storage', sync);
     };
   }, [userId]);
 
@@ -48,8 +49,8 @@ export function useSidebarVisibility(userId?: string) {
   const setVisible = useCallback(
     (key: string, visible: boolean) => {
       const next = { ...readOverrides(userId), [key]: visible };
-      window.localStorage.setItem(storageKey(userId), JSON.stringify(next));
-      window.dispatchEvent(new Event(SIDEBAR_VISIBILITY_EVENT));
+      globalThis.localStorage.setItem(storageKey(userId), JSON.stringify(next));
+      globalThis.dispatchEvent(new Event(SIDEBAR_VISIBILITY_EVENT));
     },
     [userId]
   );
