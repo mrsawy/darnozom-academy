@@ -7,7 +7,8 @@ import { UpdateCategoryDto } from './dto/update-category.dto';
 import { Category } from './entities/category.entity';
 import { CategoryWithChildren } from '../utils/types/CategoryWithChildren';
 import { PaginateOptionsWithSearch } from '../utils/types/PaginateOptionsWithSearch';
-import { applyUpdateWithApproval, buildApprovedFilter, escapeRegex } from '../utils/approval.utils';
+import { applyUpdateWithApproval, buildApprovedFilter } from '../utils/approval.utils';
+import { buildTextSearch } from '../utils/text-search';
 import { convertObjectValuesToObjectId } from 'src/utils/ObjectId.utils';
 import { NOT_DELETED_FILTER, buildSoftDeleteSet, withNotDeletedFilter } from 'src/utils/soft-delete';
 
@@ -149,10 +150,8 @@ export class CategoryService {
     if (approvedOnly) {
       Object.assign(filters, buildApprovedFilter());
     }
-    if (options.search) {
-      const escaped = escapeRegex(options.search);
-      filters.$or = [{ name: { $regex: escaped, $options: 'i' } }, { description: { $regex: escaped, $options: 'i' } }];
-    }
+    const search = buildTextSearch(options.search, ['name', 'description']);
+    if (search) Object.assign(filters, search);
     return await this.categoryModel.paginate(filters, options);
   }
 
@@ -180,10 +179,8 @@ export class CategoryService {
       publishStatus: PublishStatus.PUBLISHED,
       activeStatus: ActiveStatus.ACTIVE,
     });
-    if (options.search) {
-      const escaped = escapeRegex(options.search);
-      filters.$or = [{ name: { $regex: escaped, $options: 'i' } }, { description: { $regex: escaped, $options: 'i' } }];
-    }
+    const search = buildTextSearch(options.search, ['name', 'description']);
+    if (search) Object.assign(filters, search);
     return await this.categoryModel.paginate(filters, {
       ...options,
       select: 'name description organizationId coursesCount instructorsCount',
@@ -227,12 +224,11 @@ export class CategoryService {
     // Walk UP from every matching node to its root so the full parent tree is returned.
     const searchTrimmed = options.search?.trim();
     if (searchTrimmed && orgObjectId) {
-      const escaped = escapeRegex(searchTrimmed);
       const searchFilter: RootFilterQuery<Category> = withNotDeletedFilter({
         organizationId: orgObjectId,
         publishStatus: PublishStatus.PUBLISHED,
         activeStatus: ActiveStatus.ACTIVE,
-        $or: [{ name: { $regex: escaped, $options: 'i' } }, { description: { $regex: escaped, $options: 'i' } }],
+        ...buildTextSearch(searchTrimmed, ['name', 'description']),
       });
 
       // Step 1 – find unique root IDs whose subtree contains at least one match.

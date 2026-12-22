@@ -24,12 +24,12 @@ describe('buildInstructorMatch', () => {
     expect(buildInstructorMatch({})).toEqual({});
   });
 
-  it('builds an escaped search across name/email/username/phone', () => {
+  it('builds an escaped, typo-tolerant search across name/email/username', () => {
     const match = buildInstructorMatch({ search: 'a.b*c' });
     const [word] = (match.$and as { $or: { firstName?: { $regex: string } }[] }[]) ?? [];
-    expect(word.$or).toHaveLength(5);
+    expect(word.$or).toHaveLength(4);
     // Regex metacharacters must be escaped so the term is matched literally.
-    expect(word.$or[0].firstName?.$regex).toBe(String.raw`a\.b\*c`);
+    expect(word.$or[0].firstName?.$regex).toContain(String.raw`a\.b\*c`);
   });
 
   it('ignores blank search', () => {

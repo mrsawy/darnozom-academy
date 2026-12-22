@@ -7,7 +7,8 @@ import { BillingCycle } from 'src/utils/enums/billingCycle.enum';
 import { CurrencyService } from 'src/currency/currency.service';
 import { FileService } from 'src/file/file.service';
 import { ICourseFilters } from 'src/utils/types/CourseFilters';
-import { APPROVED_STATUSES, buildApprovedFilter, applyUpdateWithApproval, escapeRegex } from 'src/utils/approval.utils';
+import { APPROVED_STATUSES, buildApprovedFilter, applyUpdateWithApproval } from 'src/utils/approval.utils';
+import { typoTolerantPattern } from 'src/utils/text-search';
 import { COURSE_CATEGORY_CHANGED_EVENT, CourseCategoryChangedEvent } from 'src/category/events/category-count.events';
 import { assertOrgApproved, isOrgApproved } from 'src/utils/verification.utils';
 import { Category } from 'src/category/entities/category.entity';
@@ -169,45 +170,34 @@ export class CourseService {
 
     // Handle search functionality
     if (search?.trim()) {
-      const searchRegex = new RegExp(escapeRegex(search.trim()), 'i');
-      const searchOr: mongoose.RootFilterQuery<Course>[] = [
-        { name: searchRegex },
-        { description: searchRegex },
-        { shortDescription: searchRegex },
-        { learningObjectives: { $elemMatch: { $regex: searchRegex } } },
-      ];
-
+      // Every word has to appear (one typo allowed) in the course text, its category or its instructor.
+      const words = search.trim().split(/\s+/).filter(Boolean);
       const UserModel = this.connection.model('User');
-      const [matchingCategories, matchingInstructors] = await Promise.all([
-        this.categoryModel.find({ name: searchRegex }).select('_id').limit(50).lean(),
-        UserModel.find({
-          $or: [{ username: searchRegex }, { firstName: searchRegex }, { lastName: searchRegex }],
+      const wordConditions = await Promise.all(
+        words.map(async (word) => {
+          const pattern = { $regex: typoTolerantPattern(word), $options: 'i' };
+          const [matchingCategories, matchingInstructors] = await Promise.all([
+            this.categoryModel.find({ name: pattern }).select('_id').limit(50).lean(),
+            UserModel.find({ $or: [{ username: pattern }, { firstName: pattern }, { lastName: pattern }] })
+              .select('_id')
+              .limit(50)
+              .lean<{ _id: mongoose.Types.ObjectId }[]>(),
+          ]);
+          const wordOr: mongoose.RootFilterQuery<Course>[] = [
+            { name: pattern },
+            { description: pattern },
+            { shortDescription: pattern },
+            { learningObjectives: pattern },
+          ];
+          if (matchingCategories.length > 0) wordOr.push({ categoriesIds: { $in: matchingCategories.map((category) => category._id) } });
+          if (matchingInstructors.length > 0) {
+            const ids = matchingInstructors.map((user) => user._id);
+            wordOr.push({ instructorId: { $in: ids } }, { coInstructorsIds: { $in: ids } });
+          }
+          return { $or: wordOr };
         })
-          .select('_id')
-          .limit(50)
-          .lean<{ _id: mongoose.Types.ObjectId }[]>(),
-      ]);
-
-      if (matchingCategories.length > 0) {
-        searchOr.push({
-          categoriesIds: { $in: matchingCategories.map((category) => category._id) },
-        });
-      }
-
-      if (matchingInstructors.length > 0) {
-        const matchedInstructorIds = matchingInstructors.map((user) => user._id);
-        searchOr.push({ instructorId: { $in: matchedInstructorIds } }, { coInstructorsIds: { $in: matchedInstructorIds } });
-      }
-
-      const existingOr = Array.isArray(query.$or) ? (query.$or as mongoose.RootFilterQuery<Course>[]) : undefined;
-
-      if (existingOr && existingOr.length > 0) {
-        const existingAnd = Array.isArray(query.$and) ? (query.$and as mongoose.RootFilterQuery<Course>[]) : [];
-        query.$and = [...existingAnd, { $or: existingOr }, { $or: searchOr }];
-        delete query.$or;
-      } else {
-        query.$or = searchOr;
-      }
+      );
+      query.$and = [...(Array.isArray(query.$and) ? (query.$and as mongoose.RootFilterQuery<Course>[]) : []), ...wordConditions];
     }
 
     // Handle price filtering

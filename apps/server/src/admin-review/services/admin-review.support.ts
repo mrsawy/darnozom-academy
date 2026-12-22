@@ -7,7 +7,8 @@ import { Course } from 'src/course/entities/course.entity';
 import { User } from 'src/user/entities/user.entity';
 import { FileService } from 'src/file/file.service';
 import { SubscriptionService } from 'src/subscription/services/subscription.service';
-import { IApprovableDocument, mergeApproval, rejectApproval, escapeRegex } from 'src/utils/approval.utils';
+import { IApprovableDocument, mergeApproval, rejectApproval } from 'src/utils/approval.utils';
+import { buildTextSearch } from 'src/utils/text-search';
 import type { AdminPaginateDto } from '../dto/admin-paginate.dto';
 import type { IBulkActionResult } from './admin-review.types';
 
@@ -58,9 +59,7 @@ export class AdminReviewSupport {
   }
 
   buildSearchFilter<T>(search: string | undefined, fields: string[]): FilterQuery<T> {
-    if (!search?.trim()) return {};
-    const regex = new RegExp(escapeRegex(search.trim()), 'i');
-    return { $or: fields.map((f) => ({ [f]: regex })) } as FilterQuery<T>;
+    return (buildTextSearch(search, fields) ?? {}) as FilterQuery<T>;
   }
 
   extractFileKeys(obj: Record<string, unknown> | null | undefined): string[] {

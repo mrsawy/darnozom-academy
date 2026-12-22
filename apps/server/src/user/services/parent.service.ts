@@ -18,6 +18,7 @@ import { CreateChildDto } from '../dto/create-child.dto';
 import { UpdateChildDto } from '../dto/update-child.dto';
 import { CreateParentForStudentDto } from '../dto/create-parent-for-student.dto';
 import { UserService } from './user.service';
+import { matchesText } from 'src/utils/text-search';
 import { WalletService } from 'src/wallet/wallet.service';
 import { FamilyReassignService } from 'src/billing/family/family-reassign.service';
 
@@ -441,13 +442,10 @@ export class ParentService {
     }
     const dateFrom = filters.dateFrom ? new Date(filters.dateFrom) : null;
     const dateTo = filters.dateTo ? new Date(filters.dateTo) : null;
-    const searchLower = filters.search?.trim().toLowerCase() ?? '';
+    const searchText = filters.search?.trim() ?? '';
 
     return enrollments.filter((e) => {
-      if (searchLower) {
-        const title = (e.courseTitle ?? '').toLowerCase();
-        if (!title.includes(searchLower)) return false;
-      }
+      if (searchText && !matchesText(searchText, e.courseTitle ?? '')) return false;
       if (dateFrom ?? dateTo) {
         const enrolledAt = e.enrolledAt ? new Date(e.enrolledAt).getTime() : 0;
         const lastAt = e.lastAccessedAt ? new Date(e.lastAccessedAt).getTime() : 0;

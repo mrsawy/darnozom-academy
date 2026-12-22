@@ -1,4 +1,4 @@
-import { buildUserSearch } from './user-search.util';
+import { buildTextSearch } from '../../utils/text-search';
 
 /**
  * Flat, transport-agnostic instructor filter input. Both the HTTP and NATS
@@ -30,7 +30,8 @@ export function buildInstructorMatch(input: InstructorFilterInput): Record<strin
   const match: Record<string, unknown> = {};
 
   if (input.search && input.search.trim().length > 0) {
-    const search = buildUserSearch(input.search);
+    // The public list never matches on phone numbers.
+    const search = buildTextSearch(input.search, ['firstName', 'lastName', 'email', 'username']);
     if (search) match.$and = search.$and;
   }
 

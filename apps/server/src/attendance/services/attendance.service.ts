@@ -18,7 +18,7 @@ import { User } from 'src/user/entities/user.entity';
 import { AccessType } from 'src/enrollment/enum/accessType.enum';
 import { SubscriptionStatus } from 'src/utils/enums/subscriptionStatus.enum';
 import { EnrollmentErrors, StudentCourseHistory, StudentScheduledCourse } from '@darnozom/shared-types';
-import { escapeRegex } from 'src/utils/approval.utils';
+import { buildUserSearch } from 'src/user/utils/user-search.util';
 import {
   BulkAttendanceResult,
   StudentReportRow,
@@ -149,8 +149,8 @@ export class AttendanceService {
 
     const search = query.search?.trim();
     if (search) {
-      const regex = new RegExp(escapeRegex(search), 'i');
-      const or: Record<string, unknown>[] = [{ firstName: regex }, { lastName: regex }, { email: regex }, { phone: regex }];
+      const byText = buildUserSearch(search);
+      const or: Record<string, unknown>[] = byText ? [{ $and: byText.$and }] : [];
       if (Types.ObjectId.isValid(search)) or.push({ _id: new Types.ObjectId(search) });
       userFilter.$and = [{ _id: { $in: rosterObjectIds } }, { $or: or }];
       delete userFilter._id;
