@@ -8164,6 +8164,18 @@
       "allStatuses": "All statuses",
       "allTypes": "All types",
       "allGroups": "All groups",
+      "filters": {
+        "payers": "Payers",
+        "students": "Students",
+        "groups": "Groups",
+        "statuses": "Statuses",
+        "types": "Types",
+        "none": "No match"
+      },
+      "markPaid": "Mark as paid",
+      "markPaidTitle": "Mark this subscription as paid?",
+      "markPaidBody": "A payment of {amount} will be recorded as received, so nothing is left owed on this subscription.",
+      "markPaidKeep": "Cancel",
       "payers": {
         "ALL": "All payers",
         "PARENT": "Parents",

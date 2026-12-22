@@ -1,26 +1,51 @@
 'use client';
 
-import { useDeferredValue, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { BillingSubscriptionStatus, SubscriptionType } from '@darnozom/shared-types';
 import { Card, CardContent } from '@/components/atoms/card';
-import { Input } from '@/components/atoms/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/atoms/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/atoms/tabs';
-import { useGroups } from '@/lib/hooks/academics/use-academics.hook';
 import { useAllSubscriptions } from '@/lib/hooks/billing/use-billing.hook';
 import { formatMoney } from '@/lib/utils/billing/format-money';
-import type { ListSubscriptionsQuery } from '@/lib/types/billing/billing';
+import type { ISubscriptionOverviewRow } from '@/lib/types/billing/billing';
+import { FilterMultiSelect } from './__components/filter-multi-select';
 import { SubscriptionsTable } from './__components/subscriptions-table';
 
 const ALL = 'ALL';
 type Holder = typeof ALL | 'PARENT' | 'STUDENT';
+
+/** Per currency, never summed across currencies: there is no exchange rate here. */
+function totalsOf(rows: ISubscriptionOverviewRow[]) {
+  const byCurrency = new Map<
+    ISubscriptionOverviewRow['currency'],
+    {
+      currency: ISubscriptionOverviewRow['currency'];
+      activeCount: number;
+      activeAmountMinor: number;
+      outstandingMinor: number;
+    }
+  >();
+  for (const row of rows) {
+    const total = byCurrency.get(row.currency) ?? {
+      currency: row.currency,
+      activeCount: 0,
+      activeAmountMinor: 0,
+      outstandingMinor: 0,
+    };
+    if (row.status === BillingSubscriptionStatus.ACTIVE) {
+      total.activeCount += 1;
+      total.activeAmountMinor += row.amountMinor;
+    }
+    total.outstandingMinor += row.outstandingMinor;
+    byCurrency.set(row.currency, total);
+  }
+  return [...byCurrency.values()];
+}
+
+const uniqueOptions = (pairs: { id: string; name: string }[]) =>
+  [...new Map(pairs.map((p) => [p.id, { value: p.id, label: p.name }])).values()].toSorted((a, b) =>
+    a.label.localeCompare(b.label)
+  );
 
 export default function AccountingSubscriptionsPage() {
   const t = useTranslations('Accounting.subscriptions');
@@ -28,22 +53,44 @@ export default function AccountingSubscriptionsPage() {
   const locale = useLocale();
 
   const [holder, setHolder] = useState<Holder>(ALL);
-  const [status, setStatus] = useState<string>(ALL);
-  const [type, setType] = useState<string>(ALL);
-  const [groupId, setGroupId] = useState<string>(ALL);
-  const [search, setSearch] = useState('');
-  const deferredSearch = useDeferredValue(search);
+  const [statuses, setStatuses] = useState<string[]>([]);
+  const [types, setTypes] = useState<string[]>([]);
+  const [groupIds, setGroupIds] = useState<string[]>([]);
+  const [payerIds, setPayerIds] = useState<string[]>([]);
+  const [studentIds, setStudentIds] = useState<string[]>([]);
 
-  const query: ListSubscriptionsQuery = {
-    holder: holder === ALL ? undefined : holder,
-    status: status === ALL ? undefined : (status as BillingSubscriptionStatus),
-    type: type === ALL ? undefined : (type as SubscriptionType),
-    groupId: groupId === ALL ? undefined : groupId,
-    search: deferredSearch.trim() || undefined,
-  };
+  const { data, isLoading } = useAllSubscriptions({});
+  const all = data?.rows;
 
-  const { data, isLoading } = useAllSubscriptions(query);
-  const { data: groups = [] } = useGroups({});
+  const payerOptions = useMemo(
+    () => uniqueOptions((all ?? []).map((r) => ({ id: r.familyId, name: r.familyName }))),
+    [all]
+  );
+  const studentOptions = useMemo(
+    () => uniqueOptions((all ?? []).flatMap((r) => r.students)),
+    [all]
+  );
+  const groupOptions = useMemo(() => uniqueOptions((all ?? []).flatMap((r) => r.groups)), [all]);
+
+  const rows = useMemo(() => {
+    const pass = (selected: string[], ok: boolean) => selected.length === 0 || ok;
+    return (all ?? []).filter(
+      (r) =>
+        (holder === ALL || (holder === 'STUDENT') === r.holderIsStudent) &&
+        pass(statuses, statuses.includes(r.status)) &&
+        pass(types, types.includes(r.type)) &&
+        pass(payerIds, payerIds.includes(r.familyId)) &&
+        pass(
+          studentIds,
+          r.students.some((s) => studentIds.includes(s.id))
+        ) &&
+        pass(
+          groupIds,
+          r.groups.some((g) => groupIds.includes(g.id))
+        )
+    );
+  }, [all, holder, statuses, types, payerIds, studentIds, groupIds]);
+  const totals = useMemo(() => totalsOf(rows), [rows]);
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
@@ -54,7 +101,7 @@ export default function AccountingSubscriptionsPage() {
 
       {/* One card per currency: amounts in different currencies are never added together. */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {(data?.totals ?? []).map((total) => (
+        {totals.map((total) => (
           <Card key={total.currency}>
             <CardContent className="space-y-3 pt-6">
               <div className="text-muted-foreground text-xs font-medium">{total.currency}</div>
@@ -86,53 +133,48 @@ export default function AccountingSubscriptionsPage() {
           </TabsList>
         </Tabs>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            className="w-64"
+        <div className="flex flex-wrap items-start gap-3">
+          <FilterMultiSelect
+            options={payerOptions}
+            value={payerIds}
+            onChange={setPayerIds}
+            placeholder={t('filters.payers')}
           />
-          <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>{t('allStatuses')}</SelectItem>
-              <SelectItem value={BillingSubscriptionStatus.ACTIVE}>{tBilling('active')}</SelectItem>
-              <SelectItem value={BillingSubscriptionStatus.ENDED}>{tBilling('ended')}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={type} onValueChange={setType}>
-            <SelectTrigger className="w-44">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>{t('allTypes')}</SelectItem>
-              {Object.values(SubscriptionType).map((s) => (
-                <SelectItem key={s} value={s}>
-                  {tBilling(`type.${s}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={groupId} onValueChange={setGroupId}>
-            <SelectTrigger className="w-52">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>{t('allGroups')}</SelectItem>
-              {groups.map((g) => (
-                <SelectItem key={g._id} value={g._id}>
-                  {g.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <FilterMultiSelect
+            options={studentOptions}
+            value={studentIds}
+            onChange={setStudentIds}
+            placeholder={t('filters.students')}
+          />
+          <FilterMultiSelect
+            options={groupOptions}
+            value={groupIds}
+            onChange={setGroupIds}
+            placeholder={t('filters.groups')}
+          />
+          <FilterMultiSelect
+            options={Object.values(BillingSubscriptionStatus).map((s) => ({
+              value: s,
+              label:
+                s === BillingSubscriptionStatus.ACTIVE ? tBilling('active') : tBilling('ended'),
+            }))}
+            value={statuses}
+            onChange={setStatuses}
+            placeholder={t('filters.statuses')}
+          />
+          <FilterMultiSelect
+            options={Object.values(SubscriptionType).map((s) => ({
+              value: s,
+              label: tBilling(`type.${s}`),
+            }))}
+            value={types}
+            onChange={setTypes}
+            placeholder={t('filters.types')}
+          />
         </div>
       </div>
 
-      <SubscriptionsTable rows={data?.rows ?? []} isLoading={isLoading} />
+      <SubscriptionsTable rows={rows} isLoading={isLoading} />
     </div>
   );
 }

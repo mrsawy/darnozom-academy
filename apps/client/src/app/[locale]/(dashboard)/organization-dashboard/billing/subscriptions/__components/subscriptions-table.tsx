@@ -2,11 +2,22 @@
 
 import { LoadingState } from '@/components/atoms/loading-state';
 import { useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { CheckCircle2, Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Actions, BillingSubscriptionStatus, Subjects } from '@darnozom/shared-types';
 import { Badge } from '@/components/atoms/badge';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/atoms/alert-dialog';
 import { Button } from '@/components/atoms/button';
+import { useRecordOfflinePayment } from '@/lib/hooks/billing/use-billing.hook';
 import { DeleteSubscriptionDialog } from '@/components/organs/billing/delete-subscription-dialog';
 import { EditSubscriptionDialog } from '@/components/organs/billing/edit-subscription-dialog/edit-subscription-dialog';
 import useUserStore from '@/lib/store/userStore';
@@ -38,6 +49,8 @@ export function SubscriptionsTable({
   const canManage = canUser(currentUser, Actions.MANAGE, Subjects.BILLING);
   const [editing, setEditing] = useState<ISubscriptionOverviewRow | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [paying, setPaying] = useState<ISubscriptionOverviewRow | null>(null);
+  const recordPayment = useRecordOfflinePayment();
 
   if (isLoading) {
     return (
@@ -128,6 +141,16 @@ export function SubscriptionsTable({
                 </TableCell>
                 {canManage ? (
                   <TableCell className="space-x-1 whitespace-nowrap">
+                    {row.outstandingMinor > 0 ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={recordPayment.isPending}
+                        onClick={() => setPaying(row)}>
+                        <CheckCircle2 className="size-4" />
+                        {t('markPaid')}
+                      </Button>
+                    ) : null}
                     <Button
                       size="icon"
                       variant="ghost"
@@ -151,6 +174,34 @@ export function SubscriptionsTable({
           })}
         </TableBody>
       </Table>
+      <AlertDialog open={paying !== null} onOpenChange={(open) => !open && setPaying(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('markPaidTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {paying
+                ? t('markPaidBody', {
+                    amount: formatMoney(paying.outstandingMinor, paying.currency, locale),
+                  })
+                : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('markPaidKeep')}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (paying) {
+                  recordPayment.mutate({
+                    subscriptionId: paying._id,
+                    amountMinor: paying.outstandingMinor,
+                  });
+                }
+              }}>
+              {t('markPaid')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {editing ? (
         <EditSubscriptionDialog
           subscription={editing}
