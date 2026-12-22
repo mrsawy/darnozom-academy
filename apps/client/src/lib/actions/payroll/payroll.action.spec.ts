@@ -76,15 +76,6 @@ describe('payroll.action', () => {
     expect(result).toEqual({ _id: 's1' });
   });
 
-  it('approvePayStatement calls payroll.statements.approve', async () => {
-    vi.mocked(createAuthorizedNatsRequest).mockResolvedValue({ _id: 's1' });
-    const result = await payrollAction.approvePayStatement('s1');
-    expect(createAuthorizedNatsRequest).toHaveBeenCalledWith('payroll.statements.approve', {
-      id: 's1',
-    });
-    expect(result).toEqual({ _id: 's1' });
-  });
-
   it('markPayStatementPaid calls payroll.statements.markPaid', async () => {
     const input = { id: 's1', paymentReference: 'REF-001' };
     vi.mocked(createAuthorizedNatsRequest).mockResolvedValue({ _id: 's1' });

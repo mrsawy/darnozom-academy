@@ -108,6 +108,8 @@ export interface IPayStatement {
   status: PayStatementStatus;
   approvedBy?: string;
   approvedAt?: string;
+  /** What has been paid so far; a bonus added after payment makes `total` exceed it. Absent = paid in full. */
+  paidAmount?: number;
   paidBy?: string;
   paidAt?: string;
   paymentReference?: string;

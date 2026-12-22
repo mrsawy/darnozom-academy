@@ -8138,7 +8138,7 @@
   },
   "Payroll": {
     "title": "Teacher Payroll",
-    "subtitle": "Pay each teacher per group, review the month by teacher or by group, then approve and pay",
+    "subtitle": "Pay each teacher per group, review the month by teacher or by group, then mark it as paid. Bonuses can be added before or after payment.",
     "groups": "Groups",
     "invalidRule": "Choose a group and enter a valid rate (a percentage cannot exceed 100).",
     "tabs": {
@@ -8169,8 +8169,7 @@
       "teachers": "Teachers",
       "groups": "Groups",
       "collected": "Collected from subscriptions",
-      "draft": "Draft",
-      "approved": "Approved",
+      "unpaid": "Unpaid",
       "paid": "Paid"
     },
     "group": "Group",
@@ -8268,8 +8267,8 @@
       "REVENUE_SHARE": "Revenue Share (%)"
     },
     "statuses": {
-      "DRAFT": "Draft",
-      "APPROVED": "Approved",
+      "DRAFT": "Unpaid",
+      "APPROVED": "Unpaid",
       "PAID": "Paid"
     },
     "dispute": "Dispute Session",
@@ -8286,6 +8285,8 @@
     "rules": {
       "title": "Certificate Rules",
       "description": "Configure completion rules for {name}",
+    "payBalance": "Pay balance",
+    "balanceDue": "Balance due: {amount}",
       "button": "Certificate Rules",
       "minAttendancePercent": "Minimum Attendance Percentage (%)",
       "minHomeworkAverage": "Minimum Homework Score (1-5)",

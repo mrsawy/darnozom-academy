@@ -9,6 +9,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -16,27 +17,45 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/atoms/dialog';
 import { Currency, GroupPayModel, PayStatementStatus } from '@darnozom/shared-types';
 import { formatPayrollAmount } from '@/lib/utils/payroll/format-payroll';
-import type { IBonusItem, IPayStatement, IPayStatementLine } from '@/lib/types/payroll/payroll';
+import type {
+  IBonusItem,
+  IPayStatement,
+  IPayStatementLine,
+  IPayrollDue,
+} from '@/lib/types/payroll/payroll';
 
 export interface PayStatementsTableProps {
   statements: IPayStatement[];
   isLoading?: boolean;
   onAddBonus?: (statement: IPayStatement) => void;
-  onApprove?: (statementId: string) => void;
   onMarkPaid?: (statement: IPayStatement) => void;
   isInstructorView?: boolean;
   /** Teacher display names by id; the id itself is shown when a name is unknown. */
   teacherNames?: Record<string, string>;
+  /**
+   * Fixed-rate payments with the month of work each pays for and the day it is paid. Those whose month has a
+   * statement fill that row's period and pay date; the rest are listed as upcoming rows in the same table.
+   */
+  payments?: IPayrollDue[];
 }
+
+// Nothing is held back for approval: a statement is unpaid until paid, and a bonus added after payment
+// leaves a balance that can be paid on top.
+const balanceOf = (s: IPayStatement) =>
+  s.status === PayStatementStatus.PAID ? Math.max(0, s.total - (s.paidAmount ?? s.total)) : s.total;
+
+const NO_PAYMENTS: NonNullable<PayStatementsTableProps['payments']> = [];
+
+const monthOf = (day: string) => day.slice(0, 7);
 
 export function PayStatementsTable({
   statements,
   isLoading,
   onAddBonus,
-  onApprove,
   onMarkPaid,
   isInstructorView = false,
   teacherNames,
+  payments = NO_PAYMENTS,
 }: PayStatementsTableProps) {
   const t = useTranslations('Payroll');
   const locale = useLocale();
@@ -64,7 +83,27 @@ export function PayStatementsTable({
     );
   }
 
-  if (statements.length === 0) {
+  const statementKeys = new Set(statements.map((s) => `${s.teacherId}:${s.month}`));
+  const paymentsOf = (s: IPayStatement) =>
+    payments.filter((p) => p.teacherId === s.teacherId && monthOf(p.periodStart) === s.month);
+  const upcoming = payments.filter(
+    (p) => !statementKeys.has(`${p.teacherId}:${monthOf(p.periodStart)}`)
+  );
+  const formatDay = (day: string) =>
+    new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC' });
+  const range = (ps: IPayrollDue[]) =>
+    ps.map((p) => `${formatDay(p.periodStart)} – ${formatDay(p.periodEnd)}`);
+  const colCount = isInstructorView ? 9 : 11;
+
+  // Never add amounts across currencies.
+  const totals = new Map<Currency, number>();
+  for (const s of statements) {
+    const c = s.currency ?? s.profileSnapshot?.currency ?? Currency.EGP;
+    totals.set(c, (totals.get(c) ?? 0) + s.total);
+  }
+  for (const p of upcoming) totals.set(p.currency, (totals.get(p.currency) ?? 0) + p.amount);
+
+  if (statements.length === 0 && upcoming.length === 0) {
     return (
       <div className="flex h-48 items-center justify-center rounded-lg border border-dashed">
         <div className="space-y-1 text-center">
@@ -77,7 +116,22 @@ export function PayStatementsTable({
     );
   }
 
-  const getStatusBadge = (status: PayStatementStatus) => {
+  const getStatusBadge = (s: IPayStatement, currency: Currency) => {
+    const status = s.status;
+    if (status === PayStatementStatus.PAID && balanceOf(s) > 0) {
+      return (
+        <div className="space-y-1">
+          <Badge
+            variant="outline"
+            className="border-emerald-500 bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30">
+            {t(`statuses.${status}`)}
+          </Badge>
+          <div className="text-xs whitespace-nowrap text-amber-600">
+            {t('balanceDue', { amount: formatPayrollAmount(balanceOf(s), currency, locale) })}
+          </div>
+        </div>
+      );
+    }
     switch (status) {
       case PayStatementStatus.DRAFT: {
         return (
@@ -118,6 +172,8 @@ export function PayStatementsTable({
               {!isInstructorView && <TableHead>{t('teacher')}</TableHead>}
               <TableHead>{t('month')}</TableHead>
               <TableHead>{t('groups')}</TableHead>
+              <TableHead>{t('schedule.period')}</TableHead>
+              <TableHead>{t('schedule.payDate')}</TableHead>
               <TableHead>{t('baseAmount')}</TableHead>
               <TableHead>{t('bonuses')}</TableHead>
               <TableHead>{t('total')}</TableHead>
@@ -130,6 +186,7 @@ export function PayStatementsTable({
               const currency = s.currency ?? s.profileSnapshot?.currency ?? Currency.EGP;
               const lines = s.lines ?? [];
               const isOpen = expanded.has(s._id);
+              const due = paymentsOf(s);
               const bonusTotal = s.bonuses.reduce((acc, b) => acc + b.amount, 0);
 
               return (
@@ -157,6 +214,16 @@ export function PayStatementsTable({
                         </span>
                       )}
                     </TableCell>
+                    <TableCell className="text-muted-foreground text-xs whitespace-nowrap">
+                      {due.length > 0 ? range(due).map((r) => <div key={r}>{r}</div>) : '—'}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs whitespace-nowrap">
+                      {due.length > 0
+                        ? [...new Set(due.map((p) => formatDay(p.payDate)))].map((d) => (
+                            <div key={d}>{d}</div>
+                          ))
+                        : '—'}
+                    </TableCell>
                     <TableCell className="font-mono">
                       {formatPayrollAmount(s.baseAmount, currency, locale)}
                     </TableCell>
@@ -182,33 +249,26 @@ export function PayStatementsTable({
                     <TableCell className="text-primary font-mono font-bold whitespace-nowrap">
                       {formatPayrollAmount(s.total, currency, locale)}
                     </TableCell>
-                    <TableCell>{getStatusBadge(s.status)}</TableCell>
+                    <TableCell>{getStatusBadge(s, currency)}</TableCell>
 
                     {!isInstructorView && (
                       <TableCell className="text-end whitespace-nowrap">
                         <div className="flex items-center justify-end gap-2">
-                          {s.status === PayStatementStatus.DRAFT && (
-                            <>
-                              {onAddBonus ? (
-                                <Button variant="outline" size="sm" onClick={() => onAddBonus(s)}>
-                                  {t('addBonus')}
-                                </Button>
-                              ) : null}
-                              {onApprove ? (
-                                <Button size="sm" onClick={() => onApprove(s._id)}>
-                                  {t('approve')}
-                                </Button>
-                              ) : null}
-                            </>
-                          )}
+                          {onAddBonus ? (
+                            <Button variant="outline" size="sm" onClick={() => onAddBonus(s)}>
+                              {t('addBonus')}
+                            </Button>
+                          ) : null}
 
-                          {s.status === PayStatementStatus.APPROVED && onMarkPaid ? (
+                          {balanceOf(s) > 0 && onMarkPaid ? (
                             <Button
                               variant="default"
                               size="sm"
                               className="bg-emerald-600 text-white hover:bg-emerald-700"
                               onClick={() => onMarkPaid(s)}>
-                              {t('markPaid')}
+                              {s.status === PayStatementStatus.PAID
+                                ? t('payBalance')
+                                : t('markPaid')}
                             </Button>
                           ) : null}
 
@@ -225,7 +285,7 @@ export function PayStatementsTable({
                   </TableRow>
                   {isOpen && lines.length > 0 ? (
                     <TableRow className="bg-muted/30 hover:bg-muted/30">
-                      <TableCell colSpan={isInstructorView ? 6 : 8} className="p-0">
+                      <TableCell colSpan={colCount} className="p-0">
                         <StatementLines lines={lines} locale={locale} />
                       </TableCell>
                     </TableRow>
@@ -233,7 +293,54 @@ export function PayStatementsTable({
                 </Fragment>
               );
             })}
+            {upcoming.map((p) => (
+              <TableRow key={`${p.teacherId}-${p.groupId}-${p.payDate}`}>
+                {!isInstructorView && (
+                  <TableCell className="text-sm font-medium">{p.teacherName}</TableCell>
+                )}
+                <TableCell className="font-medium whitespace-nowrap">
+                  {monthOf(p.periodStart)}
+                </TableCell>
+                <TableCell className="text-sm">{p.groupName}</TableCell>
+                <TableCell className="text-muted-foreground text-xs whitespace-nowrap">
+                  {range([p])[0]}
+                </TableCell>
+                <TableCell className="font-mono text-xs whitespace-nowrap">
+                  {formatDay(p.payDate)}
+                </TableCell>
+                <TableCell className="font-mono">
+                  {formatPayrollAmount(p.amount, p.currency, locale)}
+                </TableCell>
+                <TableCell>
+                  <span className="text-muted-foreground text-xs">—</span>
+                </TableCell>
+                <TableCell className="text-primary font-mono font-bold whitespace-nowrap">
+                  {formatPayrollAmount(p.amount, p.currency, locale)}
+                </TableCell>
+                <TableCell>
+                  <Badge variant="outline" className="text-xs">
+                    {t('schedule.upcoming')}
+                  </Badge>
+                </TableCell>
+                {!isInstructorView && <TableCell />}
+              </TableRow>
+            ))}
           </TableBody>
+          {payments.length > 0 ? (
+            <TableFooter>
+              {[...totals.entries()].map(([currency, total]) => (
+                <TableRow key={currency}>
+                  <TableCell colSpan={isInstructorView ? 6 : 7} className="font-medium">
+                    {t('schedule.total')}
+                  </TableCell>
+                  <TableCell className="font-mono font-semibold whitespace-nowrap">
+                    {formatPayrollAmount(total, currency, locale)}
+                  </TableCell>
+                  <TableCell colSpan={isInstructorView ? 1 : 2} />
+                </TableRow>
+              ))}
+            </TableFooter>
+          ) : null}
         </Table>
       </div>
 

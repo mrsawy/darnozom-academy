@@ -44,10 +44,6 @@ export async function addBonusToStatement(data: AddBonusInput) {
   return createAuthorizedNatsRequest<IPayStatement>('payroll.statements.addBonus', data);
 }
 
-export async function approvePayStatement(id: string) {
-  return createAuthorizedNatsRequest<IPayStatement>('payroll.statements.approve', { id });
-}
-
 export async function markPayStatementPaid(data: MarkPaidInput) {
   return createAuthorizedNatsRequest<IPayStatement>('payroll.statements.markPaid', data);
 }

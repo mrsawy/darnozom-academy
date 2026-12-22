@@ -16,10 +16,10 @@ import {
 } from '@/components/atoms/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/atoms/tabs';
 import {
-  useApprovePayStatement,
   useGeneratePayStatements,
   useGroupPayRules,
   usePayrollLookup,
+  usePayrollSchedule,
   usePayStatements,
   useRemoveGroupPayRule,
 } from '@/lib/hooks/payroll/use-payroll.hook';
@@ -29,6 +29,7 @@ import { GroupPayRulesTable } from '@/components/organs/payroll/group-pay-rules-
 import { GroupPayrollTable } from '@/components/organs/payroll/group-payroll-table';
 import { MarkPaidDialog } from '@/components/organs/payroll/mark-paid-dialog';
 import { PayrollScheduleSection } from '@/components/organs/payroll/payroll-schedule-section/payroll-schedule-section';
+import { toDateInputValue } from '@/components/organs/payroll/payroll-schedule-section/payroll-schedule-section.utils';
 import { PayStatementsTable } from '@/components/organs/payroll/pay-statements-table';
 import { formatPayrollAmount } from '@/lib/utils/payroll/format-payroll';
 import type { IGroupPayRule, IPayStatement } from '@/lib/types/payroll/payroll';
@@ -48,9 +49,20 @@ export default function AccountantSalariesPage() {
     status: selectedStatus === 'ALL' ? undefined : (selectedStatus as PayStatementStatus),
   });
   const generateStatements = useGeneratePayStatements();
-  const approveStatement = useApprovePayStatement();
   // Show the spinner while a month is being generated too, not only on the first load.
   const statementsBusy = isLoadingStatements || generateStatements.isPending;
+
+  // Every payment due from the start of this month for a year ahead, with the date each is paid.
+  const upcomingRange = useMemo(() => {
+    if (!selectedMonth) return null;
+    const [y, m] = selectedMonth.split('-').map(Number);
+    return { from: `${selectedMonth}-01`, to: toDateInputValue(new Date(y + 1, m - 1, 1)) };
+  }, [selectedMonth]);
+  const { data: upcomingPayments = [], isLoading: isLoadingUpcoming } = usePayrollSchedule(
+    upcomingRange?.from ?? '',
+    upcomingRange?.to ?? '',
+    !!upcomingRange
+  );
 
   const { data: lookup } = usePayrollLookup();
   const { data: rules = [], isLoading: isLoadingRules } = useGroupPayRules();
@@ -70,7 +82,7 @@ export default function AccountantSalariesPage() {
   const summary = useMemo(() => {
     const byCurrency = new Map<Currency, { total: number; collected: number }>();
     const counts = { teachers: new Set<string>(), groups: new Set<string>() };
-    const statuses = { DRAFT: 0, APPROVED: 0, PAID: 0 };
+    const statuses = { unpaid: 0, paid: 0 };
     for (const s of statements) {
       const currency = s.currency ?? s.profileSnapshot?.currency;
       if (currency) {
@@ -81,7 +93,10 @@ export default function AccountantSalariesPage() {
       }
       counts.teachers.add(s.teacherId);
       for (const line of s.lines ?? []) counts.groups.add(line.groupId);
-      statuses[s.status] += 1;
+      // Unpaid = not paid yet, or paid but a later bonus left a balance.
+      if (s.status === PayStatementStatus.PAID && (s.paidAmount ?? s.total) >= s.total)
+        statuses.paid += 1;
+      else statuses.unpaid += 1;
     }
     return { byCurrency, counts, statuses };
   }, [statements]);
@@ -125,7 +140,7 @@ export default function AccountantSalariesPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ALL">{t('allStatuses')}</SelectItem>
-                    {Object.values(PayStatementStatus).map((s) => (
+                    {[PayStatementStatus.DRAFT, PayStatementStatus.PAID].map((s) => (
                       <SelectItem key={s} value={s}>
                         {t(`statuses.${s}`)}
                       </SelectItem>
@@ -196,13 +211,10 @@ export default function AccountantSalariesPage() {
             <SummaryCard label={t('status')}>
               <div className="flex gap-3 text-sm">
                 <span>
-                  {t('summary.draft')}: <b>{summary.statuses.DRAFT}</b>
+                  {t('summary.unpaid')}: <b>{summary.statuses.unpaid}</b>
                 </span>
                 <span>
-                  {t('summary.approved')}: <b>{summary.statuses.APPROVED}</b>
-                </span>
-                <span>
-                  {t('summary.paid')}: <b>{summary.statuses.PAID}</b>
+                  {t('summary.paid')}: <b>{summary.statuses.paid}</b>
                 </span>
               </div>
             </SummaryCard>
@@ -211,10 +223,10 @@ export default function AccountantSalariesPage() {
           {view === 'byTeacher' ? (
             <PayStatementsTable
               statements={statements}
-              isLoading={statementsBusy}
+              isLoading={statementsBusy || isLoadingUpcoming}
               teacherNames={teacherNames}
+              payments={upcomingPayments}
               onAddBonus={(s) => setBonusStatement(s)}
-              onApprove={(id) => approveStatement.mutate(id)}
               onMarkPaid={(s) => setPaidStatement(s)}
             />
           ) : (
@@ -260,12 +272,14 @@ export default function AccountantSalariesPage() {
         open={Boolean(bonusStatement)}
         onOpenChange={(open) => !open && setBonusStatement(null)}
         statement={bonusStatement}
+        teacherName={bonusStatement ? teacherNames[bonusStatement.teacherId] : undefined}
       />
 
       <MarkPaidDialog
         open={Boolean(paidStatement)}
         onOpenChange={(open) => !open && setPaidStatement(null)}
         statement={paidStatement}
+        teacherName={paidStatement ? teacherNames[paidStatement.teacherId] : undefined}
       />
     </div>
   );

@@ -19,9 +19,16 @@ export interface AddBonusDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   statement: IPayStatement | null;
+  /** Display name of the statement's teacher; the id is shown only when it is unknown. */
+  teacherName?: string;
 }
 
-export function AddBonusDialog({ open, onOpenChange, statement }: AddBonusDialogProps) {
+export function AddBonusDialog({
+  open,
+  onOpenChange,
+  statement,
+  teacherName,
+}: AddBonusDialogProps) {
   const t = useTranslations('Payroll');
   const addBonus = useAddBonus();
 
@@ -54,7 +61,7 @@ export function AddBonusDialog({ open, onOpenChange, statement }: AddBonusDialog
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="bg-muted rounded-md p-3 text-sm">
               <span className="text-muted-foreground">{t('teacher')}: </span>
-              <span className="font-mono font-medium">{statement.teacherId}</span>
+              <span className="font-mono font-medium">{teacherName ?? statement.teacherId}</span>
               <span className="mx-2">|</span>
               <span className="text-muted-foreground">{t('month')}: </span>
               <span className="font-medium">{statement.month}</span>

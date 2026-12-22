@@ -42,10 +42,10 @@ const DRAFT_STATEMENT: IPayStatement = {
   updatedAt: '2026-10-15T00:00:00.000Z',
 };
 
-const APPROVED_STATEMENT: IPayStatement = {
+const PAID_STATEMENT: IPayStatement = {
   ...DRAFT_STATEMENT,
   _id: 'stmt-2',
-  status: PayStatementStatus.APPROVED,
+  status: PayStatementStatus.PAID,
 };
 
 describe('PayStatementsTable', () => {
@@ -59,53 +59,68 @@ describe('PayStatementsTable', () => {
     expect(screen.getByText('emptyStatements')).toBeInTheDocument();
   });
 
-  it('renders draft statement with Add Bonus and Approve buttons', () => {
+  it('renders an unpaid statement with Add Bonus and Mark Paid buttons, and no approve step', () => {
     const onAddBonus = vi.fn();
-    const onApprove = vi.fn();
+    const onMarkPaid = vi.fn();
 
     render(
       <PayStatementsTable
         statements={[DRAFT_STATEMENT]}
         isLoading={false}
+        teacherNames={{ 'teacher-1': 'Salma' }}
         onAddBonus={onAddBonus}
-        onApprove={onApprove}
-      />
-    );
-
-    expect(screen.getByText('teacher-1')).toBeInTheDocument();
-    expect(screen.getByText('2026-10')).toBeInTheDocument();
-    expect(screen.getByText('statuses.DRAFT')).toBeInTheDocument();
-
-    const addBonusBtn = screen.getByRole('button', { name: 'addBonus' });
-    fireEvent.click(addBonusBtn);
-    expect(onAddBonus).toHaveBeenCalledWith(DRAFT_STATEMENT);
-
-    const approveBtn = screen.getByRole('button', { name: 'approve' });
-    fireEvent.click(approveBtn);
-    expect(onApprove).toHaveBeenCalledWith('stmt-1');
-  });
-
-  it('renders approved statement with Mark Paid button', () => {
-    const onMarkPaid = vi.fn();
-
-    render(
-      <PayStatementsTable
-        statements={[APPROVED_STATEMENT]}
-        isLoading={false}
         onMarkPaid={onMarkPaid}
       />
     );
 
-    expect(screen.getByText('statuses.APPROVED')).toBeInTheDocument();
-    const markPaidBtn = screen.getByRole('button', { name: 'markPaid' });
-    fireEvent.click(markPaidBtn);
-    expect(onMarkPaid).toHaveBeenCalledWith(APPROVED_STATEMENT);
+    expect(screen.getByText('Salma')).toBeInTheDocument();
+    expect(screen.getByText('2026-10')).toBeInTheDocument();
+    expect(screen.getByText('statuses.DRAFT')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'approve' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'addBonus' }));
+    expect(onAddBonus).toHaveBeenCalledWith(DRAFT_STATEMENT);
+
+    fireEvent.click(screen.getByRole('button', { name: 'markPaid' }));
+    expect(onMarkPaid).toHaveBeenCalledWith(DRAFT_STATEMENT);
+  });
+
+  it('lets a bonus be added after payment and the balance be paid', () => {
+    const onAddBonus = vi.fn();
+    const onMarkPaid = vi.fn();
+    const withBalance: IPayStatement = { ...PAID_STATEMENT, total: 150, paidAmount: 100 };
+
+    render(
+      <PayStatementsTable
+        statements={[withBalance]}
+        isLoading={false}
+        onAddBonus={onAddBonus}
+        onMarkPaid={onMarkPaid}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'addBonus' }));
+    expect(onAddBonus).toHaveBeenCalledWith(withBalance);
+    fireEvent.click(screen.getByRole('button', { name: 'payBalance' }));
+    expect(onMarkPaid).toHaveBeenCalledWith(withBalance);
+  });
+
+  it('offers no payment action once paid in full', () => {
+    render(
+      <PayStatementsTable
+        statements={[PAID_STATEMENT]}
+        isLoading={false}
+        onAddBonus={vi.fn()}
+        onMarkPaid={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: 'markPaid' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'payBalance' })).not.toBeInTheDocument();
   });
 
   it('hides action column in instructor view', () => {
-    render(
-      <PayStatementsTable statements={[APPROVED_STATEMENT]} isLoading={false} isInstructorView />
-    );
+    render(<PayStatementsTable statements={[PAID_STATEMENT]} isLoading={false} isInstructorView />);
 
     expect(screen.queryByText('actions')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'markPaid' })).not.toBeInTheDocument();

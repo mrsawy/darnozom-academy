@@ -53,6 +53,8 @@ export function usePayrollMutation<TVars, TResult>(
 
 export const usePayProfiles = (enabled = true) =>
   useQuery({
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryKey: payrollKeys.profiles,
     queryFn: async (): Promise<ITeacherPayProfile[]> =>
       unwrap(await payrollApi.listTeacherPayProfiles()),
@@ -61,6 +63,8 @@ export const usePayProfiles = (enabled = true) =>
 
 export const usePayProfile = (teacherId: string, enabled = true) =>
   useQuery({
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryKey: payrollKeys.profile(teacherId),
     queryFn: async (): Promise<ITeacherPayProfile> =>
       unwrap(await payrollApi.getTeacherPayProfile(teacherId)),
@@ -74,6 +78,8 @@ export const useUpsertPayProfile = () =>
 
 export const usePayStatements = (query: FindStatementsQuery = {}, enabled = true) =>
   useQuery({
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryKey: payrollKeys.statements(query),
     queryFn: async (): Promise<IPayStatement[]> =>
       unwrap(await payrollApi.findPayStatements(query)),
@@ -82,6 +88,8 @@ export const usePayStatements = (query: FindStatementsQuery = {}, enabled = true
 
 export const usePayStatement = (id: string, enabled = true) =>
   useQuery({
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryKey: payrollKeys.statement(id),
     queryFn: async (): Promise<IPayStatement> => unwrap(await payrollApi.getPayStatementById(id)),
     enabled: enabled && Boolean(id),
@@ -97,12 +105,6 @@ export const useAddBonus = () =>
   usePayrollMutation(
     async (data: AddBonusInput) => unwrap(await payrollApi.addBonusToStatement(data)),
     'bonusAdded'
-  );
-
-export const useApprovePayStatement = () =>
-  usePayrollMutation(
-    async (id: string) => unwrap(await payrollApi.approvePayStatement(id)),
-    'approved'
   );
 
 export const useMarkPayStatementPaid = () =>
@@ -147,6 +149,8 @@ export function useResolveDisputeMutation() {
 
 export const usePayrollLookup = (enabled = true) =>
   useQuery({
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryKey: payrollKeys.lookup,
     queryFn: async (): Promise<IPayrollLookup> => unwrap(await payrollApi.getPayrollLookup()),
     enabled,
@@ -154,6 +158,8 @@ export const usePayrollLookup = (enabled = true) =>
 
 export const useGroupPayRules = (enabled = true) =>
   useQuery({
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryKey: payrollKeys.groupRules,
     queryFn: async (): Promise<IGroupPayRule[]> => unwrap(await payrollApi.listGroupPayRules()),
     enabled,
@@ -162,6 +168,8 @@ export const useGroupPayRules = (enabled = true) =>
 /** Only one group's current rules: cheap enough for the group page, unlike the organization-wide list. */
 export const useGroupPayRulesForGroup = (groupId: string, enabled = true) =>
   useQuery({
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryKey: [...payrollKeys.groupRules, 'group', groupId] as const,
     queryFn: async (): Promise<IGroupPayRule[]> =>
       unwrap(await payrollApi.listGroupPayRules({ groupId })),
@@ -182,6 +190,8 @@ export const useRemoveGroupPayRule = () =>
 /** Payments falling due between two dates (YYYY-MM-DD, at most a year apart). */
 export const usePayrollSchedule = (from: string, to: string, enabled = true) =>
   useQuery({
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryKey: payrollKeys.schedule(from, to),
     queryFn: async (): Promise<IPayrollDue[]> =>
       unwrap(await payrollApi.getPayrollSchedule(from, to)),

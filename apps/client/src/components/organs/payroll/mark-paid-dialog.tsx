@@ -20,9 +20,16 @@ export interface MarkPaidDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   statement: IPayStatement | null;
+  /** Display name of the statement's teacher; the id is shown only when it is unknown. */
+  teacherName?: string;
 }
 
-export function MarkPaidDialog({ open, onOpenChange, statement }: MarkPaidDialogProps) {
+export function MarkPaidDialog({
+  open,
+  onOpenChange,
+  statement,
+  teacherName,
+}: MarkPaidDialogProps) {
   const t = useTranslations('Payroll');
   const locale = useLocale();
   const markPaid = useMarkPayStatementPaid();
@@ -54,7 +61,7 @@ export function MarkPaidDialog({ open, onOpenChange, statement }: MarkPaidDialog
             <div className="bg-muted space-y-1 rounded-md p-3 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t('teacher')}:</span>
-                <span className="font-mono font-medium">{statement.teacherId}</span>
+                <span className="font-mono font-medium">{teacherName ?? statement.teacherId}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t('month')}:</span>
