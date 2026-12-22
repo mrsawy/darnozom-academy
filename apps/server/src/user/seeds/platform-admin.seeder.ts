@@ -4,6 +4,7 @@ import { Currency, Roles, UserStatus } from '@darnozom/shared-types';
 import { User } from '../entities/user.entity';
 import { Wallet } from '../../wallet/entities/wallet.entity';
 import { PlatformAdminCredentials } from '../../database/seeds/prod-preflight';
+import { SEED_PASSWORD } from './seed-password';
 
 const bcryptTyped = bcrypt as { hash: (data: string, saltOrRounds: number) => Promise<string> };
 
@@ -21,7 +22,7 @@ export class PlatformAdminSeeder {
   ) {}
 
   async seed(credentials: PlatformAdminCredentials): Promise<{ created: boolean }> {
-    const { email, username, password, phone, firstName, lastName } = credentials;
+    const { email, username, phone, firstName, lastName } = credentials;
 
     // Matching either field prevents a duplicate-key crash when only one of the two collides.
     const existing = await this.userModel
@@ -39,7 +40,7 @@ export class PlatformAdminSeeder {
       username,
       email,
       phone,
-      password: await bcryptTyped.hash(password, 10),
+      password: await bcryptTyped.hash(SEED_PASSWORD, 10),
       firstName,
       lastName,
       roleName: Roles.PLATFORM_ADMIN,

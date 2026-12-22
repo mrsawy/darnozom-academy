@@ -1,5 +1,6 @@
 import { Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
+import { SEED_PASSWORD } from './seed-password';
 import { Roles, UserStatus } from '@darnozom/shared-types';
 import { User } from '../entities/user.entity';
 import { Wallet } from '../../wallet/entities/wallet.entity';
@@ -8,7 +9,6 @@ import { PlatformAdminSeeder } from './platform-admin.seeder';
 const CREDENTIALS = {
   email: 'admin@lms-platform.com',
   username: 'platform-admin',
-  password: 'a-long-enough-secret',
   phone: '+201000000000',
   firstName: 'Platform',
   lastName: 'Admin',
@@ -64,8 +64,8 @@ describe('PlatformAdminSeeder', () => {
       await seeder.seed(CREDENTIALS);
 
       const storedPassword = createdUserDoc().password as string;
-      expect(storedPassword).not.toBe(CREDENTIALS.password);
-      await expect(bcrypt.compare(CREDENTIALS.password, storedPassword)).resolves.toBe(true);
+      expect(storedPassword).not.toBe(SEED_PASSWORD);
+      await expect(bcrypt.compare(SEED_PASSWORD, storedPassword)).resolves.toBe(true);
     });
 
     it('does not attach the account to an organization', async () => {

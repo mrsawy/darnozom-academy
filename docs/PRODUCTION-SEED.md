@@ -8,7 +8,7 @@ confused.
 |---|---|---|---|
 | Wipes every collection first | **Yes** | Never | **Yes** |
 | Roles, age ranges, plans, AI plans | Yes | Yes | Yes |
-| Platform admin | faker-generated, password `password123` | from environment, created once | from environment (always created after wipe) |
+| Platform admin | faker-generated, password `Password123` | from environment (email/username/phone), password `Password123`, created once | same (always created after wipe) |
 | Organizations, users, courses, enrollments, reviews, chat… | Yes (faker) | **No** | wiped, then not re-seeded |
 | Safe to re-run against live data | No | Yes — every write is an idempotent upsert | No — destroys all data first |
 
@@ -49,7 +49,6 @@ runs the same seeders as `seed:prod`. Indexes are left in place.
 | `MONGODB_URI_DEV` | yes (otherwise) | Must include the database name in the path |
 | `PLATFORM_ADMIN_EMAIL` | yes | Lowercased before lookup and insert |
 | `PLATFORM_ADMIN_USERNAME` | yes | Lowercased before lookup and insert |
-| `PLATFORM_ADMIN_PASSWORD` | yes | Minimum 12 characters; stored as a bcrypt hash |
 | `PLATFORM_ADMIN_PHONE` | yes | Required by User schema for local (non-Google) accounts |
 | `PLATFORM_ADMIN_FIRST_NAME` | no | Defaults to `Platform` |
 | `PLATFORM_ADMIN_LAST_NAME` | no | Defaults to `Admin` |
@@ -63,8 +62,7 @@ All of these abort the run with a non-zero exit code (see `prod-preflight.ts`):
 
 - **Mongo URI database name** — the URI must include a database path so the seed cannot write to
   the cluster default. The URI is echoed with the password redacted.
-- **Admin credentials** — every missing variable is reported at once, and a password under 12
-  characters is rejected. Runs before connecting.
+- **Admin credentials** — every missing variable is reported at once. Runs before connecting.
 - **Exchange rates** — plan prices are authored in EGP and converted to USD at seed time.
   `CurrencyService` swallows fetch failures and falls back to a rate of `1`, which would store
   "500 EGP" as "$500". The seed verifies a plausible USD→EGP rate (≥ 2; the real rate is ~48)

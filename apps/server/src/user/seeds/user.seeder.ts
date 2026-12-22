@@ -5,6 +5,7 @@ import { faker, fakerAR } from '@faker-js/faker';
 import * as bcrypt from 'bcrypt';
 import { Currency, Roles, UserStatus } from '@darnozom/shared-types';
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
+import { SEED_PASSWORD } from './seed-password';
 
 // Type assertion for bcrypt to avoid unsafe member access errors
 const bcryptTyped = bcrypt as { hash: (data: string, saltOrRounds: number) => Promise<string> };
@@ -21,7 +22,7 @@ export class UserSeeder {
   ) {}
 
   async seedUser(overrides: Partial<User> = {}, options: { arabicNames?: boolean } = {}) {
-    const password = await hashPassword('password123');
+    const password = await hashPassword(SEED_PASSWORD);
     const userId = new Types.ObjectId();
     const walletId = new Types.ObjectId();
 

@@ -67,7 +67,6 @@ describe('readPlatformAdminCredentials', () => {
   const validEnv = {
     PLATFORM_ADMIN_EMAIL: 'Admin@LMS-Platform.com',
     PLATFORM_ADMIN_USERNAME: 'Platform-Admin',
-    PLATFORM_ADMIN_PASSWORD: 'a-long-enough-secret',
     PLATFORM_ADMIN_PHONE: '+201000000000',
   };
 
@@ -75,7 +74,6 @@ describe('readPlatformAdminCredentials', () => {
     expect(readPlatformAdminCredentials(validEnv)).toMatchObject({
       email: 'admin@lms-platform.com',
       username: 'platform-admin',
-      password: 'a-long-enough-secret',
       phone: '+201000000000',
     });
   });
@@ -107,15 +105,6 @@ describe('readPlatformAdminCredentials', () => {
 
     expect(message).toContain('PLATFORM_ADMIN_EMAIL');
     expect(message).toContain('PLATFORM_ADMIN_USERNAME');
-    expect(message).toContain('PLATFORM_ADMIN_PASSWORD');
     expect(message).toContain('PLATFORM_ADMIN_PHONE');
-  });
-
-  it('rejects a password too short to protect a production platform admin', () => {
-    expect(() => readPlatformAdminCredentials({ ...validEnv, PLATFORM_ADMIN_PASSWORD: 'tiny-pw' })).toThrow(/12 characters/);
-  });
-
-  it('does not echo the rejected password in the error', () => {
-    expect(() => readPlatformAdminCredentials({ ...validEnv, PLATFORM_ADMIN_PASSWORD: 'tiny-pw' })).not.toThrow(/tiny-pw/);
   });
 });

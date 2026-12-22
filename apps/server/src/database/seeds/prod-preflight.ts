@@ -17,14 +17,11 @@ export interface ExchangeRateSource {
 export interface PlatformAdminCredentials {
   email: string;
   username: string;
-  password: string;
   /** Required by UserSchema for local (non-Google) accounts with onboardingComplete. */
   phone: string;
   firstName: string;
   lastName: string;
 }
-
-const MINIMUM_PASSWORD_LENGTH = 12;
 
 /**
  * A failed rate fetch leaves CurrencyService returning exactly 1, which would record
@@ -70,22 +67,16 @@ export async function assertExchangeRatesLoaded(rates: ExchangeRateSource): Prom
 }
 
 export function readPlatformAdminCredentials(env: Record<string, string | undefined>): PlatformAdminCredentials {
-  const required = ['PLATFORM_ADMIN_EMAIL', 'PLATFORM_ADMIN_USERNAME', 'PLATFORM_ADMIN_PASSWORD', 'PLATFORM_ADMIN_PHONE'] as const;
+  const required = ['PLATFORM_ADMIN_EMAIL', 'PLATFORM_ADMIN_USERNAME', 'PLATFORM_ADMIN_PHONE'] as const;
   const missing = required.filter((name) => !nonEmpty(env[name]));
 
   if (missing.length > 0) {
     throw new Error(`Missing required environment variable(s) for the platform admin: ${missing.join(', ')}`);
   }
 
-  const password = env.PLATFORM_ADMIN_PASSWORD!;
-  if (password.length < MINIMUM_PASSWORD_LENGTH) {
-    throw new Error(`PLATFORM_ADMIN_PASSWORD must be at least ${MINIMUM_PASSWORD_LENGTH} characters.`);
-  }
-
   return {
     email: env.PLATFORM_ADMIN_EMAIL!.trim().toLowerCase(),
     username: env.PLATFORM_ADMIN_USERNAME!.trim().toLowerCase(),
-    password,
     phone: env.PLATFORM_ADMIN_PHONE!.trim(),
     firstName: nonEmpty(env.PLATFORM_ADMIN_FIRST_NAME) ?? 'Platform',
     lastName: nonEmpty(env.PLATFORM_ADMIN_LAST_NAME) ?? 'Admin',
