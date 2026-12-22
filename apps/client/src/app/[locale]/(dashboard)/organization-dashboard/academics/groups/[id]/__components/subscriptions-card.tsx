@@ -26,14 +26,12 @@ import {
   TableRow,
 } from '@/components/atoms/table';
 import {
-  useCreateSubscription,
   useEndSubscription,
   useGroupSubscriptions,
   useReceiptQueue,
 } from '@/lib/hooks/billing/use-billing.hook';
 import { formatMoney } from '@/lib/utils/billing/format-money';
 import type { IGroupDetail } from '@/lib/types/academics/academics';
-import { SubscriptionForm } from '@/components/organs/billing/subscription-form';
 import type { IBillingSubscription } from '@/lib/types/billing/billing';
 import { ReviewPaymentsModal } from './review-payments-modal';
 import { RecordPaymentDialog } from './record-payment-dialog';
@@ -53,9 +51,7 @@ export function SubscriptionsCard({
   const t = useTranslations('Billing');
   const locale = useLocale();
   const { data: subscriptions = [], isLoading } = useGroupSubscriptions(group._id);
-  const createSubscription = useCreateSubscription();
   const endSubscription = useEndSubscription();
-  const [showForm, setShowForm] = useState(false);
   const [showReview, setShowReview] = useState(false);
   const [payingSub, setPayingSub] = useState<IBillingSubscription | null>(null);
   const [detailsSub, setDetailsSub] = useState<IBillingSubscription | null>(null);
@@ -67,11 +63,6 @@ export function SubscriptionsCard({
     groupId: group._id,
     status: 'PENDING_REVIEW',
   });
-
-  const studentCandidates = group.students.map((s) => ({
-    _id: s.studentId,
-    name: group.people[s.studentId] ?? s.studentId,
-  }));
 
   const paymentStatusMap = new Map(group.students.map((s) => [s.studentId, s.paymentStatus]));
 
@@ -86,33 +77,10 @@ export function SubscriptionsCard({
             {t('reviewPayments')}
             {pendingPayments.length > 0 ? ` (${pendingPayments.length})` : ''}
           </Button>
-          {!disabled && (
-            <Button
-              size="sm"
-              variant={showForm ? 'outline' : 'default'}
-              onClick={() => setShowForm((prev) => !prev)}>
-              {showForm ? t('cancel') : t('newSubscription')}
-            </Button>
-          )}
         </div>
       </CardHeader>
       <ReviewPaymentsModal groupId={group._id} open={showReview} onOpenChange={setShowReview} />
       <CardContent className="space-y-4">
-        {showForm && !disabled ? (
-          <div className="mb-4">
-            <SubscriptionForm
-              students={studentCandidates}
-              defaultGroupId={group._id}
-              isSubmitting={createSubscription.isPending}
-              onSubmit={(data) => {
-                createSubscription.mutate(data, {
-                  onSuccess: () => setShowForm(false),
-                });
-              }}
-            />
-          </div>
-        ) : null}
-
         {isLoading ? (
           <LoadingState />
         ) : subscriptions.length === 0 ? (

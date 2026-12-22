@@ -14,7 +14,8 @@ import type { IGroupDetail } from '@/lib/types/academics/academics';
 // The real store persists to localStorage, which the test environment does not provide.
 const currentUser = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock('@/lib/store/userStore', () => ({
-  default: (selector: (state: { user: unknown }) => unknown) => selector({ user: currentUser.value }),
+  default: (selector: (state: { user: unknown }) => unknown) =>
+    selector({ user: currentUser.value }),
 }));
 
 vi.mock('@/i18n/navigation', () => ({
@@ -88,11 +89,11 @@ describe('SubscriptionsCard payment status', () => {
   });
 });
 
-describe('SubscriptionsCard edit and delete', () => {
-  const asUser = (permissions: { action: Actions; subject: Subjects }[]) => {
-    currentUser.value = { role: { permissions } };
-  };
+const asUser = (permissions: { action: Actions; subject: Subjects }[]) => {
+  currentUser.value = { role: { permissions } };
+};
 
+describe('SubscriptionsCard edit and delete', () => {
   afterEach(() => {
     currentUser.value = null;
   });

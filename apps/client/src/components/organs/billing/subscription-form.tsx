@@ -11,6 +11,8 @@ export interface SubscriptionFormProps {
   onSubmit: (data: CreateSubscriptionFormValues) => void;
   isSubmitting: boolean;
   defaultGroupId?: string;
+  /** When set, the student is fixed: the picker is hidden and this student is used. */
+  lockedStudentId?: string;
 }
 
 export function SubscriptionForm({
@@ -18,10 +20,13 @@ export function SubscriptionForm({
   onSubmit,
   isSubmitting,
   defaultGroupId = '',
+  lockedStudentId,
 }: SubscriptionFormProps) {
   const t = useTranslations('Billing');
   const [type, setType] = useState<SubscriptionType>(SubscriptionType.MONTHLY);
-  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>(
+    lockedStudentId ? [lockedStudentId] : []
+  );
   const [amount, setAmount] = useState<string>('');
   const [currency, setCurrency] = useState<Currency>(Currency.EGP);
   const [note, setNote] = useState<string>('');
@@ -75,24 +80,26 @@ export function SubscriptionForm({
         </select>
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="subscription-students" className="text-sm font-medium">
-          {t('student')}
-        </label>
-        <select
-          id="subscription-students"
-          aria-label="student"
-          className="bg-background w-full rounded-md border px-3 py-2 text-sm"
-          value={selectedStudentIds[0] ?? ''}
-          onChange={(e) => setSelectedStudentIds(e.target.value ? [e.target.value] : [])}>
-          <option value="">--</option>
-          {students.map((student) => (
-            <option key={student._id} value={student._id}>
-              {student.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      {lockedStudentId ? null : (
+        <div className="space-y-1">
+          <label htmlFor="subscription-students" className="text-sm font-medium">
+            {t('student')}
+          </label>
+          <select
+            id="subscription-students"
+            aria-label="student"
+            className="bg-background w-full rounded-md border px-3 py-2 text-sm"
+            value={selectedStudentIds[0] ?? ''}
+            onChange={(e) => setSelectedStudentIds(e.target.value ? [e.target.value] : [])}>
+            <option value="">--</option>
+            {students.map((student) => (
+              <option key={student._id} value={student._id}>
+                {student.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1">
