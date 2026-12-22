@@ -25,6 +25,9 @@ import { TrainingCourse, TrainingCourseSchema } from '../../academics/training-c
 import { AcademicsCatalogSeeder } from '../../academics/seeds/academics-catalog.seeder';
 import { WorkbookSeeder } from '../../academics/seeds/workbook-seeder';
 import { AcademyGroupsSeeder } from '../../academics/seeds/academy-groups-seeder';
+import { AcademySubscriptionsSeeder } from '../../academics/seeds/academy-subscriptions-seeder';
+import { BillingSubscription, BillingSubscriptionSchema } from '../../billing/entities/subscription.entity';
+import { LedgerEntry, LedgerEntrySchema } from '../../billing/entities/ledger-entry.entity';
 import { Wallet, WalletSchema } from '../../wallet/entities/wallet.entity';
 import { Subscription, SubscriptionSchema } from '../../subscription/entities/subscription.entity';
 import { Group, GroupSchema } from '../../academics/group/entities/group.entity';
@@ -49,6 +52,8 @@ const { uri: mongoUri, source: mongoUriSource } = resolveMigrationMongoUri();
       { name: User.name, schema: UserSchema },
       { name: Wallet.name, schema: WalletSchema },
       { name: Subscription.name, schema: SubscriptionSchema },
+      { name: BillingSubscription.name, schema: BillingSubscriptionSchema },
+      { name: LedgerEntry.name, schema: LedgerEntrySchema },
     ]),
   ],
 })
@@ -99,6 +104,14 @@ async function bootstrap() {
     }).seed(organizationId, timezone);
     // eslint-disable-next-line no-console
     console.log(`${TAG} academy groups`, JSON.stringify(academy, null, 2));
+    const tuition = await new AcademySubscriptionsSeeder({
+      groups: model<Group>(Group.name),
+      users: model<User>(User.name),
+      subscriptions: model<BillingSubscription>(BillingSubscription.name),
+      ledger: model<LedgerEntry>(LedgerEntry.name),
+    }).seed(organizationId);
+    // eslint-disable-next-line no-console
+    console.log(`${TAG} student subscriptions`, JSON.stringify(tuition, null, 2));
   } finally {
     await app.close();
   }
