@@ -63,7 +63,7 @@ describe('fillPlaceholders', () => {
 describe('CertificateSheet', () => {
   it('writes the starter texts with the real values, shows the signature and its caption', () => {
     const t = messages.Certificates.templates.starter;
-    const { container } = render(
+    render(
       <NextIntlClientProvider locale="ar" messages={messages} timeZone="Africa/Cairo">
         <CertificateSheet
           data={data(fillPlaceholders(t.intro.replaceAll("'", ''), { organization: 'x' }))}
@@ -72,7 +72,8 @@ describe('CertificateSheet', () => {
     );
     expect(screen.getByText('أحمد علي')).toBeInTheDocument();
     expect(screen.getByText('المدير')).toBeInTheDocument();
-    expect(container.querySelector('img')?.getAttribute('src')).toBe(
+    expect(screen.getAllByRole('presentation').at(-1)).toHaveAttribute(
+      'src',
       'https://files.example/sig.png'
     );
   });
