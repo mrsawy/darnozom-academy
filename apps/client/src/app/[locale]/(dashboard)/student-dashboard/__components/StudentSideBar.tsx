@@ -22,6 +22,7 @@ import {
   IconHistory,
   IconBooks,
   IconUsersGroup,
+  IconListCheck,
 } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
@@ -33,6 +34,7 @@ import {
   ROUTE_BOOKS,
   ROUTE_STUDENT_MY_GROUPS,
   ROUTE_STUDENT_MY_SESSIONS,
+  ROUTE_STUDENT_MY_TASKS,
 } from '@/lib/data/constants/routes.constants';
 
 function SidebarCalendar() {
@@ -55,6 +57,12 @@ export const useStudentSidebarData = () => {
 
   return {
     navMain: [
+      {
+        title: t('navMain.myTasks'),
+        url: ROUTE_STUDENT_MY_TASKS,
+        icon: IconListCheck,
+        key: 'my-tasks',
+      },
       {
         title: t('navMain.courses'),
         url: '/student-dashboard/courses',

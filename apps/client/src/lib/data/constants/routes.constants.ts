@@ -189,6 +189,7 @@ export const ROUTE_ORG_SESSION = (id: string) => `/organization-dashboard/sessio
 export const ROUTE_ORG_SESSION_CALL = (id: string) => `/organization-dashboard/sessions/${id}/call`;
 export const ROUTE_STUDENT_SESSION_CALL = (id: string) => `/student-dashboard/session-call/${id}`;
 export const ROUTE_STUDENT_MY_SESSIONS = '/student-dashboard/my-sessions';
+export const ROUTE_STUDENT_MY_TASKS = '/student-dashboard/my-tasks';
 export const ROUTE_ORG_BILLING_RECEIPTS = '/organization-dashboard/billing/receipts';
 export const ROUTE_ORG_BILLING_SUBSCRIPTIONS = '/organization-dashboard/billing/subscriptions';
 export const ROUTE_ORG_BILLING_FAMILIES = '/organization-dashboard/billing/families';

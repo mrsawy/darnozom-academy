@@ -9222,5 +9222,198 @@
       "leftAfterJoined": "يجب أن يكون وقت الخروج بعد وقت الدخول.",
       "required": "هذا الحقل مطلوب."
     }
+  },
+  "MyWork": {
+    "hide": "إخفاء",
+    "hideHint": "أزل هذه المهمة من قائمتك. يمكنك إعادتها من المهام المخفية.",
+    "hideAll": "{count, plural, one {إخفاء مهمة واحدة} two {إخفاء المهمتين} few {إخفاء الـ# مهام} many {إخفاء الـ# مهمة} other {إخفاء الكل (#)}}",
+    "hiddenShow": "{count, plural, one {عرض مهمة مخفية واحدة} two {عرض مهمتين مخفيتين} few {عرض # مهام مخفية} many {عرض # مهمة مخفية} other {عرض # مهمة مخفية}}",
+    "hiddenHide": "{count, plural, one {إغلاق المهمة المخفية} two {إغلاق المهمتين المخفيتين} few {إغلاق # مهام مخفية} many {إغلاق # مهمة مخفية} other {إغلاق # مهمة مخفية}}",
+    "hiddenOnPage": "{count, plural, one {مهمة مخفية واحدة، في صفحة المهام.} two {مهمتان مخفيتان، في صفحة المهام.} few {# مهام مخفية، في صفحة المهام.} many {# مهمة مخفية، في صفحة المهام.} other {# مهمة مخفية، في صفحة المهام.}}",
+    "hiddenToast": "{count, plural, one {أُخفيت المهمة.} two {أُخفيت مهمتان.} few {أُخفيت # مهام.} many {أُخفيت # مهمة.} other {أُخفيت # مهمة.}}",
+    "restore": "إعادة",
+    "restoreAll": "إعادة الكل",
+    "undo": "تراجع",
+    "homeTitle": "مهامك",
+    "homeSummary": "{total, plural, zero {لا مهام} one {مهمة واحدة} two {مهمتان} few {# مهام} many {# مهمة} other {# مهمة}} · {pressing} تحتاج انتباهك الآن",
+    "viewAll": "عرض كل المهام ({count})",
+    "empty": "أنجزت كل شيء. لا شيء يحتاج انتباهك الآن.",
+    "error": "تعذّر تحميل مهامك.",
+    "retry": "حاول مرة أخرى",
+    "pageTitle": "مهامي",
+    "pageSubtitle": "كل ما عليك فعله، محسوب مباشرة من جلساتك وحضورك وتقاريرك وتقييماتك. تختفي المهمة بمجرد إنجازها.",
+    "readinessTitle": "مهام جاهزية المجموعات",
+    "all": "الكل",
+    "filterLabel": "تصفية المهام حسب الأولوية",
+    "moreOnPage": "{count, plural, one {مهمة أخرى} two {مهمتان أخريان} few {# مهام أخرى} many {# مهمة أخرى} other {# مهمة أخرى}} في صفحة المهام.",
+    "listSeparator": "، ",
+    "yes": "نعم",
+    "unknownPerson": "المعلّم",
+    "yourSupervisor": "مشرفك",
+    "roles": {
+      "INSTRUCTOR": "بصفتك معلّمًا",
+      "SUPERVISOR": "بصفتك مشرفًا",
+      "STUDENT": "بصفتك طالبًا"
+    },
+    "roleIntro": {
+      "INSTRUCTOR": "جلساتك في {groups, plural, zero {لا مجموعات} one {مجموعة واحدة} two {مجموعتين} few {# مجموعات} many {# مجموعة} other {# مجموعة}} تدرّسها: انضم في الموعد، وسجّل الحضور، وأرسل تقرير كل جلسة.",
+      "SUPERVISOR": "{groups, plural, zero {لا مجموعات} one {المجموعة} two {المجموعتان} few {# مجموعات} many {# مجموعة} other {# مجموعة}} التي تشرف عليها: قيّم الجلسات المنعقدة، وأكمل نواقص الحضور، وتابع التقارير المتأخرة، وراقب جلسات اليوم.",
+      "STUDENT": "جلساتك في {groups, plural, zero {لا مجموعات} one {مجموعة واحدة} two {مجموعتين} few {# مجموعات} many {# مجموعة} other {# مجموعة}}: انضم في الموعد، وتابع حضورك وملاحظات معلّمك."
+    },
+    "urgency": {
+      "OVERDUE": "متأخرة",
+      "NOW": "الآن",
+      "TODAY": "خلال ٢٤ ساعة",
+      "PENDING": "مطلوبة",
+      "UPCOMING": "هذا الأسبوع",
+      "INFO": "للعلم"
+    },
+    "urgencyHeading": {
+      "OVERDUE": "متأخرة: كان يجب إنجازها",
+      "NOW": "تجري الآن",
+      "TODAY": "خلال الـ ٢٤ ساعة القادمة",
+      "PENDING": "بانتظارك",
+      "UPCOMING": "قادمة هذا الأسبوع",
+      "INFO": "للعلم"
+    },
+    "attendance": {
+      "held": "{count, plural, zero {لم تُعقد جلسات} one {جلسة واحدة منعقدة} two {جلستان منعقدتان} few {# جلسات منعقدة} many {# جلسة منعقدة} other {# جلسة منعقدة}}",
+      "present": "حاضر",
+      "late": "متأخر",
+      "excused": "معذور",
+      "absent": "غائب",
+      "notRecorded": "غير مسجّل",
+      "self": {
+        "INSTRUCTOR": "حضورك كمعلّم (آخر {days} يومًا)",
+        "STUDENT": "حضورك (آخر {days} يومًا)",
+        "SUPERVISOR": "حضورك (آخر {days} يومًا)"
+      },
+      "students": "طلاب مجموعاتك (آخر {days} يومًا)",
+      "instructors": "معلّمو مجموعاتك (آخر {days} يومًا)"
+    },
+    "attendanceStatus": {
+      "PRESENT": "حاضر",
+      "LATE": "متأخر",
+      "EXCUSED": "معذور",
+      "ABSENT": "غائب",
+      "NONE": "غير مسجّل"
+    },
+    "criteria": {
+      "commitment": "الالتزام",
+      "teaching": "التدريس",
+      "pedagogy": "الأسلوب التربوي",
+      "contentAdherence": "الالتزام بالمحتوى",
+      "technicalQuality": "الجودة التقنية",
+      "participation": "المشاركة",
+      "understanding": "الفهم",
+      "behavior": "السلوك",
+      "homework": "الواجب"
+    },
+    "blocked": {
+      "JOIN_FIRST": "لا يمكنك تسجيل حضور الطلاب قبل تسجيل حضورك أنت. ويتطلب التقرير تسجيل حضور جميع الطلاب أولًا.",
+      "NOT_OPEN_YET": "يُفتح تسجيل الحضور قبل بدء الجلسة بـ ٦٠ دقيقة."
+    },
+    "actions": {
+      "joinNow": "انضم الآن",
+      "observe": "انضم للمراقبة",
+      "openSession": "فتح الجلسة",
+      "takeAttendance": "تسجيل الحضور",
+      "writeReport": "كتابة التقرير",
+      "viewEvaluation": "عرض التقييم",
+      "evaluate": "تقييم",
+      "recordAttendance": "تسجيل الحضور",
+      "completeAttendance": "إكمال الحضور",
+      "openGroup": "فتح المجموعة",
+      "viewGroup": "عرض المجموعة"
+    },
+    "facts": {
+      "when": "الموعد",
+      "instructor": "المعلّم",
+      "attendance": "الطلاب المسجّل حضورهم",
+      "markedOf": "{marked} من {roster}",
+      "students": "الطلاب",
+      "unmarked": "لم يُسجّل حضورهم بعد",
+      "more": "+{count} آخرون",
+      "yourAttendance": "حضورك",
+      "instructorAttendance": "حضور المعلّم",
+      "joinWindow": "نافذة الانضمام",
+      "joinOpenUntil": "مفتوحة الآن حتى {time}",
+      "joinOpensAt": "تُفتح {time}",
+      "ended": "انتهت",
+      "attendanceComplete": "الحضور مكتمل",
+      "attendanceIncomplete": "لا، {count, plural, one {طالب واحد} two {طالبان} few {# طلاب} many {# طالبًا} other {# طالب}} بلا تسجيل",
+      "supervisorReport": "تقريرك كمشرف",
+      "written": "مكتوب",
+      "notWritten": "غير مكتوب",
+      "due": "الموعد النهائي",
+      "escalation": "مُصعّدة إلى",
+      "received": "وصل"
+    },
+    "kinds": {
+      "INSTRUCTOR_JOIN_SESSION": {
+        "title": "انضم إلى الجلسة {sequence}",
+        "description": "انضم عبر المنصة لتسجيل حضورك (تُحسب متأخرًا بعد ١٠ دقائق). لا يمكنك تسجيل حضور طلابك ({roster}) إلا بعد انضمامك."
+      },
+      "INSTRUCTOR_TAKE_ATTENDANCE": {
+        "title": "سجّل حضور الجلسة {sequence}",
+        "description": "تم تسجيل {marked} من {roster} طالبًا. سجّل الباقين: حاضر أو متأخر أو معذور أو غائب."
+      },
+      "INSTRUCTOR_ATTENDANCE_NOT_RECORDED": {
+        "title": "حضورك في الجلسة {sequence} غير مسجّل",
+        "description": "لم تنضم عبر المنصة، ولا يمكنك تسجيل حضورك بنفسك. اطلب من {author} أو من أحد المسؤولين تسجيله. حتى ذلك الحين لا يمكنك تسجيل حضور الطلاب ولا إكمال التقرير."
+      },
+      "INSTRUCTOR_SUBMIT_REPORT": {
+        "title": "أرسل تقرير الجلسة {sequence}",
+        "description": "قيّم كل طالب ({students}) من ١ إلى ٥ في المشاركة والفهم والسلوك والواجب، وأضف ملخصًا للحصة. انتهت منذ {hours} ساعة."
+      },
+      "INSTRUCTOR_UPCOMING_SESSION": {
+        "title": "الجلسة {sequence} قادمة",
+        "description": "حضّر الدرس لـ {roster} طالبًا. يُفتح الانضمام قبل البدء بـ ٦٠ دقيقة."
+      },
+      "INSTRUCTOR_NEW_EVALUATION": {
+        "title": "تقييم جديد للجلسة {sequence}",
+        "description": "قيّم {author} جلستك بمتوسط {average} من ٥."
+      },
+      "SUPERVISOR_EVALUATE_SESSION": {
+        "title": "قيّم الجلسة {sequence}",
+        "description": "قيّم جلسة {teacher} من ١ إلى ٥ في الالتزام والتدريس والأسلوب التربوي والالتزام بالمحتوى والجودة التقنية."
+      },
+      "SUPERVISOR_RECORD_INSTRUCTOR_ATTENDANCE": {
+        "title": "سجّل حضور المعلّم في الجلسة {sequence}",
+        "description": "لا يوجد حضور مسجّل لـ {teacher}، ولا يستطيع المعلّمون تسجيل حضورهم بأنفسهم. سجّله: حاضر أو متأخر أو معذور أو غائب."
+      },
+      "SUPERVISOR_COMPLETE_STUDENT_ATTENDANCE": {
+        "title": "أكمل حضور الطلاب في الجلسة {sequence}",
+        "description": "أُغلقت نافذة الانضمام وما زال {unmarked} من الطلاب بلا تسجيل (تم تسجيل {marked} من {roster})."
+      },
+      "SUPERVISOR_FOLLOW_UP_REPORT": {
+        "title": "تابع تقرير الجلسة {sequence}",
+        "description": "لم يرسل {teacher} التقرير بعد. انتهت الجلسة منذ {hours} ساعة."
+      },
+      "SUPERVISOR_OBSERVE_SESSION": {
+        "title": "الجلسة {sequence} مع {teacher}",
+        "description": "جلسة لمجموعتك تضم {roster} طالبًا. يمكنك الانضمام لمراقبتها."
+      },
+      "SUPERVISOR_PRE_START_TASK": {
+        "title": "مهمة جاهزية المجموعة",
+        "description": "عالج العنصر الناقص لتبدأ المجموعة."
+      },
+      "STUDENT_JOIN_SESSION": {
+        "title": "انضم إلى الجلسة {sequence}",
+        "description": "انضم عبر المنصة ليُسجّل حضورك. الانضمام بعد أكثر من ١٠ دقائق من البدء يُحسب تأخيرًا."
+      },
+      "STUDENT_UPCOMING_SESSION": {
+        "title": "الجلسة {sequence} قادمة",
+        "description": "يُفتح الانضمام قبل البدء بـ ٦٠ دقيقة."
+      },
+      "STUDENT_MISSED_SESSION": {
+        "title": "فاتتك الجلسة {sequence}",
+        "description": "سُجّلت غائبًا. راجع مع معلّمك ما تم شرحه."
+      },
+      "STUDENT_NEW_FEEDBACK": {
+        "title": "ملاحظات على الجلسة {sequence}",
+        "description": "قيّمك معلّمك بمتوسط {average} من ٥."
+      }
+    }
   }
 }

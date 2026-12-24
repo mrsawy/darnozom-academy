@@ -38,12 +38,14 @@ import { TeacherAvailabilityService } from './teacher-availability/teacher-avail
 import { TeacherAvailabilityControllerMessage } from './teacher-availability/teacher-availability.controller.message';
 import { FollowUp, FollowUpSchema } from './follow-up/entities/follow-up.entity';
 import { Task, TaskSchema } from './task/entities/task.entity';
+import { MyWorkHiddenItem, MyWorkHiddenItemSchema } from './task/entities/my-work-hidden-item.entity';
 import { TaskClosingService } from './task/task-closing.service';
 import { TaskEscalationService } from './task/task-escalation.service';
 import { TaskGenerationService } from './task/task-generation.service';
 import { TaskNotificationService } from './task/task-notification.service';
 import { TaskControllerMessage } from './task/task.controller.message';
 import { TaskService } from './task/task.service';
+import { MyWorkService } from './task/my-work.service';
 import { TaskUserService } from './task/task-user.service';
 import { FollowUpService } from './follow-up/follow-up.service';
 import { Session, SessionSchema } from './session/entities/session.entity';
@@ -97,6 +99,7 @@ import { BillingSubscriptionListener } from './events/billing-subscription.liste
       { name: SessionPresence.name, schema: SessionPresenceSchema },
       { name: FollowUp.name, schema: FollowUpSchema },
       { name: Task.name, schema: TaskSchema },
+      { name: MyWorkHiddenItem.name, schema: MyWorkHiddenItemSchema },
       { name: SupervisionEvaluation.name, schema: SupervisionEvaluationSchema },
       { name: Organization.name, schema: OrganizationSchema },
     ]),
@@ -166,6 +169,7 @@ import { BillingSubscriptionListener } from './events/billing-subscription.liste
     PreStartTaskProcessor,
     PreStartTaskScheduler,
     TaskService,
+    MyWorkService,
     SupervisionService,
     TeacherOverviewService,
     BillingLedgerListener,

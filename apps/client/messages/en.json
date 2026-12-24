@@ -9222,5 +9222,198 @@
       "leftAfterJoined": "The leave time must be after the join time.",
       "required": "This field is required."
     }
+  },
+  "MyWork": {
+    "hide": "Hide",
+    "hideHint": "Remove this task from your list. You can bring it back from Hidden tasks.",
+    "hideAll": "{count, plural, one {Hide # task} other {Hide all #}}",
+    "hiddenShow": "{count, plural, one {Show # hidden task} other {Show # hidden tasks}}",
+    "hiddenHide": "{count, plural, one {Close # hidden task} other {Close # hidden tasks}}",
+    "hiddenOnPage": "{count, plural, one {# hidden task, on the tasks page.} other {# hidden tasks, on the tasks page.}}",
+    "hiddenToast": "{count, plural, one {Task hidden.} other {# tasks hidden.}}",
+    "restore": "Restore",
+    "restoreAll": "Restore all",
+    "undo": "Undo",
+    "homeTitle": "Your tasks",
+    "homeSummary": "{total, plural, =1 {# thing to do} other {# things to do}} · {pressing} need attention now",
+    "viewAll": "View all tasks ({count})",
+    "empty": "You're all caught up. Nothing needs your attention right now.",
+    "error": "Your tasks could not be loaded.",
+    "retry": "Try again",
+    "pageTitle": "My tasks",
+    "pageSubtitle": "Everything you need to do, worked out live from your sessions, attendance, reports and evaluations. A task disappears as soon as it's done.",
+    "readinessTitle": "Group readiness tasks",
+    "all": "All",
+    "filterLabel": "Filter tasks by urgency",
+    "moreOnPage": "{count, plural, =1 {# more task} other {# more tasks}} on the tasks page.",
+    "listSeparator": ", ",
+    "yes": "Yes",
+    "unknownPerson": "the instructor",
+    "yourSupervisor": "your supervisor",
+    "roles": {
+      "INSTRUCTOR": "As instructor",
+      "SUPERVISOR": "As supervisor",
+      "STUDENT": "As student"
+    },
+    "roleIntro": {
+      "INSTRUCTOR": "Your sessions across {groups, plural, =0 {no groups} =1 {# group} other {# groups}} you teach: join on time, take attendance, and submit each session's report.",
+      "SUPERVISOR": "The {groups, plural, =0 {no groups} =1 {# group} other {# groups}} you supervise: evaluate held sessions, fix attendance gaps, follow up on missing reports, and observe today's sessions.",
+      "STUDENT": "Your sessions across {groups, plural, =0 {no groups} =1 {# group} other {# groups}}: join on time, and keep track of your attendance and your instructor's feedback."
+    },
+    "urgency": {
+      "OVERDUE": "Overdue",
+      "NOW": "Now",
+      "TODAY": "Next 24 hours",
+      "PENDING": "To do",
+      "UPCOMING": "This week",
+      "INFO": "For your information"
+    },
+    "urgencyHeading": {
+      "OVERDUE": "Overdue: should already be done",
+      "NOW": "Happening now",
+      "TODAY": "In the next 24 hours",
+      "PENDING": "Waiting on you",
+      "UPCOMING": "Coming up this week",
+      "INFO": "For your information"
+    },
+    "attendance": {
+      "held": "{count, plural, =0 {No sessions held} =1 {# session held} other {# sessions held}}",
+      "present": "Present",
+      "late": "Late",
+      "excused": "Excused",
+      "absent": "Absent",
+      "notRecorded": "Not recorded",
+      "self": {
+        "INSTRUCTOR": "Your attendance as instructor (last {days} days)",
+        "STUDENT": "Your attendance (last {days} days)",
+        "SUPERVISOR": "Your attendance (last {days} days)"
+      },
+      "students": "Students in your groups (last {days} days)",
+      "instructors": "Instructors in your groups (last {days} days)"
+    },
+    "attendanceStatus": {
+      "PRESENT": "Present",
+      "LATE": "Late",
+      "EXCUSED": "Excused",
+      "ABSENT": "Absent",
+      "NONE": "Not recorded"
+    },
+    "criteria": {
+      "commitment": "Commitment",
+      "teaching": "Teaching",
+      "pedagogy": "Pedagogy",
+      "contentAdherence": "Content adherence",
+      "technicalQuality": "Technical quality",
+      "participation": "Participation",
+      "understanding": "Understanding",
+      "behavior": "Behaviour",
+      "homework": "Homework"
+    },
+    "blocked": {
+      "JOIN_FIRST": "You can't mark students until your own attendance is recorded. The report needs every student marked first.",
+      "NOT_OPEN_YET": "Attendance opens 60 minutes before the session starts."
+    },
+    "actions": {
+      "joinNow": "Join now",
+      "observe": "Join to observe",
+      "openSession": "Open session",
+      "takeAttendance": "Take attendance",
+      "writeReport": "Write report",
+      "viewEvaluation": "View evaluation",
+      "evaluate": "Evaluate",
+      "recordAttendance": "Record attendance",
+      "completeAttendance": "Complete attendance",
+      "openGroup": "Open group",
+      "viewGroup": "View group"
+    },
+    "facts": {
+      "when": "When",
+      "instructor": "Instructor",
+      "attendance": "Students marked",
+      "markedOf": "{marked} of {roster}",
+      "students": "Students",
+      "unmarked": "Not marked yet",
+      "more": "+{count} more",
+      "yourAttendance": "Your attendance",
+      "instructorAttendance": "Instructor attendance",
+      "joinWindow": "Join window",
+      "joinOpenUntil": "Open now, until {time}",
+      "joinOpensAt": "Opens {time}",
+      "ended": "Ended",
+      "attendanceComplete": "Attendance complete",
+      "attendanceIncomplete": "No, {count, plural, =1 {# student} other {# students}} unmarked",
+      "supervisorReport": "Your supervisor report",
+      "written": "Written",
+      "notWritten": "Not written",
+      "due": "Due",
+      "escalation": "Escalated to",
+      "received": "Received"
+    },
+    "kinds": {
+      "INSTRUCTOR_JOIN_SESSION": {
+        "title": "Join session {sequence}",
+        "description": "Join through the platform to record your attendance (late after 10 minutes). You can mark your {roster, plural, =1 {# student} other {# students}} only after you've joined."
+      },
+      "INSTRUCTOR_TAKE_ATTENDANCE": {
+        "title": "Take attendance for session {sequence}",
+        "description": "{marked} of {roster} students are marked. Mark the rest as present, late, excused or absent."
+      },
+      "INSTRUCTOR_ATTENDANCE_NOT_RECORDED": {
+        "title": "Your attendance for session {sequence} is not recorded",
+        "description": "You didn't join through the platform, and you can't record your own attendance. Ask {author} or an admin to record it. Until then you can't mark students or complete the report."
+      },
+      "INSTRUCTOR_SUBMIT_REPORT": {
+        "title": "Submit the report for session {sequence}",
+        "description": "Score each of the {students, plural, =1 {# student} other {# students}} from 1 to 5 on participation, understanding, behaviour and homework, and add a class summary. Ended {hours, plural, =0 {less than an hour} =1 {# hour} other {# hours}} ago."
+      },
+      "INSTRUCTOR_UPCOMING_SESSION": {
+        "title": "Session {sequence} coming up",
+        "description": "Prepare the lesson for {roster, plural, =1 {# student} other {# students}}. Joining opens 60 minutes before the start."
+      },
+      "INSTRUCTOR_NEW_EVALUATION": {
+        "title": "New evaluation of session {sequence}",
+        "description": "{author} rated your session {average} out of 5 on average."
+      },
+      "SUPERVISOR_EVALUATE_SESSION": {
+        "title": "Evaluate session {sequence}",
+        "description": "Score {teacher}'s session from 1 to 5 on commitment, teaching, pedagogy, content adherence and technical quality."
+      },
+      "SUPERVISOR_RECORD_INSTRUCTOR_ATTENDANCE": {
+        "title": "Record the instructor's attendance for session {sequence}",
+        "description": "{teacher} has no attendance recorded, and instructors can't record their own. Mark them present, late, excused or absent."
+      },
+      "SUPERVISOR_COMPLETE_STUDENT_ATTENDANCE": {
+        "title": "Complete student attendance for session {sequence}",
+        "description": "The join window has closed and {unmarked, plural, =1 {# student is} other {# students are}} still unmarked ({marked} of {roster} marked)."
+      },
+      "SUPERVISOR_FOLLOW_UP_REPORT": {
+        "title": "Follow up on the report for session {sequence}",
+        "description": "{teacher} hasn't submitted the report yet. The session ended {hours, plural, =0 {less than an hour} =1 {# hour} other {# hours}} ago."
+      },
+      "SUPERVISOR_OBSERVE_SESSION": {
+        "title": "Session {sequence} by {teacher}",
+        "description": "A session of your group with {roster, plural, =1 {# student} other {# students}}. You can join to observe it."
+      },
+      "SUPERVISOR_PRE_START_TASK": {
+        "title": "Group readiness task",
+        "description": "Resolve the missing item so the group can start."
+      },
+      "STUDENT_JOIN_SESSION": {
+        "title": "Join session {sequence}",
+        "description": "Join through the platform to be marked present. Joining more than 10 minutes after the start counts as late."
+      },
+      "STUDENT_UPCOMING_SESSION": {
+        "title": "Session {sequence} coming up",
+        "description": "Joining opens 60 minutes before the start."
+      },
+      "STUDENT_MISSED_SESSION": {
+        "title": "You missed session {sequence}",
+        "description": "You were marked absent. Catch up on what was covered with your instructor."
+      },
+      "STUDENT_NEW_FEEDBACK": {
+        "title": "Feedback on session {sequence}",
+        "description": "Your instructor scored you {average} out of 5 on average."
+      }
+    }
   }
 }

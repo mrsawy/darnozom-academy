@@ -225,7 +225,7 @@ export const data = {
       url: ROUTE_ORG_MY_TASKS,
       icon: IconListCheck,
       key: 'my-tasks',
-      requiredRoles: [Roles.COORDINATOR, Roles.SUPERVISOR, Roles.MANAGER, Roles.OWNER],
+      requiredRoles: [Roles.INSTRUCTOR, Roles.COORDINATOR, Roles.SUPERVISOR, Roles.MANAGER, Roles.OWNER],
     },
     {
       titleKey: 'navMain.myEvaluations',
