@@ -1,11 +1,7 @@
 'use client';
 
-import { LoadingState } from '@/components/atoms/loading-state';
 import { useMemo, useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
-import { AttendanceStatus } from '@darnozom/shared-types';
-import { Link } from '@/i18n/navigation';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
+import { useTranslations } from 'next-intl';
 import { Input } from '@/components/atoms/input';
 import { Label } from '@/components/atoms/label';
 import {
@@ -15,50 +11,52 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/atoms/select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/atoms/table';
-import { SessionStatusBadge } from '@/components/organs/academics/session-status-badge';
-import { ROUTE_ORG_SESSION } from '@/lib/data/constants/routes.constants';
-import { useGroups, useSessions } from '@/lib/hooks/academics/use-academics.hook';
-import { summarizeAttendance } from '@/lib/utils/academics/session-attendance-summary';
-import { formatSessionTime } from '@/lib/utils/academics/session-time';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/atoms/tabs';
+import { useGroups } from '@/lib/hooks/academics/use-academics.hook';
+import { useAuthUser } from '@/lib/hooks/user/use-user.hook';
+import { attendanceAccess } from '@/lib/utils/academics/attendance-access';
+import { AttendanceReportTab } from './attendance-report-tab';
+import { ALL, defaultFrom, exclusiveEnd, type AttendanceFilters } from './attendance-filters';
+import { SessionsTab } from './sessions-tab';
+import { SupervisorVisitsTab } from './supervisor-visits-tab';
 
-const ALL = 'all';
-const DAY_MS = 24 * 60 * 60 * 1000;
-const toDateInput = (date: Date) => date.toISOString().slice(0, 10);
+type TabKey = 'sessions' | 'students' | 'instructors' | 'visits';
 
-/** Attendance of the group sessions (what was recorded, by hand or automatically), filtered by group and dates. */
+/**
+ * Attendance of the group sessions. The Sessions tab is for everyone with access; the report tabs
+ * (students, instructors) and the supervisor visit log appear by role. The server enforces the same rules.
+ */
 export function SessionsAttendanceScreen() {
-  const t = useTranslations('Academics');
   const tPage = useTranslations('SessionsAttendance');
-  const locale = useLocale();
+  const { data: user } = useAuthUser();
+  const access = attendanceAccess(user);
+  const [tab, setTab] = useState<TabKey>('sessions');
   const [groupId, setGroupId] = useState(ALL);
-  const [from, setFrom] = useState(() => toDateInput(new Date(Date.now() - 30 * DAY_MS)));
+  const [from, setFrom] = useState(defaultFrom);
   const [to, setTo] = useState('');
 
   const { data: groups = [] } = useGroups({});
-  const { data: sessions = [], isLoading } = useSessions({
+  // A supervisor works with the groups they supervise only; the server already scopes what they receive.
+  const visibleGroups = useMemo(
+    () =>
+      access.ownGroupsOnly ? groups.filter((group) => group.supervisorId === user?._id) : groups,
+    [groups, access.ownGroupsOnly, user?._id]
+  );
+  const instructors = useMemo(() => {
+    const byId = new Map<string, string>();
+    for (const group of visibleGroups) {
+      if (group.teacherId && group.teacherName) byId.set(group.teacherId, group.teacherName);
+    }
+    return [...byId]
+      .map(([id, name]) => ({ id, name }))
+      .toSorted((a, b) => a.name.localeCompare(b.name));
+  }, [visibleGroups]);
+
+  const filters: AttendanceFilters = {
     ...(groupId === ALL ? {} : { groupId }),
     ...(from ? { from } : {}),
-    // `to` is exclusive on the server, so the chosen day is included by adding one.
-    ...(to ? { to: toDateInput(new Date(new Date(to).getTime() + DAY_MS)) } : {}),
-  });
-
-  const rows = useMemo(
-    () =>
-      sessions.map((session) => ({ session, summary: summarizeAttendance(session.attendance) })),
-    [sessions]
-  );
-  const totals = useMemo(
-    () => summarizeAttendance(sessions.flatMap((session) => session.attendance)),
-    [sessions]
-  );
+    ...(to ? { to: exclusiveEnd(to) } : {}),
+  };
 
   return (
     <div className="space-y-6 p-4 md:p-6">
@@ -76,9 +74,9 @@ export function SessionsAttendanceScreen() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>{tPage('allGroups')}</SelectItem>
-              {groups.map((group) => (
+              {visibleGroups.map((group) => (
                 <SelectItem key={group._id} value={group._id}>
-                  {group.name}
+                  {group.label}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -106,86 +104,36 @@ export function SessionsAttendanceScreen() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {[
-          [tPage('sessions'), sessions.length],
-          [t('sessions.attendance.statuses.PRESENT'), totals.PRESENT],
-          [t('sessions.attendance.statuses.LATE'), totals.LATE],
-          [t('sessions.attendance.statuses.EXCUSED'), totals.EXCUSED],
-          [t('sessions.attendance.statuses.ABSENT'), totals.ABSENT],
-          [tPage('rate'), totals.rate === null ? '—' : `${Math.round(totals.rate * 100)}%`],
-        ].map(([label, value]) => (
-          <Card key={String(label)}>
-            <CardHeader className="pb-1">
-              <CardTitle className="text-muted-foreground text-sm font-medium">{label}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-semibold">{value}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <Card>
-        <CardContent className="pt-6">
-          {isLoading ? (
-            <LoadingState />
-          ) : rows.length === 0 ? (
-            <p className="text-muted-foreground text-sm">{tPage('empty')}</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{tPage('session')}</TableHead>
-                    <TableHead>{t('sessions.when')}</TableHead>
-                    <TableHead>{t('sessions.status')}</TableHead>
-                    <TableHead>{t('sessions.attendance.teacher')}</TableHead>
-                    {Object.values(AttendanceStatus).map((status) => (
-                      <TableHead key={status} className="text-center">
-                        {t(`sessions.attendance.statuses.${status}`)}
-                      </TableHead>
-                    ))}
-                    <TableHead className="text-end">{tPage('rate')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map(({ session, summary }) => (
-                    <TableRow key={session._id}>
-                      <TableCell>
-                        <Link
-                          href={ROUTE_ORG_SESSION(session._id)}
-                          className="font-medium hover:underline">
-                          {session.groupName ?? '—'} · {session.sequence}
-                        </Link>
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {formatSessionTime(session.startsAt, locale)}
-                      </TableCell>
-                      <TableCell>
-                        <SessionStatusBadge status={session.status} />
-                      </TableCell>
-                      <TableCell>
-                        {session.teacherAttendance
-                          ? t(`sessions.attendance.statuses.${session.teacherAttendance}`)
-                          : '—'}
-                      </TableCell>
-                      {Object.values(AttendanceStatus).map((status) => (
-                        <TableCell key={status} className="text-center">
-                          {summary[status]}
-                        </TableCell>
-                      ))}
-                      <TableCell className="text-end">
-                        {summary.rate === null ? '—' : `${Math.round(summary.rate * 100)}%`}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <Tabs value={tab} onValueChange={(value) => setTab(value as TabKey)}>
+        <TabsList>
+          <TabsTrigger value="sessions">{tPage('tabs.sessions')}</TabsTrigger>
+          {access.students ? (
+            <TabsTrigger value="students">{tPage('tabs.students')}</TabsTrigger>
+          ) : null}
+          {access.instructors ? (
+            <TabsTrigger value="instructors">{tPage('tabs.instructors')}</TabsTrigger>
+          ) : null}
+          {access.visits ? <TabsTrigger value="visits">{tPage('tabs.visits')}</TabsTrigger> : null}
+        </TabsList>
+        <TabsContent value="sessions" className="pt-4">
+          <SessionsTab filters={filters} instructors={instructors} />
+        </TabsContent>
+        {access.students ? (
+          <TabsContent value="students" className="pt-4">
+            <AttendanceReportTab groupBy="student" filters={filters} />
+          </TabsContent>
+        ) : null}
+        {access.instructors ? (
+          <TabsContent value="instructors" className="pt-4">
+            <AttendanceReportTab groupBy="instructor" filters={filters} />
+          </TabsContent>
+        ) : null}
+        {access.visits ? (
+          <TabsContent value="visits" className="pt-4">
+            <SupervisorVisitsTab filters={filters} />
+          </TabsContent>
+        ) : null}
+      </Tabs>
     </div>
   );
 }

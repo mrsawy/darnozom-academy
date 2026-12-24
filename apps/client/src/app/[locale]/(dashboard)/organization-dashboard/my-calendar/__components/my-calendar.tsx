@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { IconAlertTriangle, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent } from '@/components/atoms/card';
 import { LoadingState } from '@/components/atoms/loading-state';
@@ -15,6 +15,7 @@ import { useSessions } from '@/lib/hooks/academics/use-academics.hook';
 import { useInstructorBookings } from '@/lib/hooks/private-sessions/private-sessions.hook';
 import { useAuthUser } from '@/lib/hooks/user/use-user.hook';
 import { BookingStatus } from '@/lib/types/private-session/private-session.interface';
+import { attendanceChip, type AttendanceChip } from '@/lib/utils/academics/attendance-chip';
 import { dayKey, formatClock } from '@/lib/utils/academics/session-time';
 import { cn } from '@/lib/utils';
 
@@ -24,6 +25,8 @@ interface CalendarEvent {
   title: string;
   href: string;
   kind: 'group' | 'private';
+  /** Attendance of a held group session. */
+  chip?: AttendanceChip | null;
 }
 
 const INACTIVE_BOOKINGS = new Set<BookingStatus>([
@@ -51,11 +54,8 @@ export function MyCalendar() {
   const [month, setMonth] = useState(() => new Date());
   const days = useMemo(() => monthGrid(month), [month]);
   const from = days[0];
-  const to = new Date(
-    days[days.length - 1].getFullYear(),
-    days[days.length - 1].getMonth(),
-    days[days.length - 1].getDate() + 1
-  );
+  const last = days.at(-1) ?? from;
+  const to = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1);
 
   const { data: sessions = [], isLoading: sessionsLoading } = useSessions(
     { teacherId: user?._id, from: from.toISOString(), to: to.toISOString() },
@@ -71,6 +71,7 @@ export function MyCalendar() {
         title: `${s.groupName ?? ''} · #${s.sequence}`,
         href: ROUTE_ORG_SESSION(s._id),
         kind: 'group' as const,
+        chip: attendanceChip(s, new Date()),
       })),
       ...(bookings?.docs ?? [])
         .filter((b) => !INACTIVE_BOOKINGS.has(b.status))
@@ -179,6 +180,19 @@ export function MyCalendar() {
                             : 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
                         )}>
                         {formatClock(event.startsAt, locale)} {event.title}
+                        {event.chip ? (
+                          <span
+                            className="ms-1 inline-flex items-center gap-0.5 font-medium"
+                            title={event.chip.warn ? t('needsAttention') : undefined}>
+                            {event.chip.warn ? (
+                              <IconAlertTriangle
+                                className="size-3 text-amber-600"
+                                aria-label={t('needsAttention')}
+                              />
+                            ) : null}
+                            {event.chip.attended}/{event.chip.total}
+                          </span>
+                        ) : null}
                       </Link>
                     ))}
                   </div>
