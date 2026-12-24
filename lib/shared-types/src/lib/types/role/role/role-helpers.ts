@@ -7,9 +7,7 @@ export interface RoleHolder {
 
 /** Roles that may appear in User.additionalRoles (staff roles + INSTRUCTOR). */
 export const ADDITIONAL_ROLE_OPTIONS: readonly Roles[] = [
-  Roles.OWNER,
   Roles.MANAGER,
-  Roles.COORDINATOR,
   Roles.SUPERVISOR,
   Roles.CONTENT_OFFICER,
   Roles.SHARIA_REVIEWER,
@@ -20,20 +18,33 @@ export const ADDITIONAL_ROLE_OPTIONS: readonly Roles[] = [
 
 /** Holders of any of these roles read every group in their organization. */
 export const ORG_WIDE_GROUP_READER_ROLES: readonly Roles[] = [
+  Roles.PLATFORM_ADMIN,
   Roles.SUPER_ADMIN,
   Roles.ADMIN,
-  Roles.OWNER,
   Roles.MANAGER,
-  Roles.COORDINATOR,
   Roles.SUPERVISOR,
   Roles.ACCOUNTANT,
 ];
 
+/** Roles with org-wide supervision authority: can view, join live meetings, and evaluate any group's sessions. */
+export const ORG_WIDE_SUPERVISION_ROLES: readonly Roles[] = [
+  Roles.PLATFORM_ADMIN,
+  Roles.SUPER_ADMIN,
+  Roles.ADMIN,
+  Roles.MANAGER,
+];
+
 /** Roles seeded with UPDATE GROUP: they edit groups (details, students, teacher, content, readiness). */
-export const GROUP_EDITOR_ROLES: readonly Roles[] = [Roles.SUPER_ADMIN, Roles.PLATFORM_ADMIN, Roles.ADMIN, Roles.OWNER, Roles.MANAGER, Roles.COORDINATOR];
+export const GROUP_EDITOR_ROLES: readonly Roles[] = [Roles.SUPER_ADMIN, Roles.PLATFORM_ADMIN, Roles.ADMIN, Roles.MANAGER];
+
+/**
+ * Roles that see and correct every attendance record of the organization, and the only ones who see the supervisor visit log.
+ * The manager is deliberately not here.
+ */
+export const ATTENDANCE_ADMIN_ROLES: readonly Roles[] = [Roles.PLATFORM_ADMIN, Roles.SUPER_ADMIN, Roles.ADMIN];
 
 /** Roles that oversee every task of the organization, not just their own. */
-export const TASK_OVERSIGHT_ROLES: readonly Roles[] = [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.OWNER, Roles.MANAGER];
+export const TASK_OVERSIGHT_ROLES: readonly Roles[] = [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.MANAGER];
 
 export function hasRole(user: RoleHolder | null | undefined, role: Roles): boolean {
   if (!user) return false;

@@ -32,12 +32,18 @@ export enum FollowUpDecision {
 export const SESSION_SCORE_MIN = 1;
 export const SESSION_SCORE_MAX = 5;
 export const TOTAL_SESSIONS_MAX = 500;
-/** Teachers/staff may record attendance from this many minutes before a session starts. */
-export const ATTENDANCE_OPEN_MINUTES_BEFORE = 15;
+/** Participants may join, and attendance may be edited, from this many minutes before a session starts. */
+export const ATTENDANCE_OPEN_MINUTES_BEFORE = 60;
 /** Joining the session counts as LATE when it happens more than this many minutes after the start. */
 export const AUTO_LATE_AFTER_MINUTES = 10;
 /** Participants may still join (and be counted present) this many minutes after a session ends. */
-export const PRESENCE_GRACE_MINUTES = 15;
+export const PRESENCE_GRACE_MINUTES = 60;
+
+/** Which kind of attendance an `attendanceLog` entry changed. */
+export enum AttendanceLogTarget {
+  STUDENT = 'STUDENT',
+  INSTRUCTOR = 'INSTRUCTOR',
+}
 
 export enum AttendanceSource {
   MANUAL = 'MANUAL',
@@ -47,6 +53,7 @@ export enum AttendanceSource {
 export enum PresenceRole {
   TEACHER = 'TEACHER',
   STUDENT = 'STUDENT',
+  SUPERVISOR = 'SUPERVISOR',
 }
 /** A submitted report stays editable by its teacher for this many hours. */
 export const REPORT_EDIT_WINDOW_HOURS = 24;
