@@ -1,14 +1,10 @@
 import {
   AcademicsErrors,
   AttendanceStatus,
-  REPORT_EDIT_WINDOW_HOURS,
   SESSION_SCORE_MAX,
   SESSION_SCORE_MIN,
   SessionStatus,
 } from '@darnozom/shared-types';
-
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
 
 /** SCHEDULED becomes REPORT_PENDING by itself once the session has ended (also persisted by the sweep job). */
 export function effectiveSessionStatus(session: { status: SessionStatus; endsAt: Date }, now: Date): SessionStatus {
@@ -23,9 +19,9 @@ export function checkReportOpen(session: { status: SessionStatus; startsAt: Date
   return null;
 }
 
-export function checkReportEditable(session: { status: SessionStatus; report?: { submittedAt: Date } | null }, now: Date): AcademicsErrors | null {
-  if (session.status !== SessionStatus.COMPLETED || !session.report) return AcademicsErrors.REPORT_NOT_SUBMITTED;
-  return now.getTime() - session.report.submittedAt.getTime() > REPORT_EDIT_WINDOW_HOURS * HOUR_MS ? AcademicsErrors.REPORT_EDIT_WINDOW_CLOSED : null;
+/** A submitted report can be corrected at any time: there is no edit window. */
+export function checkReportEditable(session: { status: SessionStatus; report?: unknown }): AcademicsErrors | null {
+  return session.status !== SessionStatus.COMPLETED || !session.report ? AcademicsErrors.REPORT_NOT_SUBMITTED : null;
 }
 
 export function missingAttendance(requiredIds: string[], attendance: { studentId: unknown }[]): string[] {

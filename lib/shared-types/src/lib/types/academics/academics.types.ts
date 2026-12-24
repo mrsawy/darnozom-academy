@@ -55,8 +55,6 @@ export enum PresenceRole {
   STUDENT = 'STUDENT',
   SUPERVISOR = 'SUPERVISOR',
 }
-/** A submitted report stays editable by its teacher for this many hours. */
-export const REPORT_EDIT_WINDOW_HOURS = 24;
 
 export enum ReadinessKey {
   TEACHER_ASSIGNED = 'TEACHER_ASSIGNED',

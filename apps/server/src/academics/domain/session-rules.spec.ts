@@ -41,13 +41,12 @@ describe('checkReportOpen', () => {
 });
 
 describe('checkReportEditable', () => {
-  const done = { status: SessionStatus.COMPLETED, report: { submittedAt: T0 } };
-  it('allows edits for 24 hours after submission', () => {
-    expect(checkReportEditable(done, hours(24))).toBeNull();
-    expect(checkReportEditable(done, new Date(hours(24).getTime() + 1))).toBe(AcademicsErrors.REPORT_EDIT_WINDOW_CLOSED);
+  it('allows edits to a submitted report, however long ago it was submitted', () => {
+    expect(checkReportEditable({ status: SessionStatus.COMPLETED, report: { submittedAt: T0 } })).toBeNull();
   });
   it('needs a submitted report', () => {
-    expect(checkReportEditable({ status: SessionStatus.REPORT_PENDING, report: null }, hours(1))).toBe(AcademicsErrors.REPORT_NOT_SUBMITTED);
+    expect(checkReportEditable({ status: SessionStatus.REPORT_PENDING, report: null })).toBe(AcademicsErrors.REPORT_NOT_SUBMITTED);
+    expect(checkReportEditable({ status: SessionStatus.COMPLETED, report: null })).toBe(AcademicsErrors.REPORT_NOT_SUBMITTED);
   });
 });
 

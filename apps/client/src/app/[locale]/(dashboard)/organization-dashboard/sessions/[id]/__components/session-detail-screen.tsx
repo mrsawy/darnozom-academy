@@ -9,7 +9,6 @@ import {
   GROUP_EDITOR_ROLES,
   hasAnyRole,
   ORG_WIDE_SUPERVISION_ROLES,
-  REPORT_EDIT_WINDOW_HOURS,
   Roles,
   SessionStatus,
   Subjects,
@@ -49,7 +48,6 @@ import { ReportForm } from './report-form';
 import { ReportView } from './report-view';
 import { SupervisorVisitsCard } from './supervisor-visits-card';
 
-const HOUR_MS = 60 * 60 * 1000;
 
 export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
   const t = useTranslations('Academics');
@@ -94,10 +92,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
   const canEditInstructor = !!rights?.canEditInstructor;
   const report = session.report;
   const teacherPresence = session.presence?.find((entry) => entry.userId === session.teacherId);
-  const editable =
-    !!report &&
-    isTeacher &&
-    now - new Date(report.submittedAt).getTime() <= REPORT_EDIT_WINDOW_HOURS * HOUR_MS;
+  const editable = !!report && isTeacher;
   const canSubmit = isTeacher && !report && started && !closed;
 
   return (

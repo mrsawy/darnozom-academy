@@ -65,11 +65,11 @@ export class SessionReportService {
     return this.state.reload(session._id, now);
   }
 
-  /** The same teacher may correct the report for 24 hours after submitting it (the window is not extended by edits). */
+  /** The same teacher may correct the report at any time after submitting it; who/when it was first submitted is kept. */
   async edit(actor: AcademicsActor, id: string, dto: ReportDto, now: Date = new Date()): Promise<SessionView> {
     const session = await this.state.loadInOrg(actor, id);
     this.assertTeacher(actor, session);
-    const editError = checkReportEditable(session, now);
+    const editError = checkReportEditable(session);
     if (editError) throw new ConflictException(editError);
     const existing = session.report!;
 

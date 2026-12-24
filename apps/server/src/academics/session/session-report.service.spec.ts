@@ -91,7 +91,7 @@ describe('SessionReportService.submit', () => {
 
   it('only the session teacher may submit — not staff, not another teacher', async () => {
     const { service, sessionModel } = setup();
-    await expect(service.submit(actorOf(Roles.COORDINATOR), String(SESSION), { evaluations: [ev(A), ev(B)] }, after)).rejects.toThrow(
+    await expect(service.submit(actorOf(Roles.SUPERVISOR), String(SESSION), { evaluations: [ev(A), ev(B)] }, after)).rejects.toThrow(
       new ForbiddenException(AcademicsErrors.NOT_SESSION_TEACHER)
     );
     await expect(service.submit(actorOf(Roles.INSTRUCTOR), String(SESSION), { evaluations: [ev(A), ev(B)] }, after)).rejects.toThrow(
@@ -155,7 +155,7 @@ describe('SessionReportService.edit', () => {
       ...over,
     });
 
-  it('replaces the evaluations within 24 hours and keeps who/when it was first submitted', async () => {
+  it('replaces the evaluations and keeps who/when it was first submitted', async () => {
     const { service, sessionModel, completion } = setup(done());
     await service.edit(
       teacher,
@@ -172,18 +172,16 @@ describe('SessionReportService.edit', () => {
     expect(completion.onClosed).not.toHaveBeenCalled();
   });
 
-  it('is closed after 24 hours', async () => {
+  it('is never closed by time: a report can still be edited months after it was submitted', async () => {
     const { service, sessionModel } = setup(done());
-    await expect(service.edit(teacher, String(SESSION), { evaluations: [ev(A), ev(B)] }, new Date('2026-10-13T15:31:00Z'))).rejects.toThrow(
-      new ConflictException(AcademicsErrors.REPORT_EDIT_WINDOW_CLOSED)
-    );
-    expect(sessionModel.updateOne).not.toHaveBeenCalled();
+    await service.edit(teacher, String(SESSION), { evaluations: [ev(A), ev(B), ev(WITHDRAWN, 2)] }, new Date('2027-03-01T10:00:00Z'));
+    expect(sessionModel.updateOne).toHaveBeenCalledTimes(1);
   });
 
   it('rejects edits by staff and by a session without a report', async () => {
     const staff = setup(done());
     await expect(
-      staff.service.edit(actorOf(Roles.COORDINATOR), String(SESSION), { evaluations: [ev(A), ev(B)] }, new Date('2026-10-13T10:00:00Z'))
+      staff.service.edit(actorOf(Roles.SUPERVISOR), String(SESSION), { evaluations: [ev(A), ev(B)] }, new Date('2026-10-13T10:00:00Z'))
     ).rejects.toThrow(new ForbiddenException(AcademicsErrors.NOT_SESSION_TEACHER));
     const none = setup();
     await expect(none.service.edit(teacher, String(SESSION), { evaluations: [ev(A), ev(B)] }, after)).rejects.toThrow(

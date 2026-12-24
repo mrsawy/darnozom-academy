@@ -71,7 +71,6 @@ export enum AcademicsErrors {
   REPORT_NOT_OPEN = 'reportNotOpen',
   REPORT_ALREADY_SUBMITTED = 'reportAlreadySubmitted',
   REPORT_NOT_SUBMITTED = 'reportNotSubmitted',
-  REPORT_EDIT_WINDOW_CLOSED = 'reportEditWindowClosed',
   REPORT_INVALID = 'reportInvalid',
   FOLLOW_UP_NOT_FOUND = 'followUpNotFound',
   TASK_NOT_FOUND = 'taskNotFound',

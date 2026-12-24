@@ -224,7 +224,7 @@ Raised by the reviewer; each is my call and can be reversed on request.
    - `ATTENDANCE_ADMIN_ROLES` stays `SUPER_ADMIN`, `ADMIN`, `PLATFORM_ADMIN`.
    - Anyone who joins as an observer (an `ORG_WIDE_SUPERVISION_ROLES` member such as a manager) keeps being recorded with presence role `SUPERVISOR`. The visit log lists the person by name, so a manager's visit is visible to admins and attributable. When the manager role is removed in the follow-up project, those rows simply stop being created.
 2. **Group attendance grid.** `GroupAttendanceService.matrix` is scoped too: a user whose only org-wide role is `SUPERVISOR` can read the grid only for groups they supervise, and gets `GROUP_NOT_FOUND` otherwise. This is a consequence of G5 (no leak through a side door). The group list and the rest of the group scope are unchanged.
-3. **Report edit window.** Not touched. "No limit" applies to attendance only. The session report keeps its 24-hour edit window (`REPORT_EDIT_WINDOW_HOURS`), because it is a different artifact (payroll and certificates read it) and you did not ask for it. Flagged in the hand-over so you can say if you want it lifted too.
+3. **Report edit window.** Lifted on 2026-12-24 at the user's request: a submitted report can be edited by its teacher at any time (`REPORT_EDIT_WINDOW_HOURS`, `REPORT_EDIT_WINDOW_CLOSED` and the 24-hour checks were removed). Who may edit is unchanged: only the teacher who submitted it.
 
 ## 17. Changes made while building (2026-12-24)
 

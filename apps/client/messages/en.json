@@ -4992,7 +4992,6 @@
     "reportNotOpen": "The report can be submitted once the session has started.",
     "reportAlreadySubmitted": "The report for this session was already submitted.",
     "reportNotSubmitted": "This session has no report yet.",
-    "reportEditWindowClosed": "The report can only be edited within 24 hours of submitting it.",
     "reportInvalid": "The report needs one evaluation per active student, with every score from 1 to 5.",
     "followUpNotFound": "Follow-up not found.",
     "shariaContentNotFound": "Content not found",
@@ -7971,7 +7970,7 @@
         "summary": "Class summary (optional)",
         "submit": "Submit report",
         "saveChanges": "Save changes",
-        "editHint": "You can edit this report for 24 hours after submitting it.",
+        "editHint": "You can edit this report at any time after submitting it.",
         "pendingAttendance": "Record attendance for every student first.",
         "submittedAt": "Submitted",
         "empty": "No report yet."
