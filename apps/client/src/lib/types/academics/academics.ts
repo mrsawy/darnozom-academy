@@ -1,4 +1,5 @@
 import type {
+  AttendanceLogTarget,
   AttendanceSource,
   AttendanceStatus,
   AvailabilitySlot,
@@ -93,20 +94,34 @@ export interface IGroupStudent {
   finalResultAt?: string | Date;
 }
 
+export interface IGroupCourseSummary {
+  _id: string;
+  name: string;
+}
+
+export interface IGroupNextSessionSummary {
+  _id: string;
+  startsAt: string;
+  endsAt: string;
+  sequence: number;
+  courseId?: string | null;
+}
+
 export interface IGroup {
   _id: string;
   programId: string;
   levelId: string;
   /** The group's courses in teaching order. */
   courses: IGroupCourse[];
-  name: string;
+  /** "Program · Level · schedule": a group has no name of its own. */
+  label: string;
   teacherId: string | null;
-  coordinatorId: string | null;
+  teacherName?: string | null;
   supervisorId: string | null;
   schedule: ScheduleSlot[];
   timezone: string;
   totalSessions?: number | null;
-  plannedSessions?: { startsAt: string; endsAt: string }[];
+  plannedSessions?: { startsAt: string; endsAt: string; courseId?: string | null }[];
   /** The date the group starts. */
   startDate?: string | null;
   estimatedEndDate?: string | null;
@@ -115,6 +130,11 @@ export interface IGroup {
   whatsappGroupLink?: string | null;
   contentSent: { done: boolean };
   students: IGroupStudent[];
+  studentNames?: string[];
+  studentOptions?: { _id: string; name: string; contact?: string[] }[];
+  currentCourse?: IGroupCourseSummary | null;
+  nextCourse?: IGroupCourseSummary | null;
+  nextSession?: IGroupNextSessionSummary | null;
   status: GroupStatus;
   readiness: Readiness;
   /** Inherited from the group's level. */
@@ -136,13 +156,41 @@ export interface GroupQuery {
   teacherId?: string;
 }
 
+/** Filters, text search and paging of the admin groups table; all of them run on the server. */
+export interface GroupPageQuery extends GroupQuery {
+  page?: number;
+  limit?: number;
+  search?: string;
+  dayOfWeek?: number;
+  studentIds?: string[];
+  programIds?: string[];
+  levelIds?: string[];
+  courseIds?: string[];
+  statuses?: GroupStatus[];
+  teacherIds?: string[];
+  dayOfWeeks?: number[];
+}
+
+export interface IGroupPage {
+  docs: IGroup[];
+  totalDocs: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface IGroupStudentOption {
+  _id: string;
+  name: string;
+  contact: string[];
+}
+
 export interface ITask {
   _id: string;
   organizationId: string;
   groupId: string;
   groupName: string;
   assigneeName?: string | null;
-  coordinatorName?: string | null;
   kind: TaskKind;
   readinessKey: ReadinessKey;
   milestoneDays: number;
@@ -164,7 +212,6 @@ export interface TaskQuery {
 }
 
 export interface GroupFormValues {
-  name: string;
   schedule: ScheduleSlot[];
   timezone: string;
   /** Defaults to the sum of the courses' session counts. */
@@ -237,6 +284,86 @@ export interface ISessionEvaluation {
   note?: string;
 }
 
+/** What the viewer may do with this session's attendance. The server decides; screens only render it. */
+export interface IAttendanceRights {
+  canEditStudents: boolean;
+  canEditInstructor: boolean;
+  canSeeSupervisorVisits: boolean;
+  canEditSupervisorVisits: boolean;
+  canSeeHistory: boolean;
+  studentsBlockedReason?: 'CANCELLED' | 'NOT_OPEN_YET' | 'INSTRUCTOR_NOT_ATTENDED' | 'NOT_ALLOWED';
+  instructorBlockedReason?: 'CANCELLED' | 'NOT_OPEN_YET' | 'SELF' | 'NOT_ALLOWED';
+}
+
+/** One change to a student's or the instructor's attendance (automatic or by a person). */
+export interface IAttendanceLogEntry {
+  at: string;
+  by: string;
+  target: AttendanceLogTarget;
+  userId: string;
+  from?: AttendanceStatus | null;
+  to: AttendanceStatus;
+  source: AttendanceSource;
+  note?: string;
+}
+
+/** One visit of a supervisor (or an admin observing) to a session. Admins only. */
+export interface ISupervisorVisit {
+  id: string;
+  sessionId: string;
+  groupId: string;
+  userId: string;
+  userName: string;
+  groupName?: string;
+  sequence: number;
+  sessionStartsAt: string;
+  joinedAt: string;
+  leftAt: string | null;
+  minutes: number;
+  /** AUTO: logged by the platform. EDITED: an admin corrected the times. MANUAL: an admin added it. */
+  source: 'AUTO' | 'EDITED' | 'MANUAL';
+  note?: string;
+}
+
+export interface SupervisorVisitQuery {
+  supervisorId?: string;
+  groupId?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface IAttendanceReportCounts {
+  sessions: number;
+  present: number;
+  late: number;
+  excused: number;
+  absent: number;
+  notRecorded: number;
+  /** (present + late) / sessions, or null when no session was held. */
+  rate: number | null;
+}
+
+export interface IAttendanceReportRow extends IAttendanceReportCounts {
+  id: string;
+  name: string;
+}
+
+export interface IAttendanceReport {
+  groupBy: 'student' | 'instructor';
+  rows: IAttendanceReportRow[];
+  totals: IAttendanceReportCounts;
+  /** True when the range held more sessions than one report reads; narrow the dates. */
+  truncated: boolean;
+}
+
+export interface AttendanceReportQuery {
+  groupBy: 'student' | 'instructor';
+  groupId?: string;
+  teacherId?: string;
+  from?: string;
+  to?: string;
+}
+
 export interface ISession {
   _id: string;
   groupId: string;
@@ -253,6 +380,13 @@ export interface ISession {
   status: SessionStatus;
   teacherAttendance?: AttendanceStatus | null;
   attendance: ISessionAttendance[];
+  /** The group's supervisor (list and detail). */
+  supervisorId?: string | null;
+  /** Active students of the group (list rows, staff only): "8 of 10" needs the 10. */
+  rosterSize?: number;
+  rights?: IAttendanceRights;
+  /** Change history; only on the session page, and only for admins, the group's supervisor and the instructor. */
+  attendanceLog?: IAttendanceLogEntry[];
   report?: {
     evaluations: ISessionEvaluation[];
     summary?: string;
@@ -287,6 +421,8 @@ export interface ISessionDetail extends ISession {
   people: Record<string, string>;
   /** Who joined through the platform; only filled for staff and the session's teacher. */
   presence?: ISessionPresence[];
+  /** Admins only: who observed this session. */
+  supervisorVisits?: ISupervisorVisit[];
   meetingProvider?: MeetingProvider;
 }
 

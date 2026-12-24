@@ -6,7 +6,7 @@ import {
 
 const MINUTE_MS = 60_000;
 
-/** Mirrors the server's join window: 15 minutes before the start to 15 minutes after the end; not once cancelled or completed. */
+/** Mirrors the server's join window: 60 minutes before the start to 60 minutes after the end; not once cancelled or completed. */
 export function isJoinable(
   session: { status: SessionStatus; startsAt: string; endsAt: string },
   now: Date = new Date()

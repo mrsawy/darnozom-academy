@@ -14,6 +14,7 @@ import type {
 const STATUSES = [
   AttendanceStatus.PRESENT,
   AttendanceStatus.LATE,
+  AttendanceStatus.EXCUSED,
   AttendanceStatus.ABSENT,
 ] as const;
 
@@ -71,6 +72,17 @@ export function AttendanceTable({
     });
 
   const anyMarked = [...rows.values()].some((r) => r.status !== null);
+  const anyUnmarked = [...rows.values()].some((r) => r.status === null);
+
+  /** The common case: everyone came. Only students with no status yet are filled in. */
+  const markAllPresent = () =>
+    setRows((prev) => {
+      const next = new Map(prev);
+      for (const [id, row] of prev) {
+        if (row.status === null) next.set(id, { ...row, status: AttendanceStatus.PRESENT });
+      }
+      return next;
+    });
 
   const handleSave = () => {
     const entries: AttendanceEntry[] = [];
@@ -150,9 +162,20 @@ export function AttendanceTable({
           );
         })}
       </ul>
-      <Button disabled={disabled || pending || !anyMarked} onClick={handleSave}>
-        {t('sessions.attendance.save')}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        {disabled ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending || !anyUnmarked}
+            onClick={markAllPresent}>
+            {t('sessions.attendance.markAllPresent')}
+          </Button>
+        )}
+        <Button disabled={disabled || pending || !anyMarked} onClick={handleSave}>
+          {t('sessions.attendance.save')}
+        </Button>
+      </div>
     </div>
   );
 }

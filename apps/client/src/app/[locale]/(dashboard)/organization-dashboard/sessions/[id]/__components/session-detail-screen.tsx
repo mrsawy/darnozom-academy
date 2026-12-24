@@ -4,13 +4,17 @@ import { LoadingState } from '@/components/atoms/loading-state';
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
+  Actions,
   AttendanceStatus,
   GROUP_EDITOR_ROLES,
   hasAnyRole,
+  ORG_WIDE_SUPERVISION_ROLES,
   REPORT_EDIT_WINDOW_HOURS,
   Roles,
   SessionStatus,
+  Subjects,
 } from '@darnozom/shared-types';
+import { canUser } from '@/lib/utils/permissions/can';
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
@@ -31,6 +35,7 @@ import { useNow } from '@/lib/hooks/use-now';
 import { useAuthUser } from '@/lib/hooks/user/use-user.hook';
 import { formatSessionTime } from '@/lib/utils/academics/session-time';
 import { CancelSessionDialog } from '../../../academics/groups/[id]/__components/cancel-session-dialog';
+import { EvaluateSessionDialog } from '../../../academics/groups/[id]/__components/evaluate-session-dialog';
 import { RescheduleSessionDialog } from '../../../academics/groups/[id]/__components/reschedule-session-dialog';
 import { useRouter } from '@/i18n/navigation';
 import {
@@ -38,9 +43,11 @@ import {
   ROUTE_ORG_SESSION_CALL,
 } from '@/lib/data/constants/routes.constants';
 import { isJoinable } from '@/lib/utils/academics/join-window';
+import { AttendanceHistory } from './attendance-history';
 import { AttendanceTable } from './attendance-table';
 import { ReportForm } from './report-form';
 import { ReportView } from './report-view';
+import { SupervisorVisitsCard } from './supervisor-visits-card';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -66,8 +73,10 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
   const now = Date.now();
   const isTeacher = !!user && session.teacherId === user._id;
   const canManage = hasAnyRole(user, GROUP_EDITOR_ROLES);
+  const canObserveMeeting =
+    hasAnyRole(user, [Roles.SUPERVISOR, ...ORG_WIDE_SUPERVISION_ROLES]) ||
+    canUser(user, Actions.MANAGE, Subjects.SESSION_EVALUATION);
   const canDispute = hasAnyRole(user, [
-    Roles.OWNER,
     Roles.MANAGER,
     Roles.ADMIN,
     Roles.SUPER_ADMIN,
@@ -80,6 +89,9 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
   const attendanceComplete = session.roster.every((studentId) =>
     session.attendance.some((entry) => entry.studentId === studentId)
   );
+  const rights = session.rights;
+  const canEditStudents = !!rights?.canEditStudents;
+  const canEditInstructor = !!rights?.canEditInstructor;
   const report = session.report;
   const teacherPresence = session.presence?.find((entry) => entry.userId === session.teacherId);
   const editable =
@@ -100,13 +112,17 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
             {formatSessionTime(session.startsAt, locale)}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          {isTeacher && isJoinable(session, tick) ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {(isTeacher || canObserveMeeting) && isJoinable(session, tick) ? (
             <SessionJoinButton
               sessionId={session._id}
               provider={session.meetingProvider}
               callHref={ROUTE_ORG_SESSION_CALL(session._id)}
             />
+          ) : null}
+          {session.status === SessionStatus.REPORT_PENDING ||
+          session.status === SessionStatus.COMPLETED ? (
+            <EvaluateSessionDialog session={session} />
           ) : null}
           <SessionStatusBadge status={session.status} />
           {session.disputed ? (
@@ -153,36 +169,46 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
         </div>
       </div>
 
-      {canManage ? (
+      {rights?.canSeeHistory ? (
         <Card>
           <CardHeader>
             <CardTitle>{t('sessions.attendance.teacher')}</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-wrap items-center gap-1">
-            {teacherPresence ? (
-              <span className="text-muted-foreground me-3 text-xs">
-                {t('sessions.presence.joinedAt', {
-                  time: new Date(teacherPresence.firstJoinedAt).toLocaleTimeString(locale, {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  }),
-                })}
-                {teacherPresence.totalSeconds >= 60
-                  ? ` · ${t('sessions.presence.minutes', { count: Math.round(teacherPresence.totalSeconds / 60) })}`
-                  : null}
-              </span>
+          <CardContent className="space-y-3">
+            <div className="flex flex-wrap items-center gap-1">
+              {teacherPresence ? (
+                <span className="text-muted-foreground me-3 text-xs">
+                  {t('sessions.presence.joinedAt', {
+                    time: new Date(teacherPresence.firstJoinedAt).toLocaleTimeString(locale, {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }),
+                  })}
+                  {teacherPresence.totalSeconds >= 60
+                    ? ` · ${t('sessions.presence.minutes', { count: Math.round(teacherPresence.totalSeconds / 60) })}`
+                    : null}
+                </span>
+              ) : null}
+              {Object.values(AttendanceStatus).map((status) => (
+                <Button
+                  key={status}
+                  size="sm"
+                  variant={session.teacherAttendance === status ? 'default' : 'outline'}
+                  aria-pressed={session.teacherAttendance === status}
+                  disabled={!canEditInstructor || markTeacher.isPending}
+                  onClick={() => markTeacher.mutate({ id: session._id, status })}>
+                  {t(`sessions.attendance.statuses.${status}`)}
+                </Button>
+              ))}
+            </div>
+            {rights.instructorBlockedReason === 'SELF' ? (
+              <p className="text-muted-foreground text-sm">{t('sessions.attendance.selfHint')}</p>
             ) : null}
-            {Object.values(AttendanceStatus).map((status) => (
-              <Button
-                key={status}
-                size="sm"
-                variant={session.teacherAttendance === status ? 'default' : 'outline'}
-                aria-pressed={session.teacherAttendance === status}
-                disabled={session.status === SessionStatus.CANCELLED || markTeacher.isPending}
-                onClick={() => markTeacher.mutate({ id: session._id, status })}>
-                {t(`sessions.attendance.statuses.${status}`)}
-              </Button>
-            ))}
+            {!session.teacherAttendance && closed && canEditInstructor ? (
+              <p className="text-sm text-amber-700 dark:text-amber-400">
+                {t('sessions.attendance.instructorNotRecorded')}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
       ) : null}
@@ -191,22 +217,40 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
         <CardHeader>
           <CardTitle>{t('sessions.attendance.title')}</CardTitle>
         </CardHeader>
-        <CardContent>
-          {closed ? (
-            <p className="text-muted-foreground mb-3 text-sm">{t('sessions.attendance.locked')}</p>
+        <CardContent className="space-y-3">
+          {rights?.studentsBlockedReason && rights.studentsBlockedReason !== 'NOT_ALLOWED' ? (
+            <div
+              role="status"
+              className="bg-muted/60 flex flex-wrap items-center justify-between gap-3 rounded-md border p-3 text-sm">
+              <span>{t(`sessions.attendance.blocked.${rights.studentsBlockedReason}`)}</span>
+              {rights.studentsBlockedReason === 'INSTRUCTOR_NOT_ATTENDED' &&
+              isJoinable(session, tick) ? (
+                <SessionJoinButton
+                  sessionId={session._id}
+                  provider={session.meetingProvider}
+                  callHref={ROUTE_ORG_SESSION_CALL(session._id)}
+                />
+              ) : null}
+            </div>
           ) : null}
           <AttendanceTable
             key={session.attendance.length}
             roster={session.roster}
             people={session.people}
             attendance={session.attendance}
-            disabled={closed || !(isTeacher || canManage)}
+            disabled={!canEditStudents}
             pending={markAttendance.isPending}
             presence={session.presence}
             onSave={(entries) => markAttendance.mutate({ id: session._id, entries })}
           />
         </CardContent>
       </Card>
+
+      {rights?.canSeeHistory && session.attendanceLog ? (
+        <AttendanceHistory log={session.attendanceLog} people={session.people} />
+      ) : null}
+
+      {rights?.canSeeSupervisorVisits ? <SupervisorVisitsCard session={session} /> : null}
 
       <Card>
         <CardHeader>

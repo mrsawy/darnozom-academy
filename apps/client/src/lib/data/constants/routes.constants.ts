@@ -75,6 +75,7 @@ export const ROUTE_ORG_SETTINGS_PAYMENTS = '/organization-dashboard/settings/pay
 export const ROUTE_ORG_SETTINGS_USAGE = '/organization-dashboard/settings/usage';
 export const ROUTE_ORG_SETTINGS_ACADEMY = '/organization-dashboard/settings/academy';
 export const ROUTE_ORG_SETTINGS_SIDEBAR = '/organization-dashboard/settings/sidebar';
+export const ROUTE_ORG_USERS_ROLES_PERMISSIONS = '/organization-dashboard/users/roles-permissions';
 export const ROUTE_ORG_SETTINGS_DOMAINS = '/organization-dashboard/settings/domains';
 export const ROUTE_MAIN_ADMIN_DASHBOARD = '/main-admin-dashboard';
 export const ROUTE_MAIN_ADMIN_CATEGORIES = '/main-admin-dashboard/categories';
@@ -155,6 +156,8 @@ export const URL_INSTAGRAM = 'https://www.instagram.com/darnozomlms';
 export const URL_TIKTOK = 'https://www.tiktok.com/@darnozomlms';
 export const ROUTE_ORG_ACADEMICS_PROGRAMS = '/organization-dashboard/academics/programs';
 export const ROUTE_ORG_ACADEMICS_LEVELS = '/organization-dashboard/academics/levels';
+/** The levels list with this level's edit dialog opened. */
+export const ROUTE_ORG_ACADEMICS_LEVEL = (id: string) => `${ROUTE_ORG_ACADEMICS_LEVELS}?level=${id}`;
 export const ROUTE_ORG_ACADEMICS_PROGRAM = (id: string) => `${ROUTE_ORG_ACADEMICS_PROGRAMS}/${id}`;
 export const ROUTE_ORG_ACADEMICS_GROUPS = '/organization-dashboard/academics/groups';
 export const ROUTE_ORG_ACADEMICS_GROUP = (id: string) => `${ROUTE_ORG_ACADEMICS_GROUPS}/${id}`;
@@ -162,6 +165,10 @@ export const ROUTE_ORG_ACADEMICS_SUBJECTS = '/organization-dashboard/academics/s
 export const ROUTE_ORG_ACADEMICS_COURSES = '/organization-dashboard/academics/courses';
 export const ROUTE_ORG_ACADEMICS_CERTIFICATE_TEMPLATES =
   '/organization-dashboard/academics/certificate-templates';
+export const ROUTE_ORG_ACADEMICS_CERTIFICATE_TEMPLATE_NEW =
+  '/organization-dashboard/academics/certificate-templates/new';
+export const ROUTE_ORG_ACADEMICS_CERTIFICATE_TEMPLATE_EDIT = (id: string) =>
+  `/organization-dashboard/academics/certificate-templates/${id}/edit`;
 export const ROUTE_ORG_ACADEMICS_GROUP_NEW = (programId?: string, levelId?: string) => {
   const query = new URLSearchParams();
   if (programId) query.set('programId', programId);
@@ -175,6 +182,7 @@ export const ROUTE_STUDENT_MY_GROUPS = '/student-dashboard/my-groups';
 export const ROUTE_STUDENT_MY_GROUP = (id: string) => `/student-dashboard/my-groups/${id}`;
 export const ROUTE_ORG_MY_SESSIONS = '/organization-dashboard/my-sessions';
 export const ROUTE_ORG_MY_CALENDAR = '/organization-dashboard/my-calendar';
+export const ROUTE_ORG_CALENDAR = '/organization-dashboard/calendar';
 export const ROUTE_ORG_MY_TASKS = '/organization-dashboard/my-tasks';
 export const ROUTE_ORG_MY_EVALUATIONS = '/organization-dashboard/my-evaluations';
 export const ROUTE_ORG_SESSION = (id: string) => `/organization-dashboard/sessions/${id}`;

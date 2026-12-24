@@ -9,11 +9,11 @@ const session = (status = SessionStatus.SCHEDULED) => ({
 });
 
 describe('isJoinable', () => {
-  it('opens 15 minutes before the start and closes 15 minutes after the end', () => {
-    expect(isJoinable(session(), new Date('2026-10-12T13:44:00Z'))).toBe(false);
-    expect(isJoinable(session(), new Date('2026-10-12T13:45:00Z'))).toBe(true);
-    expect(isJoinable(session(), new Date('2026-10-12T15:15:00Z'))).toBe(true);
-    expect(isJoinable(session(), new Date('2026-10-12T15:16:00Z'))).toBe(false);
+  it('opens 60 minutes before the start and closes 60 minutes after the end', () => {
+    expect(isJoinable(session(), new Date('2026-10-12T12:59:00Z'))).toBe(false);
+    expect(isJoinable(session(), new Date('2026-10-12T13:00:00Z'))).toBe(true);
+    expect(isJoinable(session(), new Date('2026-10-12T16:00:00Z'))).toBe(true);
+    expect(isJoinable(session(), new Date('2026-10-12T16:01:00Z'))).toBe(false);
   });
   it('is never joinable once cancelled or completed', () => {
     expect(isJoinable(session(SessionStatus.CANCELLED), new Date('2026-10-12T14:30:00Z'))).toBe(

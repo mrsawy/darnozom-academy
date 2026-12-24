@@ -4,12 +4,16 @@ import type { AttendanceStatus } from '@darnozom/shared-types';
 import { createAuthorizedNatsRequest } from '@/lib/utils/createNatsRequest';
 import type {
   AttendanceEntry,
+  AttendanceReportQuery,
+  IAttendanceReport,
   IGroup,
   ISession,
   ISessionDetail,
+  ISupervisorVisit,
   JoinSessionResult,
   ReportValues,
   SessionQuery,
+  SupervisorVisitQuery,
 } from '@/lib/types/academics/academics';
 
 export async function getSessions(query: SessionQuery) {
@@ -71,4 +75,31 @@ export async function leaveSession(id: string) {
 /** Sets which of the group's courses a session teaches; `null` hands it back to the automatic layout. */
 export async function setSessionCourse(id: string, courseId: string | null) {
   return createAuthorizedNatsRequest<ISession>('academics.sessions.setCourse', { id, courseId });
+}
+
+export async function getAttendanceReport(query: AttendanceReportQuery) {
+  return createAuthorizedNatsRequest<IAttendanceReport>('academics.attendance.report', query);
+}
+export async function getSupervisorVisits(query: SupervisorVisitQuery) {
+  return createAuthorizedNatsRequest<ISupervisorVisit[]>('academics.supervisorVisits.list', query);
+}
+export async function addSupervisorVisit(data: {
+  sessionId: string;
+  userId: string;
+  joinedAt: string;
+  leftAt: string;
+  note?: string;
+}) {
+  return createAuthorizedNatsRequest<ISupervisorVisit>('academics.supervisorVisits.add', data);
+}
+export async function editSupervisorVisit(data: {
+  id: string;
+  joinedAt: string;
+  leftAt: string;
+  note?: string;
+}) {
+  return createAuthorizedNatsRequest<ISupervisorVisit>('academics.supervisorVisits.edit', data);
+}
+export async function removeSupervisorVisit(id: string) {
+  return createAuthorizedNatsRequest<{ id: string }>('academics.supervisorVisits.remove', { id });
 }

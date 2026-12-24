@@ -155,4 +155,57 @@ describe('AttendanceTable', () => {
     expect(a.getByText(/sessions.presence.joinedAt/)).toBeInTheDocument();
     expect(a.queryByText(/sessions.presence.minutes/)).not.toBeInTheDocument();
   });
+
+  it('offers excused as well as present, late and absent', () => {
+    render(
+      <AttendanceTable
+        roster={['a']}
+        people={people}
+        attendance={[]}
+        disabled={false}
+        pending={false}
+        onSave={vi.fn()}
+      />
+    );
+    const group = within(screen.getByRole('group', { name: 'Amal K' }));
+    for (const status of ['PRESENT', 'LATE', 'EXCUSED', 'ABSENT']) {
+      expect(group.getByText(`sessions.attendance.statuses.${status}`)).toBeInTheDocument();
+    }
+  });
+
+  it('marks every student without a status as present in one click, and never overwrites one who is already marked', () => {
+    const onSave = vi.fn();
+    render(
+      <AttendanceTable
+        roster={['a', 'b']}
+        people={people}
+        attendance={[
+          { studentId: 'a', status: AttendanceStatus.ABSENT, markedAt: '2026-10-12T10:00:00Z' },
+        ]}
+        disabled={false}
+        pending={false}
+        onSave={onSave}
+      />
+    );
+    fireEvent.click(screen.getByText('sessions.attendance.markAllPresent'));
+    fireEvent.click(screen.getByText('sessions.attendance.save'));
+    expect(onSave).toHaveBeenCalledWith([
+      { studentId: 'a', status: AttendanceStatus.ABSENT },
+      { studentId: 'b', status: AttendanceStatus.PRESENT },
+    ]);
+  });
+
+  it('has no mark-all button when read-only', () => {
+    render(
+      <AttendanceTable
+        roster={['a']}
+        people={people}
+        attendance={[]}
+        disabled
+        pending={false}
+        onSave={vi.fn()}
+      />
+    );
+    expect(screen.queryByText('sessions.attendance.markAllPresent')).not.toBeInTheDocument();
+  });
 });
