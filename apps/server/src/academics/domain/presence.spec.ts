@@ -22,20 +22,20 @@ describe('checkJoinWindow', () => {
   it('rejects a cancelled session', () => {
     expect(checkJoinWindow(session(SessionStatus.CANCELLED), at('2026-10-12T14:30:00Z'))).toBe(AcademicsErrors.JOIN_WINDOW_CLOSED);
   });
-  it('rejects 16 minutes before the start', () => {
-    expect(checkJoinWindow(session(), at('2026-10-12T13:44:00Z'))).toBe(AcademicsErrors.JOIN_WINDOW_CLOSED);
+  it('rejects 61 minutes before the start', () => {
+    expect(checkJoinWindow(session(), at('2026-10-12T12:59:00Z'))).toBe(AcademicsErrors.JOIN_WINDOW_CLOSED);
   });
-  it('rejects 16 minutes after the end', () => {
-    expect(checkJoinWindow(session(), at('2026-10-12T15:16:00Z'))).toBe(AcademicsErrors.JOIN_WINDOW_CLOSED);
+  it('rejects 61 minutes after the end', () => {
+    expect(checkJoinWindow(session(), at('2026-10-12T16:01:00Z'))).toBe(AcademicsErrors.JOIN_WINDOW_CLOSED);
   });
-  it('accepts 15 minutes before the start and 15 minutes after the end', () => {
-    expect(checkJoinWindow(session(), at('2026-10-12T13:45:00Z'))).toBeNull();
-    expect(checkJoinWindow(session(), at('2026-10-12T15:15:00Z'))).toBeNull();
+  it('accepts 60 minutes before the start and 60 minutes after the end', () => {
+    expect(checkJoinWindow(session(), at('2026-10-12T13:00:00Z'))).toBeNull();
+    expect(checkJoinWindow(session(), at('2026-10-12T16:00:00Z'))).toBeNull();
   });
 });
 
 describe('totalSeconds', () => {
-  const cap = at('2026-10-12T15:15:00Z');
+  const cap = at('2026-10-12T16:00:00Z');
   it('counts a closed segment', () => {
     const segments = [{ joinedAt: at('2026-10-12T14:00:00Z'), leftAt: at('2026-10-12T14:30:00Z') }];
     expect(totalSeconds(segments, at('2026-10-12T14:30:00Z'), cap)).toBe(1800);
@@ -46,7 +46,7 @@ describe('totalSeconds', () => {
   });
   it('never counts past the cap', () => {
     const segments = [{ joinedAt: at('2026-10-12T15:00:00Z') }];
-    expect(totalSeconds(segments, at('2026-10-12T16:00:00Z'), cap)).toBe(900);
+    expect(totalSeconds(segments, at('2026-10-12T17:00:00Z'), cap)).toBe(3600);
   });
   it('sums several segments', () => {
     const segments = [

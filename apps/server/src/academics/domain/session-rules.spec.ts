@@ -1,7 +1,6 @@
 /* eslint-disable unicorn/consistent-function-scoping -- small per-describe test builders */
 import { AcademicsErrors, AttendanceStatus, SessionStatus } from '@darnozom/shared-types';
 import {
-  checkAttendanceWindow,
   checkReportEditable,
   checkReportOpen,
   effectiveSessionStatus,
@@ -25,19 +24,6 @@ describe('effectiveSessionStatus', () => {
     for (const status of [SessionStatus.REPORT_PENDING, SessionStatus.COMPLETED, SessionStatus.CANCELLED]) {
       expect(effectiveSessionStatus(session(status), hours(5))).toBe(status);
     }
-  });
-});
-
-describe('checkAttendanceWindow', () => {
-  const session = (status = SessionStatus.SCHEDULED) => ({ status, startsAt: T0 });
-  it('opens exactly 15 minutes before the start', () => {
-    expect(checkAttendanceWindow(session(), minutes(-16))).toBe(AcademicsErrors.ATTENDANCE_NOT_OPEN);
-    expect(checkAttendanceWindow(session(), minutes(-15))).toBeNull();
-    expect(checkAttendanceWindow(session(SessionStatus.REPORT_PENDING), hours(3))).toBeNull();
-  });
-  it('is closed once the report is submitted or the session is cancelled', () => {
-    expect(checkAttendanceWindow(session(SessionStatus.COMPLETED), minutes(10))).toBe(AcademicsErrors.ATTENDANCE_CLOSED);
-    expect(checkAttendanceWindow(session(SessionStatus.CANCELLED), minutes(10))).toBe(AcademicsErrors.ATTENDANCE_CLOSED);
   });
 });
 

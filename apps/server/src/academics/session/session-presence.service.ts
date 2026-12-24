@@ -1,10 +1,21 @@
 import { ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { AcademicsErrors, AttendanceSource, AttendanceStatus, MeetingProvider, PresenceRole, SessionStatus } from '@darnozom/shared-types';
+import {
+  AcademicsErrors,
+  AttendanceLogTarget,
+  AttendanceSource,
+  AttendanceStatus,
+  MeetingProvider,
+  PRESENCE_GRACE_MINUTES,
+  PresenceRole,
+  SessionStatus,
+} from '@darnozom/shared-types';
 import { AcademicsActor } from '../common/actor';
+import { instructorLogEntry } from '../domain/attendance-log';
 import { checkJoinWindow, PRESENCE_STALE_SECONDS, PresenceSegment, statusFromJoin } from '../domain/presence';
 import { Group } from '../group/entities/group.entity';
+import { canEvaluate } from '../supervision/supervision-rules';
 import { Session } from './entities/session.entity';
 import { SessionPresence } from './entities/session-presence.entity';
 import { SessionStateService } from './session-state.service';
@@ -35,7 +46,22 @@ export class SessionPresenceService {
 
     const isTeacher = String(session.teacherId) === actor._id;
     const isStudent = !isTeacher && (await this.state.activeStudentIds(session.groupId)).includes(actor._id);
-    if (!isTeacher && !isStudent) throw new ForbiddenException(AcademicsErrors.NOT_SESSION_PARTICIPANT);
+    let isSupervisor = false;
+    if (!isTeacher && !isStudent) {
+      const group = await this.groupModel
+        .findOne({ _id: session.groupId })
+        .select('supervisorId')
+        .lean<{ supervisorId?: Types.ObjectId | null }>()
+        .exec();
+      isSupervisor = group != null && canEvaluate(actor, { supervisorId: group.supervisorId ?? null });
+    }
+    if (!isTeacher && !isStudent && !isSupervisor) throw new ForbiddenException(AcademicsErrors.NOT_SESSION_PARTICIPANT);
+
+    const presenceRole = isTeacher
+      ? PresenceRole.TEACHER
+      : isStudent
+        ? PresenceRole.STUDENT
+        : PresenceRole.SUPERVISOR;
 
     const windowError = checkJoinWindow(session, now);
     if (windowError) throw new ConflictException(windowError);
@@ -76,7 +102,7 @@ export class SessionPresenceService {
               $setOnInsert: {
                 organizationId: oid(actor.organizationId),
                 groupId: session.groupId,
-                role: isTeacher ? PresenceRole.TEACHER : PresenceRole.STUDENT,
+                role: presenceRole,
                 firstJoinedAt: now,
               },
               $set: { lastSeenAt: now },
@@ -90,21 +116,30 @@ export class SessionPresenceService {
         if ((error as { code?: number }).code !== 11_000) throw error;
       }
     }
-    // Idempotent (it only matches where nothing is recorded yet), so it also repairs a first attempt that failed midway.
-    // The status always comes from the FIRST join, so a later rejoin can never turn PRESENT into LATE.
-    await this.applyAutoAttendance(session, userId, isTeacher, statusFromJoin(session.startsAt, existing?.firstJoinedAt ?? now), now);
+    // Supervisors observe the meeting without recording teacher/student attendance.
+    if (!isSupervisor) {
+      // Idempotent (it only matches where nothing is recorded yet), so it also repairs a first attempt that failed midway.
+      // The status always comes from the FIRST join, so a later rejoin can never turn PRESENT into LATE.
+      await this.applyAutoAttendance(session, userId, isTeacher, statusFromJoin(session.startsAt, existing?.firstJoinedAt ?? now), now);
+    }
 
     return this.meetingFor(session.groupId, session._id, actor._id);
   }
 
   /**
-   * Called by the sweep after sessions flip to REPORT_PENDING. Students with no row become ABSENT (AUTO),
-   * but only for sessions someone actually joined through the platform: a session run elsewhere is left to the teacher.
-   * Each session is handled once (autoAbsentAppliedAt); the teacher's manual marks replace AUTO rows afterwards.
+   * Called by the sweep once a session's join window has closed (PRESENCE_GRACE_MINUTES after its end), so nobody can still
+   * join and be counted. Students with no row become ABSENT (AUTO), but only for sessions someone actually joined through the
+   * platform: a session run elsewhere is left to the teacher. Each session is handled once (autoAbsentAppliedAt);
+   * manual marks replace AUTO rows afterwards. The instructor is never auto-marked absent (an external-link class would
+   * produce false absences); a missing instructor mark is flagged in the reports instead.
    */
   async markNoShows(now: Date): Promise<number> {
     const sessions = await this.sessionModel
-      .find({ status: SessionStatus.REPORT_PENDING, endsAt: { $lte: now }, autoAbsentAppliedAt: null })
+      .find({
+        status: SessionStatus.REPORT_PENDING,
+        endsAt: { $lte: new Date(now.getTime() - PRESENCE_GRACE_MINUTES * 60_000) },
+        autoAbsentAppliedAt: null,
+      })
       .select('_id groupId attendance')
       .lean<{ _id: Types.ObjectId; groupId: Types.ObjectId; attendance?: { studentId: Types.ObjectId }[] }[]>()
       .exec();
@@ -133,6 +168,17 @@ export class SessionPresenceService {
               status: AttendanceStatus.ABSENT,
               markedBy: oid(studentId),
               markedAt: now,
+              source: AttendanceSource.AUTO,
+            })),
+          },
+          attendanceLog: {
+            $each: missing.map((studentId) => ({
+              at: now,
+              by: oid(studentId),
+              target: AttendanceLogTarget.STUDENT,
+              userId: oid(studentId),
+              from: null,
+              to: AttendanceStatus.ABSENT,
               source: AttendanceSource.AUTO,
             })),
           },
@@ -171,7 +217,7 @@ export class SessionPresenceService {
       .exec();
   }
 
-  /** Writes only where nothing was recorded yet, and only while attendance is still open (before the report). */
+  /** Writes only where nothing was recorded yet (a manual mark always wins), and never on a cancelled session. Every write is logged. */
   private async applyAutoAttendance(
     session: { _id: Types.ObjectId },
     userId: Types.ObjectId,
@@ -179,15 +225,23 @@ export class SessionPresenceService {
     status: AttendanceStatus,
     now: Date
   ): Promise<void> {
-    const open = { _id: session._id, status: { $in: [SessionStatus.SCHEDULED, SessionStatus.REPORT_PENDING] } };
+    const open = { _id: session._id, status: { $ne: SessionStatus.CANCELLED } };
     if (isTeacher) {
-      await this.sessionModel.updateOne({ ...open, teacherAttendance: null }, { $set: { teacherAttendance: status } }).exec();
+      const entry = instructorLogEntry({ userId, previous: null, next: status, by: userId, at: now, source: AttendanceSource.AUTO });
+      await this.sessionModel
+        .updateOne({ ...open, teacherAttendance: null }, { $set: { teacherAttendance: status }, ...(entry ? { $push: { attendanceLog: entry } } : {}) })
+        .exec();
       return;
     }
     await this.sessionModel
       .updateOne(
         { ...open, 'attendance.studentId': { $ne: userId } },
-        { $push: { attendance: { studentId: userId, status, markedBy: userId, markedAt: now, source: AttendanceSource.AUTO } } }
+        {
+          $push: {
+            attendance: { studentId: userId, status, markedBy: userId, markedAt: now, source: AttendanceSource.AUTO },
+            attendanceLog: { at: now, by: userId, target: AttendanceLogTarget.STUDENT, userId, from: null, to: status, source: AttendanceSource.AUTO },
+          },
+        }
       )
       .exec();
   }

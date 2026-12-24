@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
-import { AttendanceSource, AttendanceStatus, SessionStatus } from '@darnozom/shared-types';
+import { AttendanceLogTarget, AttendanceSource, AttendanceStatus, SessionStatus } from '@darnozom/shared-types';
 
 @Schema({ _id: false })
 export class SessionAttendance {
@@ -24,6 +24,36 @@ export class SessionAttendance {
   source: AttendanceSource;
 }
 export const SessionAttendanceSchema = SchemaFactory.createForClass(SessionAttendance);
+
+/** One change to a student's or the instructor's attendance, automatic or manual, so a correction is never silent. */
+@Schema({ _id: false })
+export class SessionAttendanceLog {
+  @Prop({ type: Date, required: true })
+  at: Date;
+
+  @Prop({ type: Types.ObjectId, ref: 'User', required: true })
+  by: Types.ObjectId;
+
+  @Prop({ type: String, enum: Object.values(AttendanceLogTarget), required: true })
+  target: AttendanceLogTarget;
+
+  /** The student or instructor whose attendance changed. */
+  @Prop({ type: Types.ObjectId, ref: 'User', required: true })
+  userId: Types.ObjectId;
+
+  @Prop({ type: String, enum: Object.values(AttendanceStatus), required: false, default: null })
+  from?: AttendanceStatus | null;
+
+  @Prop({ type: String, enum: Object.values(AttendanceStatus), required: true })
+  to: AttendanceStatus;
+
+  @Prop({ type: String, enum: Object.values(AttendanceSource), required: true })
+  source: AttendanceSource;
+
+  @Prop({ type: String, required: false, trim: true })
+  note?: string;
+}
+export const SessionAttendanceLogSchema = SchemaFactory.createForClass(SessionAttendanceLog);
 
 @Schema({ _id: false })
 export class SessionEvaluation {
@@ -101,6 +131,10 @@ export class Session extends Document<Types.ObjectId> {
   @Prop({ type: [SessionAttendanceSchema], default: [] })
   attendance: SessionAttendance[];
 
+  /** Every change to the attendance above, oldest first. */
+  @Prop({ type: [SessionAttendanceLogSchema], default: [] })
+  attendanceLog: SessionAttendanceLog[];
+
   @Prop({ type: SessionReportSchema, required: false, default: null })
   report?: SessionReport | null;
 
@@ -113,6 +147,10 @@ export class Session extends Document<Types.ObjectId> {
   /** Set once the end-of-session sweep has added AUTO absences, so it never runs twice for a session. */
   @Prop({ type: Date, required: false, default: null })
   autoAbsentAppliedAt?: Date | null;
+
+  /** Set when the pre-session reminder emails went out; cleared on reschedule so a new time is announced. */
+  @Prop({ type: Date, required: false, default: null })
+  reminderSentAt?: Date | null;
 
   @Prop({ type: Boolean, default: false, index: true })
   disputed: boolean;
@@ -137,3 +175,4 @@ export const SessionSchema = SchemaFactory.createForClass(Session);
 SessionSchema.index({ groupId: 1, sequence: 1 }, { unique: true });
 SessionSchema.index({ teacherId: 1, startsAt: 1 });
 SessionSchema.index({ organizationId: 1, status: 1, startsAt: 1 });
+SessionSchema.index({ status: 1, startsAt: 1 });

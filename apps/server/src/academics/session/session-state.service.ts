@@ -36,6 +36,12 @@ export class SessionStateService {
     return (group?.students ?? []).filter((s) => s.status !== GroupStudentStatus.WITHDRAWN).map((s) => String(s.studentId));
   }
 
+  /** The group's own supervisor, or null when it has none. */
+  async supervisorIdOf(groupId: Types.ObjectId): Promise<string | null> {
+    const group = await this.groupModel.findOne({ _id: groupId }).select('supervisorId').lean<{ supervisorId?: Types.ObjectId | null }>().exec();
+    return group?.supervisorId ? String(group.supervisorId) : null;
+  }
+
   toView(session: SessionLean, now: Date = new Date()): SessionView {
     return { ...session, status: effectiveSessionStatus(session, now) };
   }

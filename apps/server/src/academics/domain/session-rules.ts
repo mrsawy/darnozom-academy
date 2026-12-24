@@ -1,6 +1,5 @@
 import {
   AcademicsErrors,
-  ATTENDANCE_OPEN_MINUTES_BEFORE,
   AttendanceStatus,
   REPORT_EDIT_WINDOW_HOURS,
   SESSION_SCORE_MAX,
@@ -14,13 +13,6 @@ const HOUR_MS = 60 * MINUTE_MS;
 /** SCHEDULED becomes REPORT_PENDING by itself once the session has ended (also persisted by the sweep job). */
 export function effectiveSessionStatus(session: { status: SessionStatus; endsAt: Date }, now: Date): SessionStatus {
   return session.status === SessionStatus.SCHEDULED && session.endsAt.getTime() <= now.getTime() ? SessionStatus.REPORT_PENDING : session.status;
-}
-
-/** Attendance is open from 15 minutes before the start until the report is submitted. */
-export function checkAttendanceWindow(session: { status: SessionStatus; startsAt: Date }, now: Date): AcademicsErrors | null {
-  if (session.status === SessionStatus.COMPLETED || session.status === SessionStatus.CANCELLED) return AcademicsErrors.ATTENDANCE_CLOSED;
-  if (now.getTime() < session.startsAt.getTime() - ATTENDANCE_OPEN_MINUTES_BEFORE * MINUTE_MS) return AcademicsErrors.ATTENDANCE_NOT_OPEN;
-  return null;
 }
 
 /** A report can be submitted once the session has started, exactly once. */

@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { AcademicsErrors, AttendanceSource, AttendanceStatus, MeetingProvider, PresenceRole, Roles, SessionStatus } from '@darnozom/shared-types';
+import { AcademicsErrors, AttendanceLogTarget, AttendanceSource, AttendanceStatus, MeetingProvider, PresenceRole, Roles, SessionStatus } from '@darnozom/shared-types';
 import { mockQuery } from '__test__/academics/mock-query';
 import { AcademicsActor } from '../common/actor';
 import { SessionPresenceService } from './session-presence.service';
@@ -76,7 +76,7 @@ describe('SessionPresenceService.join', () => {
     const [sFilter, sUpdate] = sessionModel.updateOne.mock.calls[0];
     expect(sFilter).toEqual({
       _id: SESSION,
-      status: { $in: [SessionStatus.SCHEDULED, SessionStatus.REPORT_PENDING] },
+      status: { $ne: SessionStatus.CANCELLED },
       'attendance.studentId': { $ne: A },
     });
     expect(sUpdate.$push.attendance).toEqual({
@@ -84,6 +84,15 @@ describe('SessionPresenceService.join', () => {
       status: AttendanceStatus.PRESENT,
       markedBy: A,
       markedAt: onTime,
+      source: AttendanceSource.AUTO,
+    });
+    expect(sUpdate.$push.attendanceLog).toEqual({
+      at: onTime,
+      by: A,
+      target: AttendanceLogTarget.STUDENT,
+      userId: A,
+      from: null,
+      to: AttendanceStatus.PRESENT,
       source: AttendanceSource.AUTO,
     });
     expect(result).toEqual({ provider: MeetingProvider.EXTERNAL_URL, meetingLink: 'https://meet.example/x' });
@@ -99,8 +108,21 @@ describe('SessionPresenceService.join', () => {
     const { service, sessionModel } = setup();
     await service.join(teacher, String(SESSION), late);
     const [filter, update] = sessionModel.updateOne.mock.calls[0];
-    expect(filter).toEqual({ _id: SESSION, status: { $in: [SessionStatus.SCHEDULED, SessionStatus.REPORT_PENDING] }, teacherAttendance: null });
-    expect(update).toEqual({ $set: { teacherAttendance: AttendanceStatus.LATE } });
+    expect(filter).toEqual({ _id: SESSION, status: { $ne: SessionStatus.CANCELLED }, teacherAttendance: null });
+    expect(update).toEqual({
+      $set: { teacherAttendance: AttendanceStatus.LATE },
+      $push: {
+        attendanceLog: {
+          at: late,
+          by: TEACHER,
+          target: AttendanceLogTarget.INSTRUCTOR,
+          userId: TEACHER,
+          from: null,
+          to: AttendanceStatus.LATE,
+          source: AttendanceSource.AUTO,
+        },
+      },
+    });
   });
 
   it('a second join keeps the first join time, never turns PRESENT into LATE, and starts a segment only after the last one closed', async () => {
@@ -153,10 +175,10 @@ describe('SessionPresenceService.join', () => {
 
   it('rejects joins outside the window without writing anything', async () => {
     const { service, sessionModel, presenceModel } = setup();
-    await expect(service.join(studentA, String(SESSION), new Date('2026-10-12T13:00:00Z'))).rejects.toThrow(
+    await expect(service.join(studentA, String(SESSION), new Date('2026-10-12T12:59:00Z'))).rejects.toThrow(
       new ConflictException(AcademicsErrors.JOIN_WINDOW_CLOSED)
     );
-    await expect(service.join(studentA, String(SESSION), new Date('2026-10-12T16:00:00Z'))).rejects.toThrow(ConflictException);
+    await expect(service.join(studentA, String(SESSION), new Date('2026-10-12T16:01:00Z'))).rejects.toThrow(ConflictException);
     const cancelled = setup({ session: sessionDoc({ status: SessionStatus.CANCELLED }) });
     await expect(cancelled.service.join(studentA, String(SESSION), onTime)).rejects.toThrow(ConflictException);
     expect(sessionModel.updateOne).not.toHaveBeenCalled();
@@ -175,6 +197,42 @@ describe('SessionPresenceService.join', () => {
     }
     expect(sessionModel.updateOne).not.toHaveBeenCalled();
     expect(presenceModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('lets the assigned group supervisor join as an observer without recording attendance', async () => {
+    const SUPERVISOR = id(50);
+    const supervisor = actorOf(Roles.SUPERVISOR, String(SUPERVISOR));
+    const { service, sessionModel, presenceModel } = setup({
+      group: { supervisorId: SUPERVISOR, meetingLink: 'https://meet.example/x', meetingProvider: MeetingProvider.EXTERNAL_URL },
+    });
+
+    const result = await service.join(supervisor, String(SESSION), onTime);
+    expect(result).toEqual({ provider: MeetingProvider.EXTERNAL_URL, meetingLink: 'https://meet.example/x' });
+    expect(presenceModel.updateOne.mock.calls[0][1].$setOnInsert.role).toBe(PresenceRole.SUPERVISOR);
+    expect(sessionModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('rejects a supervisor who is not assigned to the group', async () => {
+    const { service, sessionModel, presenceModel } = setup({
+      group: { supervisorId: id(50), meetingLink: 'https://meet.example/x', meetingProvider: MeetingProvider.EXTERNAL_URL },
+    });
+    const otherSupervisor = actorOf(Roles.SUPERVISOR, String(id(51)));
+    await expect(service.join(otherSupervisor, String(SESSION), onTime)).rejects.toThrow(
+      new ForbiddenException(AcademicsErrors.NOT_SESSION_PARTICIPANT)
+    );
+    expect(sessionModel.updateOne).not.toHaveBeenCalled();
+    expect(presenceModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('lets a manager, admin, super admin, or platform admin join any group session as an observer without recording attendance', async () => {
+    for (const role of [Roles.MANAGER, Roles.ADMIN, Roles.SUPER_ADMIN, Roles.PLATFORM_ADMIN]) {
+      const observer = actorOf(role, String(id(60)));
+      const { service, sessionModel, presenceModel } = setup();
+      const result = await service.join(observer, String(SESSION), onTime);
+      expect(result).toEqual({ provider: MeetingProvider.EXTERNAL_URL, meetingLink: 'https://meet.example/x' });
+      expect(presenceModel.updateOne.mock.calls[0][1].$setOnInsert.role).toBe(PresenceRole.SUPERVISOR);
+      expect(sessionModel.updateOne).not.toHaveBeenCalled();
+    }
   });
 });
 
@@ -211,7 +269,7 @@ describe('SessionPresenceService.heartbeat and leave', () => {
 
 describe('SessionPresenceService.markNoShows', () => {
   const B = id(3);
-  const now = new Date('2026-10-12T16:00:00Z');
+  const now = new Date('2026-10-12T16:00:00Z'); // exactly END + 60 minutes: the join window has just closed
   const FILTER = { _id: SESSION, status: SessionStatus.REPORT_PENDING, autoAbsentAppliedAt: null };
 
   function noShowSetup(presenceRows: { userId: Types.ObjectId; role: PresenceRole }[], marked: Types.ObjectId[] = [A]) {
@@ -231,7 +289,7 @@ describe('SessionPresenceService.markNoShows', () => {
     expect(await service.markNoShows(now)).toBe(1);
     expect((sessionModel as unknown as { find: jest.Mock }).find).toHaveBeenCalledWith({
       status: SessionStatus.REPORT_PENDING,
-      endsAt: { $lte: now },
+      endsAt: { $lte: END },
       autoAbsentAppliedAt: null,
     });
     expect(sessionModel.updateOne).toHaveBeenCalledWith(
@@ -239,6 +297,9 @@ describe('SessionPresenceService.markNoShows', () => {
       {
         $push: {
           attendance: { $each: [{ studentId: B, status: AttendanceStatus.ABSENT, markedBy: B, markedAt: now, source: AttendanceSource.AUTO }] },
+          attendanceLog: {
+            $each: [{ at: now, by: B, target: AttendanceLogTarget.STUDENT, userId: B, from: null, to: AttendanceStatus.ABSENT, source: AttendanceSource.AUTO }],
+          },
         },
         $set: { autoAbsentAppliedAt: now },
       }
@@ -273,5 +334,16 @@ describe('SessionPresenceService.markNoShows', () => {
     const { service, sessionModel } = noShowSetup([{ userId: A, role: PresenceRole.STUDENT }]);
     sessionModel.updateOne.mockImplementation(() => mockQuery({ matchedCount: 0, modifiedCount: 0 }));
     expect(await service.markNoShows(now)).toBe(0);
+  });
+});
+
+describe('SessionPresenceService.markNoShows timing', () => {
+  it('only looks at sessions whose join window closed, so a late joiner is never marked absent first', async () => {
+    const ctx = setup();
+    const find = jest.fn().mockReturnValue(mockQuery([]));
+    (ctx.sessionModel as unknown as { find: jest.Mock }).find = find;
+    const now = new Date('2026-10-12T15:59:00Z'); // one minute before END + 60 minutes
+    await ctx.service.markNoShows(now);
+    expect(find.mock.calls[0][0].endsAt).toEqual({ $lte: new Date('2026-10-12T14:59:00Z') });
   });
 });

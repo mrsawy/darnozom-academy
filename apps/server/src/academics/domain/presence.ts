@@ -17,7 +17,7 @@ export interface PresenceSegment {
   leftAt?: Date | null;
 }
 
-/** Joining is allowed from 15 minutes before the start until 15 minutes after the end; never for a cancelled session. */
+/** Joining is allowed from 60 minutes before the start until 60 minutes after the end; never for a cancelled session. */
 export function checkJoinWindow(session: { status: SessionStatus; startsAt: Date; endsAt: Date }, now: Date): AcademicsErrors | null {
   if (session.status === SessionStatus.CANCELLED) return AcademicsErrors.JOIN_WINDOW_CLOSED;
   const opensAt = session.startsAt.getTime() - ATTENDANCE_OPEN_MINUTES_BEFORE * MINUTE_MS;
