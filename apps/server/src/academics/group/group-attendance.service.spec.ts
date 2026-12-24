@@ -57,8 +57,9 @@ function setup(group: unknown = DEFAULT_GROUP) {
 describe('GroupAttendanceService.matrix', () => {
   it('builds the matrix for organization staff, for active students only, scoped to the organization', async () => {
     const { service, groupModel } = setup();
-    const result = await service.matrix(actorOf(Roles.SUPERVISOR), String(GROUP));
+    const result = await service.matrix(actorOf(Roles.ADMIN), String(GROUP));
     expect(groupModel.findOne.mock.calls[0][0]).toMatchObject({ _id: GROUP, organizationId: new Types.ObjectId(ORG) });
+    expect(groupModel.findOne.mock.calls[0][0].$or).toBeUndefined();
     expect(result.students.map((s) => s.studentId)).toEqual([String(A)]);
     expect(result.students[0]).toMatchObject({ name: 'Amal K', attendedRate: 1 });
     expect(result.teacherAttendedRate).toBe(1);
@@ -89,5 +90,23 @@ describe('GroupAttendanceService.matrix', () => {
       await expect(service.matrix(actorOf(role), String(GROUP))).rejects.toThrow(NotFoundException);
     }
     expect(groupModel.findOne).not.toHaveBeenCalled();
+  });
+});
+
+describe('GroupAttendanceService.matrix for a supervisor', () => {
+  const SUPERVISOR = id(5);
+
+  it('only finds groups they supervise, so another supervisors group is not found', async () => {
+    const { service, groupModel } = setup(null);
+    await expect(service.matrix(actorOf(Roles.SUPERVISOR, String(SUPERVISOR)), String(GROUP))).rejects.toThrow(
+      new NotFoundException(AcademicsErrors.GROUP_NOT_FOUND)
+    );
+    expect(groupModel.findOne.mock.calls[0][0].$or).toEqual([{ supervisorId: SUPERVISOR }]);
+  });
+
+  it('also reaches groups they teach when they hold the instructor role too', async () => {
+    const { service, groupModel } = setup();
+    await service.matrix({ ...actorOf(Roles.SUPERVISOR, String(SUPERVISOR)), additionalRoles: [Roles.INSTRUCTOR] }, String(GROUP));
+    expect(groupModel.findOne.mock.calls[0][0].$or).toEqual([{ supervisorId: SUPERVISOR }, { teacherId: SUPERVISOR }]);
   });
 });

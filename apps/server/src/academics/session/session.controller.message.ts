@@ -9,6 +9,8 @@ import { actorFromContext } from '../common/actor';
 import { IdPayload } from '../common/payloads';
 import { UpdateFollowUpPayload } from '../follow-up/dto/follow-up.dto';
 import { FollowUpService } from '../follow-up/follow-up.service';
+import { AttendanceReportPayload } from './dto/attendance-report.dto';
+import { AddSupervisorVisitPayload, EditSupervisorVisitPayload, ListSupervisorVisitsPayload } from './dto/supervisor-visit.dto';
 import {
   CancelSessionPayload,
   CreateSessionPayload,
@@ -19,6 +21,7 @@ import {
   SetSessionCoursePayload,
   TeacherAttendancePayload,
 } from './dto/session.dto';
+import { AttendanceReportService } from './attendance-report.service';
 import { GroupStartService } from './group-start.service';
 import { SessionAttendanceService } from './session-attendance.service';
 import { SessionCompletionService } from './session-completion.service';
@@ -26,6 +29,7 @@ import { SessionCourseService } from './session-course.service';
 import { SessionPresenceService } from './session-presence.service';
 import { SessionQueryService } from './session-query.service';
 import { SessionReportService } from './session-report.service';
+import { SupervisorVisitsService } from './supervisor-visits.service';
 
 @Controller()
 @ApplyRpcErrorHandling
@@ -38,7 +42,9 @@ export class SessionControllerMessage {
     private readonly completion: SessionCompletionService,
     private readonly reports: SessionReportService,
     private readonly followUps: FollowUpService,
-    private readonly courses: SessionCourseService
+    private readonly courses: SessionCourseService,
+    private readonly visits: SupervisorVisitsService,
+    private readonly attendanceReports: AttendanceReportService
   ) {}
 
   @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.GROUP })
@@ -90,13 +96,15 @@ export class SessionControllerMessage {
     return this.completion.cancel(actorFromContext(context), payload.id, payload.reason);
   }
 
-  @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.SESSION })
+  /** Who may edit is decided by `attendanceRights` in the service (admins, the group's supervisor, the session's attended instructor). */
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.SESSION })
   @MessagePattern('academics.sessions.markAttendance')
   markAttendance(@Payload(new RpcValidationPipe()) payload: MarkAttendancePayload, @Ctx() context: IUserContext) {
     return this.attendance.markStudents(actorFromContext(context), payload.id, payload.entries);
   }
 
-  @RequirePermissionsGuard({ action: Actions.UPDATE, subject: Subjects.GROUP })
+  /** Admins and the group's supervisor only, never the instructor themselves; decided by `attendanceRights` in the service. */
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.SESSION })
   @MessagePattern('academics.sessions.markTeacherAttendance')
   markTeacherAttendance(@Payload(new RpcValidationPipe()) payload: TeacherAttendancePayload, @Ctx() context: IUserContext) {
     return this.attendance.markTeacher(actorFromContext(context), payload.id, payload.status);
@@ -112,6 +120,38 @@ export class SessionControllerMessage {
   @MessagePattern('academics.sessions.editReport')
   editReport(@Payload(new RpcValidationPipe()) payload: ReportPayload, @Ctx() context: IUserContext) {
     return this.reports.edit(actorFromContext(context), payload.id, payload.data);
+  }
+
+  /** Attendance per student or per instructor; the service scopes it by role (admins, supervisors, instructors) and rejects the rest. */
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.SESSION })
+  @MessagePattern('academics.attendance.report')
+  attendanceReport(@Payload(new RpcValidationPipe()) payload: AttendanceReportPayload, @Ctx() context: IUserContext) {
+    return this.attendanceReports.report(actorFromContext(context), payload);
+  }
+
+  /** The supervisor visit log is admin only; the service rejects everyone else. */
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.SESSION })
+  @MessagePattern('academics.supervisorVisits.list')
+  listSupervisorVisits(@Payload(new RpcValidationPipe()) payload: ListSupervisorVisitsPayload, @Ctx() context: IUserContext) {
+    return this.visits.list(actorFromContext(context), payload);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.SESSION })
+  @MessagePattern('academics.supervisorVisits.add')
+  addSupervisorVisit(@Payload(new RpcValidationPipe()) payload: AddSupervisorVisitPayload, @Ctx() context: IUserContext) {
+    return this.visits.add(actorFromContext(context), payload);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.SESSION })
+  @MessagePattern('academics.supervisorVisits.edit')
+  editSupervisorVisit(@Payload(new RpcValidationPipe()) payload: EditSupervisorVisitPayload, @Ctx() context: IUserContext) {
+    return this.visits.edit(actorFromContext(context), payload);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.SESSION })
+  @MessagePattern('academics.supervisorVisits.remove')
+  removeSupervisorVisit(@Payload(new RpcValidationPipe()) payload: IdPayload, @Ctx() context: IUserContext) {
+    return this.visits.remove(actorFromContext(context), payload.id);
   }
 
   /** Any participant (session teacher or active student); the service rejects everyone else. */

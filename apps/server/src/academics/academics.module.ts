@@ -50,7 +50,9 @@ import { Session, SessionSchema } from './session/entities/session.entity';
 import { SessionPresence, SessionPresenceSchema } from './session/entities/session-presence.entity';
 import { SessionScheduleService } from './session/session-schedule.service';
 import { GroupStartService } from './session/group-start.service';
+import { AttendanceReportService } from './session/attendance-report.service';
 import { SessionAttendanceService } from './session/session-attendance.service';
+import { SupervisorVisitsService } from './session/supervisor-visits.service';
 import { SessionPresenceService } from './session/session-presence.service';
 import { SessionCompletionService } from './session/session-completion.service';
 import { SessionQueryService } from './session/session-query.service';
@@ -60,6 +62,11 @@ import { SessionStatusProcessor } from './session/session-status.processor';
 import { SessionStatusScheduler } from './session/session-status.scheduler';
 import { SessionControllerMessage } from './session/session.controller.message';
 import { SESSION_STATUS_QUEUE } from './session/session.queue';
+import { SESSION_REMINDER_QUEUE } from './session/reminder/session-reminder.queue';
+import { SessionReminderService } from './session/reminder/session-reminder.service';
+import { SessionReminderScheduler } from './session/reminder/session-reminder.scheduler';
+import { SessionReminderProcessor } from './session/reminder/session-reminder.processor';
+import { Organization, OrganizationSchema } from 'src/organization/entities/organization.entity';
 import { PreStartTaskProcessor } from './task/task.processor';
 import { PreStartTaskScheduler } from './task/task.scheduler';
 import { PRE_START_TASK_QUEUE } from './task/task.queue';
@@ -72,6 +79,7 @@ import { TeacherOverviewService } from './teacher/teacher-overview.service';
 import { SupervisionControllerMessage } from './supervision/supervision.controller.message';
 import { BillingModule } from 'src/billing/billing.module';
 import { BillingLedgerListener } from './events/billing-ledger.listener';
+import { BillingSubscriptionListener } from './events/billing-subscription.listener';
 
 @Module({
   imports: [
@@ -90,8 +98,10 @@ import { BillingLedgerListener } from './events/billing-ledger.listener';
       { name: FollowUp.name, schema: FollowUpSchema },
       { name: Task.name, schema: TaskSchema },
       { name: SupervisionEvaluation.name, schema: SupervisionEvaluationSchema },
+      { name: Organization.name, schema: OrganizationSchema },
     ]),
     BullModule.registerQueue({ name: SESSION_STATUS_QUEUE }),
+    BullModule.registerQueue({ name: SESSION_REMINDER_QUEUE }),
     BullModule.registerQueue({ name: PRE_START_TASK_QUEUE }),
     BullModule.registerQueue({ name: GROUP_IMPORT_QUEUE }),
     NotificationModule,
@@ -137,12 +147,17 @@ import { BillingLedgerListener } from './events/billing-ledger.listener';
     SessionScheduleService,
     SessionQueryService,
     SessionAttendanceService,
+    AttendanceReportService,
+    SupervisorVisitsService,
     SessionPresenceService,
     SessionCompletionService,
     SessionReportService,
     FollowUpService,
     SessionStatusProcessor,
     SessionStatusScheduler,
+    SessionReminderService,
+    SessionReminderScheduler,
+    SessionReminderProcessor,
     TaskClosingService,
     TaskEscalationService,
     TaskGenerationService,
@@ -154,6 +169,7 @@ import { BillingLedgerListener } from './events/billing-ledger.listener';
     SupervisionService,
     TeacherOverviewService,
     BillingLedgerListener,
+    BillingSubscriptionListener,
   ],
 })
 export class AcademicsModule {}

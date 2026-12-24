@@ -1,22 +1,38 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, Types } from 'mongoose';
-import { AcademicsErrors, GroupStudentStatus, MeetingProvider, PRESENCE_GRACE_MINUTES, PresenceRole } from '@darnozom/shared-types';
+import { AcademicsErrors, AttendanceSource, GroupStudentStatus, MeetingProvider, PRESENCE_GRACE_MINUTES, PresenceRole } from '@darnozom/shared-types';
 import { User } from 'src/user/entities/user.entity';
 import { ParentService } from 'src/user/services/parent.service';
 import { withNotDeletedFilter } from 'src/utils/soft-delete';
 import { AcademicsActor } from '../common/actor';
+import { attendanceRights } from '../domain/attendance-rights';
 import { PresenceSegment, totalSeconds } from '../domain/presence';
+import { visitTimes } from '../domain/supervisor-visit';
 import { effectiveSessionStatus, redactSession, SessionAudience, statusFilterFor } from '../domain/session-rules';
 import { resolveSessionScope } from '../domain/session-scope';
 import { Group } from '../group/entities/group.entity';
 import { FindSessionsPayload } from './dto/session.dto';
 import { Session } from './entities/session.entity';
 import { SessionPresence } from './entities/session-presence.entity';
-import { SessionDetailView, SessionLean, SessionView } from './session.types';
+import { SessionDetailView, SessionLean, SessionView, SupervisorVisitView } from './session.types';
+import { GROUP_LABEL_FIELDS, GROUP_LABEL_POPULATE, groupLabel, type GroupLabelSource } from 'src/academics/group/group-label';
 
 const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 const LIST_LIMIT = 500;
+
+/** A presence row as read back, with the fields visits need (the override, the source and the soft-remove mark). */
+interface PresenceRow {
+  _id: Types.ObjectId;
+  userId: Types.ObjectId;
+  role: PresenceRole;
+  firstJoinedAt: Date;
+  lastSeenAt: Date;
+  segments: PresenceSegment[];
+  source?: AttendanceSource;
+  override?: { joinedAt: Date; leftAt: Date; note?: string } | null;
+  removedAt?: Date | null;
+}
 
 interface ResolvedScope {
   filter: FilterQuery<Session>;
@@ -49,6 +65,17 @@ export class SessionQueryService {
     switch (scope.kind) {
       case 'ORG': {
         return { filter: { organizationId: oid(actor.organizationId) }, audience: scope.audience, visibleStudentIds: null };
+      }
+      case 'SUPERVISOR': {
+        // Only the groups they supervise (and, when they also teach, the sessions they teach). No groups means no sessions, never the whole org.
+        const supervised = await this.groupModel
+          .find(withNotDeletedFilter({ organizationId: oid(actor.organizationId), supervisorId: oid(scope.supervisorId) }))
+          .select('_id')
+          .lean<{ _id: Types.ObjectId }[]>()
+          .exec();
+        const alternatives: FilterQuery<Session>[] = [{ groupId: { $in: supervised.map((group) => group._id) } }];
+        if (scope.teacherId) alternatives.push({ teacherId: oid(scope.teacherId) });
+        return { filter: { organizationId: oid(actor.organizationId), $or: alternatives }, audience: 'STAFF', visibleStudentIds: null };
       }
       case 'TEACHER': {
         return { filter: { teacherId: oid(scope.teacherId) }, audience: 'STAFF', visibleStudentIds: null };
@@ -122,30 +149,75 @@ export class SessionQueryService {
       groupIds.length > 0
         ? await this.groupModel
             .find({ _id: { $in: groupIds.map((id) => oid(id)) } })
-            .select('_id name')
-            .lean<{ _id: Types.ObjectId; name: string }[]>()
+            .select(`_id supervisorId students ${GROUP_LABEL_FIELDS}`)
+            .populate(GROUP_LABEL_POPULATE)
+            .lean<
+              (GroupLabelSource & {
+                _id: Types.ObjectId;
+                supervisorId?: Types.ObjectId | null;
+                students?: { studentId: Types.ObjectId; status?: GroupStudentStatus }[];
+              })[]
+            >()
             .exec()
         : [];
-    const names = new Map(groups.map((g) => [String(g._id), g.name]));
-    return sessions.map((session) => this.present(session, resolved, actor._id, now, names.get(String(session.groupId))));
+    const names = new Map(groups.map((g) => [String(g._id), groupLabel(g)]));
+    const supervisors = new Map(groups.map((g) => [String(g._id), g.supervisorId ? String(g.supervisorId) : null]));
+    const rosterSizes = new Map(groups.map((g) => [String(g._id), (g.students ?? []).filter((s) => s.status !== GroupStudentStatus.WITHDRAWN).length]));
+    return sessions.map((session) => {
+      const supervisorId = supervisors.get(String(session.groupId)) ?? null;
+      // The change history is heavy and only read on the session page, so lists never carry it.
+      const { attendanceLog: _history, ...view } = this.present(session, resolved, actor._id, now, names.get(String(session.groupId)));
+      // Class size is for staff (it makes "8 of 10" possible); a family only ever sees their own child.
+      const rosterSize = resolved.audience === 'STAFF' ? rosterSizes.get(String(session.groupId)) : undefined;
+      return {
+        ...view,
+        supervisorId,
+        ...(rosterSize === undefined ? {} : { rosterSize }),
+        rights: attendanceRights({ actor, session, group: { supervisorId }, now }),
+      };
+    });
   }
 
-  /** Who joined through the platform and for how long. Staff and the session's own teacher only; never families or accountants. */
-  private async presenceFor(session: SessionLean, own: boolean, resolved: ResolvedScope): Promise<SessionDetailView['presence']> {
+  /** Every presence row of the session. Staff and the session's own teacher only; never families or accountants. */
+  private async presenceRows(session: SessionLean, own: boolean, resolved: ResolvedScope): Promise<PresenceRow[]> {
     if (!own && resolved.audience !== 'STAFF') return [];
-    const rows = await this.presenceModel
-      .find({ sessionId: session._id })
-      .lean<{ userId: Types.ObjectId; role: PresenceRole; firstJoinedAt: Date; lastSeenAt: Date; segments: PresenceSegment[] }[]>()
-      .exec();
+    return this.presenceModel.find({ sessionId: session._id, removedAt: null }).lean<PresenceRow[]>().exec();
+  }
+
+  /** Who joined through the platform and for how long. Observer (supervisor) rows never appear here: admins get them as `supervisorVisits`. */
+  private presenceFor(session: SessionLean, rows: PresenceRow[], own: boolean, resolved: ResolvedScope): SessionDetailView['presence'] {
     const cap = new Date(session.endsAt.getTime() + PRESENCE_GRACE_MINUTES * 60_000);
     const visible = own ? null : resolved.visibleStudentIds;
     return rows
+      .filter((row) => row.role !== PresenceRole.SUPERVISOR)
       .filter((row) => !visible || row.role === PresenceRole.TEACHER || visible.includes(String(row.userId)))
       .map((row) => ({
         userId: String(row.userId),
         role: row.role,
         firstJoinedAt: row.firstJoinedAt,
         totalSeconds: totalSeconds(row.segments, row.lastSeenAt, cap),
+      }));
+  }
+
+  private visitsFor(
+    session: SessionLean,
+    rows: PresenceRow[],
+    groupName: string | undefined,
+    names: Record<string, string>
+  ): SupervisorVisitView[] {
+    const cap = new Date(session.endsAt.getTime() + PRESENCE_GRACE_MINUTES * 60_000);
+    return rows
+      .filter((row) => row.role === PresenceRole.SUPERVISOR)
+      .map((row) => ({
+        id: String(row._id),
+        sessionId: String(session._id),
+        groupId: String(session.groupId),
+        userId: String(row.userId),
+        userName: names[String(row.userId)] ?? String(row.userId),
+        ...(groupName ? { groupName } : {}),
+        sequence: session.sequence,
+        sessionStartsAt: session.startsAt,
+        ...visitTimes(row, cap),
       }));
   }
 
@@ -161,21 +233,32 @@ export class SessionQueryService {
 
     const group = await this.groupModel
       .findOne({ _id: session.groupId })
-      .select('name students meetingProvider')
-      .lean<{ name: string; meetingProvider?: MeetingProvider; students?: { studentId: Types.ObjectId; status?: GroupStudentStatus }[] }>()
+      .select(`${GROUP_LABEL_FIELDS} students meetingProvider supervisorId`)
+      .populate(GROUP_LABEL_POPULATE)
+      .lean<{ program?: { name?: string } | null; level?: { name?: string } | null; schedule?: { dayOfWeek: number; startTime: string }[]; meetingProvider?: MeetingProvider; supervisorId?: Types.ObjectId | null; students?: { studentId: Types.ObjectId; status?: GroupStudentStatus }[] }>()
       .exec();
-    const view = this.present(session, resolved, actor._id, now, group?.name);
+    const supervisorId = group?.supervisorId ? String(group.supervisorId) : null;
+    const rights = attendanceRights({ actor, session, group: { supervisorId }, now });
+    const presented = this.present(session, resolved, actor._id, now, group ? groupLabel(group) : undefined);
+    // The change history is for admins, the group's supervisor and the session's instructor; everyone else gets none of it.
+    const { attendanceLog, ...withoutHistory } = presented;
+    const view: SessionView = { ...withoutHistory, ...(rights.canSeeHistory && attendanceLog ? { attendanceLog } : {}), supervisorId, rights };
     const own = String(session.teacherId) === actor._id;
     const visibleIds = String(session.teacherId) === actor._id ? null : resolved.visibleStudentIds;
     const active = (group?.students ?? []).filter((s) => s.status !== GroupStudentStatus.WITHDRAWN).map((s) => String(s.studentId));
     const roster = visibleIds ? active.filter((studentId) => visibleIds.includes(studentId)) : active;
+    const rows = await this.presenceRows(session, own, resolved);
     const people = await this.peopleNames([
       ...roster,
       String(session.teacherId),
+      ...(supervisorId && rights.canSeeSupervisorVisits ? [supervisorId] : []),
       ...view.attendance.map((a) => String(a.studentId)),
       ...(view.report?.evaluations ?? []).map((e) => String(e.studentId)),
+      ...(rights.canSeeHistory ? (view.attendanceLog ?? []).flatMap((entry) => [String(entry.by), String(entry.userId)]) : []),
+      ...(rights.canSeeSupervisorVisits ? rows.filter((row) => row.role === PresenceRole.SUPERVISOR).map((row) => String(row.userId)) : []),
     ]);
-    const presence = await this.presenceFor(session, own, resolved);
-    return { ...view, roster, people, presence, ...(group?.meetingProvider ? { meetingProvider: group.meetingProvider } : {}) };
+    const presence = this.presenceFor(session, rows, own, resolved);
+    const supervisorVisits = rights.canSeeSupervisorVisits ? this.visitsFor(session, rows, view.groupName, people) : undefined;
+    return { ...view, roster, people, presence, ...(supervisorVisits ? { supervisorVisits } : {}), ...(group?.meetingProvider ? { meetingProvider: group.meetingProvider } : {}) };
   }
 }

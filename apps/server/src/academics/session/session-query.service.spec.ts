@@ -61,7 +61,7 @@ function setup() {
   const userModel = { find: jest.fn(), findOne: jest.fn() };
   const presenceModel = { find: jest.fn().mockReturnValue(mockQuery([])) };
   const parentService = { validateParentChildLink: jest.fn().mockResolvedValue(undefined as never) };
-  groupModel.find.mockReturnValue(mockQuery([{ _id: GROUP, name: 'Group A' }]));
+  groupModel.find.mockReturnValue(mockQuery([{ _id: GROUP, program: { name: 'Group A' } }]));
   userModel.find.mockReturnValue(mockQuery([]));
   const service = new SessionQueryService(
     sessionModel as never,
@@ -77,7 +77,7 @@ describe('SessionQueryService.findAll', () => {
   it('scopes organization staff by organizationId and applies the requested filters before it', async () => {
     const { service, sessionModel } = setup();
     sessionModel.find.mockReturnValue(mockQuery([]));
-    await service.findAll(actorOf(Roles.COORDINATOR), { groupId: String(GROUP), from: '2026-10-01T00:00:00Z', to: '2026-11-01T00:00:00Z' });
+    await service.findAll(actorOf(Roles.ADMIN), { groupId: String(GROUP), from: '2026-10-01T00:00:00Z', to: '2026-11-01T00:00:00Z' });
     const filter = sessionModel.find.mock.calls[0][0];
     expect(filter.$and[0]).toEqual({ groupId: GROUP, startsAt: { $gte: new Date('2026-10-01T00:00:00Z'), $lt: new Date('2026-11-01T00:00:00Z') } });
     expect(filter.$and[2]).toEqual({ organizationId: new Types.ObjectId(ORG) });
@@ -94,14 +94,14 @@ describe('SessionQueryService.findAll', () => {
   it('matches the derived status: REPORT_PENDING also finds ended SCHEDULED sessions', async () => {
     const { service, sessionModel } = setup();
     sessionModel.find.mockReturnValue(mockQuery([]));
-    await service.findAll(actorOf(Roles.COORDINATOR), { status: SessionStatus.REPORT_PENDING });
+    await service.findAll(actorOf(Roles.SUPERVISOR), { status: SessionStatus.REPORT_PENDING });
     expect(sessionModel.find.mock.calls[0][0].$and[1].$or).toHaveLength(2);
   });
 
   it('reports the effective status and the group name', async () => {
     const { service, sessionModel } = setup();
     sessionModel.find.mockReturnValue(mockQuery([lean({ status: SessionStatus.SCHEDULED, report: null, endsAt: new Date(Date.now() - 60_000) })]));
-    const [view] = await service.findAll(actorOf(Roles.COORDINATOR), {});
+    const [view] = await service.findAll(actorOf(Roles.SUPERVISOR), {});
     expect(view.status).toBe(SessionStatus.REPORT_PENDING);
     expect(view.groupName).toBe('Group A');
   });
@@ -109,7 +109,7 @@ describe('SessionQueryService.findAll', () => {
   it("a parent receives only their own child's rows and never the class summary", async () => {
     const { service, sessionModel, groupModel, userModel, parentService } = setup();
     userModel.findOne.mockReturnValue(mockQuery({ childUsersIds: [CHILD_A] }));
-    groupModel.find.mockReturnValueOnce(mockQuery([{ _id: GROUP }])).mockReturnValue(mockQuery([{ _id: GROUP, name: 'Group A' }]));
+    groupModel.find.mockReturnValueOnce(mockQuery([{ _id: GROUP }])).mockReturnValue(mockQuery([{ _id: GROUP, program: { name: 'Group A' } }]));
     sessionModel.find.mockReturnValue(mockQuery([lean()]));
     const parent = actorOf(Roles.PARENT);
     const [view] = await service.findAll(parent, { childId: String(CHILD_A) });
@@ -159,7 +159,7 @@ describe('SessionQueryService.findOne', () => {
   it('404s when the session is outside the actor scope', async () => {
     const { service, sessionModel } = setup();
     sessionModel.findOne.mockReturnValue(mockQuery(null));
-    await expect(service.findOne(actorOf(Roles.COORDINATOR), String(SESSION))).rejects.toThrow(
+    await expect(service.findOne(actorOf(Roles.SUPERVISOR), String(SESSION))).rejects.toThrow(
       new NotFoundException(AcademicsErrors.SESSION_NOT_FOUND)
     );
     await expect(service.findOne(actorOf(Roles.HR), String(SESSION))).rejects.toThrow(new NotFoundException(AcademicsErrors.SESSION_NOT_FOUND));
@@ -170,7 +170,7 @@ describe('SessionQueryService.findOne', () => {
     sessionModel.findOne.mockReturnValue(mockQuery(lean()));
     groupModel.findOne.mockReturnValue(
       mockQuery({
-        name: 'Group A',
+        program: { name: 'Group A' },
         students: [
           { studentId: CHILD_A, status: GroupStudentStatus.ACTIVE },
           { studentId: CHILD_B },
@@ -179,7 +179,7 @@ describe('SessionQueryService.findOne', () => {
       })
     );
     userModel.find.mockReturnValue(mockQuery([{ _id: CHILD_A, firstName: 'Amal', lastName: 'K' }]));
-    const view = await service.findOne(actorOf(Roles.COORDINATOR), String(SESSION));
+    const view = await service.findOne(actorOf(Roles.SUPERVISOR), String(SESSION));
     expect(view.roster).toEqual([String(CHILD_A), String(CHILD_B)]);
     expect(view.people[String(CHILD_A)]).toBe('Amal K');
     expect(view.groupName).toBe('Group A');
@@ -189,7 +189,7 @@ describe('SessionQueryService.findOne', () => {
     const { service, sessionModel, groupModel, userModel } = setup();
     sessionModel.findOne.mockReturnValue(mockQuery(lean()));
     groupModel.find.mockReturnValue(mockQuery([{ _id: GROUP }]));
-    groupModel.findOne.mockReturnValue(mockQuery({ name: 'Group A', students: [{ studentId: CHILD_A }, { studentId: CHILD_B }] }));
+    groupModel.findOne.mockReturnValue(mockQuery({ program: { name: 'Group A' }, students: [{ studentId: CHILD_A }, { studentId: CHILD_B }] }));
     userModel.find.mockReturnValue(mockQuery([]));
     const view = await service.findOne(actorOf(Roles.STUDENT, String(CHILD_A)), String(SESSION));
     expect(view.roster).toEqual([String(CHILD_A)]);
@@ -211,7 +211,7 @@ describe('SessionQueryService.findOne presence and meeting provider', () => {
     const ctx = setup();
     ctx.sessionModel.findOne.mockReturnValue(mockQuery(lean()));
     ctx.groupModel.findOne.mockReturnValue(
-      mockQuery({ name: 'Group A', meetingProvider: MeetingProvider.AGORA, students: [{ studentId: CHILD_A }] })
+      mockQuery({ program: { name: 'Group A' }, meetingProvider: MeetingProvider.AGORA, students: [{ studentId: CHILD_A }] })
     );
     ctx.presenceModel.find.mockReturnValue(mockQuery(presenceRows));
     return ctx;
@@ -219,7 +219,7 @@ describe('SessionQueryService.findOne presence and meeting provider', () => {
 
   it('gives staff each participant first join and minutes in the call, counted to the last heartbeat', async () => {
     const { service } = withPresence();
-    const view = await service.findOne(actorOf(Roles.COORDINATOR), String(SESSION));
+    const view = await service.findOne(actorOf(Roles.SUPERVISOR), String(SESSION));
     expect(view.meetingProvider).toBe(MeetingProvider.AGORA);
     expect(view.presence).toEqual([
       { userId: String(CHILD_A), role: PresenceRole.STUDENT, firstJoinedAt: new Date('2026-10-12T10:03:00Z'), totalSeconds: 1800 },
@@ -241,5 +241,153 @@ describe('SessionQueryService.findOne presence and meeting provider', () => {
     family.groupModel.find.mockReturnValue(mockQuery([{ _id: GROUP }]));
     expect((await family.service.findOne(actorOf(Roles.STUDENT, String(CHILD_A)), String(SESSION))).presence).toEqual([]);
     expect(family.presenceModel.find).not.toHaveBeenCalled();
+  });
+});
+
+describe('SessionQueryService supervisor scope', () => {
+  const SUPERVISOR = id(5);
+  const supervisor = actorOf(Roles.SUPERVISOR, String(SUPERVISOR));
+
+  it('limits a supervisor to the groups they supervise', async () => {
+    const { service, sessionModel, groupModel } = setup();
+    groupModel.find.mockReturnValue(mockQuery([{ _id: GROUP }, { _id: id(12) }]));
+    sessionModel.find.mockReturnValue(mockQuery([]));
+    await service.findAll(supervisor, {});
+    const filter = sessionModel.find.mock.calls[0][0];
+    expect(filter.$and[2]).toEqual({ organizationId: new Types.ObjectId(ORG), $or: [{ groupId: { $in: [GROUP, id(12)] } }] });
+    expect(groupModel.find.mock.calls[0][0]).toMatchObject({ organizationId: new Types.ObjectId(ORG), supervisorId: SUPERVISOR });
+  });
+
+  it('a supervisor with no groups sees nothing, never the whole organization', async () => {
+    const { service, sessionModel, groupModel } = setup();
+    groupModel.find.mockReturnValue(mockQuery([]));
+    sessionModel.find.mockReturnValue(mockQuery([]));
+    await service.findAll(supervisor, {});
+    expect(sessionModel.find.mock.calls[0][0].$and[2]).toEqual({ organizationId: new Types.ObjectId(ORG), $or: [{ groupId: { $in: [] } }] });
+  });
+
+  it('adds the sessions they teach when the supervisor is also an instructor', async () => {
+    const { service, sessionModel, groupModel } = setup();
+    groupModel.find.mockReturnValue(mockQuery([{ _id: GROUP }]));
+    sessionModel.find.mockReturnValue(mockQuery([]));
+    await service.findAll(actorOf(Roles.SUPERVISOR, String(SUPERVISOR), [Roles.INSTRUCTOR]), {});
+    expect(sessionModel.find.mock.calls[0][0].$and[2].$or).toEqual([{ groupId: { $in: [GROUP] } }, { teacherId: SUPERVISOR }]);
+  });
+
+  it("404s a session id outside the supervisor's groups", async () => {
+    const { service, sessionModel, groupModel } = setup();
+    groupModel.find.mockReturnValue(mockQuery([]));
+    sessionModel.findOne.mockReturnValue(mockQuery(null));
+    await expect(service.findOne(supervisor, String(SESSION))).rejects.toThrow(new NotFoundException(AcademicsErrors.SESSION_NOT_FOUND));
+  });
+});
+
+describe('SessionQueryService attendance rights, history and supervisor visits', () => {
+  const SUPERVISOR = id(5);
+  const OBSERVER = id(6);
+  const history = [
+    { at: new Date('2026-10-12T10:05:00Z'), by: CHILD_A, target: 'STUDENT', userId: CHILD_A, from: null, to: AttendanceStatus.PRESENT, source: 'AUTO' },
+  ];
+  const rows = [
+    {
+      _id: id(40),
+      userId: CHILD_A,
+      role: PresenceRole.STUDENT,
+      firstJoinedAt: new Date('2026-10-12T10:03:00Z'),
+      lastSeenAt: new Date('2026-10-12T10:33:00Z'),
+      segments: [{ joinedAt: new Date('2026-10-12T10:03:00Z'), leftAt: null }],
+    },
+    {
+      _id: id(41),
+      userId: OBSERVER,
+      role: PresenceRole.SUPERVISOR,
+      firstJoinedAt: new Date('2026-10-12T10:10:00Z'),
+      lastSeenAt: new Date('2026-10-12T10:20:00Z'),
+      segments: [{ joinedAt: new Date('2026-10-12T10:10:00Z'), leftAt: new Date('2026-10-12T10:20:00Z') }],
+    },
+  ];
+
+  function detail() {
+    const ctx = setup();
+    ctx.sessionModel.findOne.mockReturnValue(mockQuery(lean({ attendanceLog: history })));
+    ctx.groupModel.find.mockReturnValue(mockQuery([{ _id: GROUP }]));
+    ctx.groupModel.findOne.mockReturnValue(mockQuery({ program: { name: 'Group A' }, supervisorId: SUPERVISOR, students: [{ studentId: CHILD_A }] }));
+    ctx.presenceModel.find.mockReturnValue(mockQuery(rows));
+    ctx.userModel.find.mockReturnValue(mockQuery([{ _id: OBSERVER, firstName: 'Omar', lastName: 'S' }]));
+    return ctx;
+  }
+
+  it('returns the rights with every session in a list, and never the heavy history', async () => {
+    const { service, sessionModel, groupModel } = setup();
+    groupModel.find.mockReturnValue(mockQuery([{ _id: GROUP, supervisorId: SUPERVISOR, program: { name: 'Group A' } }]));
+    sessionModel.find.mockReturnValue(mockQuery([lean({ attendanceLog: history, status: SessionStatus.REPORT_PENDING })]));
+    const [row] = await service.findAll(actorOf(Roles.ADMIN), {});
+    expect(row.rights).toMatchObject({ canEditStudents: true, canEditInstructor: true });
+    expect(row.supervisorId).toBe(String(SUPERVISOR));
+    expect(row.attendanceLog).toBeUndefined();
+  });
+
+  it('tells staff how many active students the session has, so a list can show 8/10, and tells families nothing about the class size', async () => {
+    const staff = setup();
+    staff.groupModel.find.mockReturnValue(
+      mockQuery([
+        {
+          _id: GROUP,
+          supervisorId: SUPERVISOR,
+          students: [{ studentId: CHILD_A }, { studentId: CHILD_B, status: GroupStudentStatus.ACTIVE }, { studentId: WITHDRAWN, status: GroupStudentStatus.WITHDRAWN }],
+        },
+      ])
+    );
+    staff.sessionModel.find.mockReturnValue(mockQuery([lean()]));
+    const [row] = await staff.service.findAll(actorOf(Roles.ADMIN), {});
+    expect(row.rosterSize).toBe(2);
+
+    const family = setup();
+    family.groupModel.find.mockReturnValue(mockQuery([{ _id: GROUP, students: [{ studentId: CHILD_A }, { studentId: CHILD_B }] }]));
+    family.sessionModel.find.mockReturnValue(mockQuery([lean()]));
+    const [familyRow] = await family.service.findAll(actorOf(Roles.STUDENT, String(CHILD_A)), {});
+    expect(familyRow.rosterSize).toBeUndefined();
+  });
+
+  it('admins get the history and the supervisor visits, and the visit rows are not in the shared presence list', async () => {
+    const { service } = detail();
+    const view = await service.findOne(actorOf(Roles.ADMIN), String(SESSION));
+    expect(view.rights).toMatchObject({ canSeeSupervisorVisits: true, canEditSupervisorVisits: true, canSeeHistory: true });
+    expect(view.attendanceLog).toHaveLength(1);
+    expect(view.presence.map((p) => p.role)).toEqual([PresenceRole.STUDENT]);
+    expect(view.supervisorVisits).toEqual([
+      expect.objectContaining({ id: String(id(41)), userId: String(OBSERVER), userName: 'Omar S', minutes: 10, source: 'AUTO' }),
+    ]);
+  });
+
+  it('the group supervisor gets the history but never the supervisor visits, not even their own', async () => {
+    const { service } = detail();
+    const view = await service.findOne(actorOf(Roles.SUPERVISOR, String(SUPERVISOR)), String(SESSION));
+    expect(view.rights).toMatchObject({ canEditStudents: true, canEditInstructor: true, canSeeSupervisorVisits: false, canSeeHistory: true });
+    expect(view.attendanceLog).toHaveLength(1);
+    expect(view.supervisorVisits).toBeUndefined();
+    expect(view.presence.map((p) => p.role)).toEqual([PresenceRole.STUDENT]);
+  });
+
+  it('the session instructor gets the history, no visits and no right to edit their own attendance', async () => {
+    const { service } = detail();
+    const view = await service.findOne(actorOf(Roles.INSTRUCTOR, String(TEACHER)), String(SESSION));
+    expect(view.attendanceLog).toHaveLength(1);
+    expect(view.supervisorVisits).toBeUndefined();
+    expect(view.rights).toMatchObject({ canEditInstructor: false, instructorBlockedReason: 'SELF' });
+  });
+
+  it('accountants and families get no history and no visits', async () => {
+    const accountant = detail();
+    const view = await accountant.service.findOne(actorOf(Roles.ACCOUNTANT), String(SESSION));
+    expect(view.attendanceLog).toBeUndefined();
+    expect(view.supervisorVisits).toBeUndefined();
+    expect(view.rights).toMatchObject({ canEditStudents: false, canSeeHistory: false });
+  });
+
+  it('asks only for visits that were not removed', async () => {
+    const { service, presenceModel } = detail();
+    await service.findOne(actorOf(Roles.ADMIN), String(SESSION));
+    expect(presenceModel.find.mock.calls[0][0]).toEqual({ sessionId: SESSION, removedAt: null });
   });
 });
