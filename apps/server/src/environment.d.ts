@@ -62,8 +62,10 @@ declare global {
       KASHIER_TEST_URL: string;
       KASHIER_PAYMENT_API_KEY: string;
 
-      RESEND_API_KEY?: string;
+      BREVO_API_KEY?: string;
       EMAIL_FROM?: string;
+      EMAIL_FROM_NAME?: string;
+      SESSION_REMINDER_MINUTES?: string;
 
       TWILIO_ACCOUNT_SID?: string;
       TWILIO_AUTH_TOKEN?: string;
