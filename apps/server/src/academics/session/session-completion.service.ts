@@ -108,7 +108,7 @@ export class SessionCompletionService {
     if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt) {
       throw new BadRequestException('Invalid session start or end time');
     }
-    await this.sessionModel.updateOne({ _id: session._id }, { $set: { startsAt, endsAt } }).exec();
+    await this.sessionModel.updateOne({ _id: session._id }, { $set: { startsAt, endsAt, reminderSentAt: null } }).exec();
     return this.state.reload(session._id);
   }
 

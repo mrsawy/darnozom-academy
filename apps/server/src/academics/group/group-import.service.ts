@@ -286,7 +286,6 @@ export class GroupImportService {
   }
 
   private prepareGroup(dto: GroupImportEntryDto, contentSent: boolean) {
-    if (!dto.name.trim()) throw new BadRequestException(AcademicsErrors.GROUP_IMPORT_AMBIGUOUS);
     const sessions = dto.sessions
       .map(({ startsAt, endsAt }) => ({ startsAt: new Date(startsAt), endsAt: new Date(endsAt) }))
       .toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
@@ -357,14 +356,18 @@ export class GroupImportService {
     const catalog = staged.catalog.get(catalogKey) ?? (await this.resolveCatalog(actor, dto, session));
     staged.catalog.set(catalogKey, catalog);
     const { programId, levelId } = catalog;
-    const groupName = dto.name.trim();
-    const matchingGroups = await this.groupModel
-      .find({ organizationId: org, programId, levelId, name: groupName, deletedAt: null })
-      .select('_id teacherId status timezone contentSent')
-      .limit(2)
-      .session(session)
-      .lean()
-      .exec();
+    // A group has no name: the same program, level, start date and weekly schedule is the same group.
+    const sameSchedule = (slots: { dayOfWeek: number; startTime: string; durationMinutes: number }[]) =>
+      JSON.stringify(slots.map(({ dayOfWeek, startTime, durationMinutes }) => [dayOfWeek, startTime, durationMinutes]).toSorted()) ===
+      JSON.stringify(schedule.map(({ dayOfWeek, startTime, durationMinutes }) => [dayOfWeek, startTime, durationMinutes]).toSorted());
+    const matchingGroups = (
+      await this.groupModel
+        .find({ organizationId: org, programId, levelId, startDate, deletedAt: null })
+        .select('_id teacherId status timezone contentSent schedule')
+        .session(session)
+        .lean()
+        .exec()
+    ).filter((candidate) => sameSchedule(candidate.schedule ?? []));
     if (matchingGroups.length > 1) throw new ConflictException(AcademicsErrors.GROUP_IMPORT_AMBIGUOUS);
     const existingGroup = matchingGroups[0];
     if (existingGroup && !allowExisting && !dto.instructor && !contentSent) {
@@ -512,7 +515,6 @@ export class GroupImportService {
         programId: String(programId),
         levelId: String(levelId),
         ...(catalog.courseIds ? { courses: catalog.courseIds.map((courseId) => ({ courseId })) } : {}),
-        name: groupName,
         schedule,
         timezone: dto.timezone,
         startDate,

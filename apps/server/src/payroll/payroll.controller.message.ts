@@ -14,6 +14,7 @@ import { PayrollScheduleService } from './services/payroll-schedule.service';
 import { SessionDisputeService } from './services/session-dispute.service';
 import {
   AddBonusPayload,
+  AddDeductionPayload,
   DisputeSessionPayload,
   FindStatementsPayload,
   GenerateStatementsPayload,
@@ -120,6 +121,13 @@ export class PayrollControllerMessage {
   addBonus(@Payload(new RpcValidationPipe()) payload: AddBonusPayload, @Ctx() context: IUserContext) {
     const actor = actorFromContext(context);
     return this.payrollService.addBonus(payload.id, payload, actor._id);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.PAYROLL })
+  @MessagePattern('payroll.statements.addDeduction')
+  addDeduction(@Payload(new RpcValidationPipe()) payload: AddDeductionPayload, @Ctx() context: IUserContext) {
+    const actor = actorFromContext(context);
+    return this.payrollService.addDeduction(payload.id, payload, actor._id);
   }
 
   @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.PAYROLL })

@@ -5,6 +5,7 @@ export enum BillingErrors {
   SUBSCRIPTION_ITEMS_INVALID = 'billingSubscriptionItemsInvalid',
   SUBSCRIPTION_HAS_PAYMENTS = 'billingSubscriptionHasPayments',
   AMOUNT_INVALID = 'billingAmountInvalid',
+  NOTHING_OUTSTANDING = 'billingNothingOutstanding',
   AMOUNT_LOCKED = 'billingAmountLocked',
   PAYMENT_NOT_FOUND = 'billingPaymentNotFound',
   PAYMENT_NOT_REVIEWABLE = 'billingPaymentNotReviewable',

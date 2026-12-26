@@ -6,7 +6,7 @@ import { AcademicsActor } from '../common/actor';
 import { GroupCurriculumService } from './group-curriculum.service';
 
 const ORG = '64b0000000000000000000bb';
-const staff: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: ORG, roleName: Roles.COORDINATOR, additionalRoles: [] };
+const staff: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: ORG, roleName: Roles.MANAGER, additionalRoles: [] };
 const teacherId = '64b0000000000000000000a1';
 const teacher: AcademicsActor = { _id: teacherId, organizationId: ORG, roleName: Roles.INSTRUCTOR, additionalRoles: [] };
 const otherTeacher: AcademicsActor = { ...teacher, _id: '64b0000000000000000000a9' };
@@ -52,6 +52,25 @@ function setup() {
   const service = new GroupCurriculumService(groupModel as never, courses as never, state as never, schedule as never);
   return { service, groupModel, courses, state, schedule };
 }
+
+describe('GroupCurriculumService.spreadAcrossCatalog', () => {
+  it('shares the total evenly across every course of the program and level when none has a suggested count', async () => {
+    const { service, courses } = setup();
+    courses.forProgramLevel.mockResolvedValue([course(A, null), course(B, null)]);
+    const result = await service.spreadAcrossCatalog(staff, { courses: [] }, programId, levelId, 4);
+    expect(result.map((c) => [String(c.courseId), c.order, c.sessionCount])).toEqual([
+      [String(A), 1, 2],
+      [String(B), 2, 2],
+    ]);
+  });
+
+  it('leaves out courses that get no session when there are fewer sessions than courses', async () => {
+    const { service, courses } = setup();
+    courses.forProgramLevel.mockResolvedValue([course(A, null), course(B, null), course(C, null)]);
+    const result = await service.spreadAcrossCatalog(staff, { courses: [] }, programId, levelId, 2);
+    expect(result.map((c) => c.sessionCount)).toEqual([1, 1]);
+  });
+});
 
 describe('GroupCurriculumService.initial', () => {
   it('takes every course of the program and level and keeps their suggested counts', async () => {

@@ -12,6 +12,7 @@ const A = id(2);
 const B = id(3);
 const WITHDRAWN = id(4);
 const SESSION = id(11);
+const SUPERVISOR = id(5);
 const GROUP = id(10);
 const START = new Date('2026-10-12T14:00:00Z');
 const after = new Date('2026-10-12T15:10:00Z');
@@ -49,6 +50,7 @@ function setup(session = sessionDoc()) {
     loadInOrg: jest.fn().mockResolvedValue(session),
     activeStudentIds: jest.fn().mockResolvedValue([String(A), String(B)]), // WITHDRAWN student is not active
     reload: jest.fn().mockResolvedValue({ reloaded: true }),
+    supervisorIdOf: jest.fn().mockResolvedValue(String(SUPERVISOR)),
   };
   const completion = { onClosed: jest.fn().mockResolvedValue(undefined as never) };
   return { service: new SessionReportService(sessionModel as never, state as never, completion as never), sessionModel, state, completion };
@@ -194,5 +196,49 @@ describe('SessionReportService.edit', () => {
     await expect(service.edit(teacher, String(SESSION), { evaluations: [ev(A, 9), ev(B)] }, new Date('2026-10-13T10:00:00Z'))).rejects.toThrow(
       BadRequestException
     );
+  });
+});
+
+describe('SessionReportService.saveSupervisorReport', () => {
+  const supervisor = actorOf(Roles.SUPERVISOR, String(SUPERVISOR));
+
+  it('adds the group supervisor’s report the first time', async () => {
+    const { service, sessionModel } = setup();
+    sessionModel.updateOne.mockReturnValueOnce(mockQuery({ matchedCount: 0 })).mockReturnValueOnce(mockQuery({ modifiedCount: 1 }));
+    await service.saveSupervisorReport(supervisor, String(SESSION), '  well run  ', after);
+    const [filter, update] = sessionModel.updateOne.mock.calls[1];
+    expect(filter).toEqual({ _id: SESSION, 'supervisorReports.authorId': { $ne: SUPERVISOR } });
+    expect(update).toEqual({ $push: { supervisorReports: { authorId: SUPERVISOR, text: 'well run', submittedAt: after, updatedAt: after } } });
+  });
+
+  it('replaces the text of the author’s existing report', async () => {
+    const { service, sessionModel } = setup();
+    sessionModel.updateOne.mockReturnValueOnce(mockQuery({ matchedCount: 1 }));
+    await service.saveSupervisorReport(supervisor, String(SESSION), 'edited', after);
+    expect(sessionModel.updateOne).toHaveBeenCalledTimes(1);
+    expect(sessionModel.updateOne.mock.calls[0][1]).toEqual({ $set: { 'supervisorReports.$.text': 'edited', 'supervisorReports.$.updatedAt': after } });
+  });
+
+  it('lets an admin write on any group', async () => {
+    const { service, sessionModel } = setup();
+    sessionModel.updateOne.mockReturnValueOnce(mockQuery({ matchedCount: 1 }));
+    await expect(service.saveSupervisorReport(actorOf(Roles.ADMIN), String(SESSION), 'ok', after)).resolves.toEqual({ reloaded: true });
+  });
+
+  it('refuses the session teacher and another group’s supervisor', async () => {
+    const { service } = setup();
+    await expect(service.saveSupervisorReport(teacher, String(SESSION), 'x', after)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.saveSupervisorReport(actorOf(Roles.SUPERVISOR), String(SESSION), 'x', after)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('refuses before the session starts and on a cancelled session', async () => {
+    await expect(setup().service.saveSupervisorReport(supervisor, String(SESSION), 'x', new Date('2026-10-12T13:00:00Z'))).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      setup(sessionDoc({ status: SessionStatus.CANCELLED })).service.saveSupervisorReport(supervisor, String(SESSION), 'x', after)
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('refuses an empty report', async () => {
+    await expect(setup().service.saveSupervisorReport(supervisor, String(SESSION), '   ', after)).rejects.toBeInstanceOf(BadRequestException);
   });
 });

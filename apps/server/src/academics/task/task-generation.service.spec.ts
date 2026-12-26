@@ -5,16 +5,15 @@ import { TaskGenerationService } from './task-generation.service';
 const oid = () => new Types.ObjectId();
 
 const ORG = oid();
-const COORDINATOR = oid();
+const SUPERVISOR = oid();
 
 /** A group missing MEETING_LINK and CONTENT_SENT; everything else is done. */
 const groupDoc = (overrides: Record<string, unknown> = {}) => ({
   _id: oid(),
   organizationId: ORG,
-  name: 'Group A',
+  program: { name: 'Group A' },
   teacherId: oid(),
-  coordinatorId: COORDINATOR,
-  supervisorId: null,
+  supervisorId: SUPERVISOR,
   timezone: 'Africa/Cairo',
   maxStudents: 10,
   students: [{ studentId: oid(), paymentStatus: GroupPaymentStatus.PAID, status: GroupStudentStatus.ACTIVE }],
@@ -44,7 +43,7 @@ const makeService = (groups: Record<string, unknown>[], startDate: Date, existin
   };
   const groupModel = {
     // Every group starts on the given date unless the test sets its own.
-    find: jest.fn(() => ({ lean: () => ({ exec: async () => groups.map((g) => ({ startDate, ...g })) }) })),
+    find: jest.fn(() => ({ populate: () => ({ lean: () => ({ exec: async () => groups.map((g) => ({ startDate, ...g })) }) }) })),
     updateOne: jest.fn(() => ({ exec: async () => ({ modifiedCount: 1 }) })),
   };
   const notifications = { taskAssigned: jest.fn().mockResolvedValue(null), taskEscalated: jest.fn().mockResolvedValue(null) };
@@ -67,8 +66,8 @@ describe('TaskGenerationService.run', () => {
     await expect(service.run(new Date('2026-03-08T00:00:00.000Z'))).resolves.toBe(2);
     expect(created.map((t) => t.readinessKey).toSorted()).toEqual([ReadinessKey.CONTENT_SENT, ReadinessKey.MEETING_LINK].toSorted());
     expect(created.every((t) => t.milestoneDays === 7)).toBe(true);
-    expect(created.every((t) => String(t.assigneeId) === String(COORDINATOR))).toBe(true);
-    expect(created.every((t) => t.escalationLevel === 0)).toBe(true);
+    expect(created.every((t) => String(t.assigneeId) === String(SUPERVISOR))).toBe(true);
+    expect(created.every((t) => t.escalationLevel === 1)).toBe(true);
   });
 
   it('sets dueAt 24 hours after creation', async () => {
@@ -100,7 +99,7 @@ describe('TaskGenerationService.run', () => {
   it('recreates a task after its item was done and then broke again', async () => {
     const { service, created } = makeService([groupDoc()], START);
     await service.run(new Date('2026-03-08T00:00:00.000Z'));
-    // The coordinator sent the content, the task closed, then the upload was removed.
+    // The supervisor sent the content, the task closed, then the upload was removed.
     created.forEach((t) => {
       if (t.readinessKey === ReadinessKey.CONTENT_SENT) t.status = TaskStatus.DONE;
     });
@@ -116,20 +115,20 @@ describe('TaskGenerationService.run', () => {
     expect(created.every((t) => String(t.groupId) === String(healthy._id))).toBe(true);
   });
 
-  it('creates no tasks for a group with no coordinator', async () => {
+  it('creates no tasks for a group with no supervisor', async () => {
     const now = new Date('2026-03-08T00:00:00.000Z');
-    const doc = groupDoc({ coordinatorId: null });
+    const doc = groupDoc({ supervisorId: null });
     const { service, created } = makeService([doc], START);
     await expect(service.run(now)).resolves.toBe(0);
     expect(created).toHaveLength(0);
   });
 
-  it('notifies the coordinator once per created task', async () => {
+  it('notifies the supervisor once per created task', async () => {
     const { service, notifications } = makeService([groupDoc()], START);
     await service.run(new Date('2026-03-08T00:00:00.000Z'));
     expect(notifications.taskAssigned).toHaveBeenCalledTimes(2);
     expect(notifications.taskAssigned).toHaveBeenCalledWith(expect.objectContaining({ readinessKey: expect.any(String) }), 'Group A', [
-      String(COORDINATOR),
+      String(SUPERVISOR),
     ]);
   });
 });

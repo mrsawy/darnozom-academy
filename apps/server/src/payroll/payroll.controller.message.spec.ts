@@ -24,6 +24,7 @@ const expected: [string, string, Actions, Subjects][] = [
   ['findStatements', 'payroll.statements.find', Actions.READ, Subjects.PAYROLL],
   ['getStatementById', 'payroll.statements.getById', Actions.READ, Subjects.PAYROLL],
   ['addBonus', 'payroll.statements.addBonus', Actions.MANAGE, Subjects.PAYROLL],
+  ['addDeduction', 'payroll.statements.addDeduction', Actions.MANAGE, Subjects.PAYROLL],
   ['markPaid', 'payroll.statements.markPaid', Actions.MANAGE, Subjects.PAYROLL],
   ['disputeSession', 'academics.sessions.dispute', Actions.READ, Subjects.SESSION],
   ['resolveDispute', 'academics.sessions.resolveDispute', Actions.READ, Subjects.SESSION],
@@ -35,7 +36,7 @@ describe('PayrollControllerMessage', () => {
     expect(Reflect.getMetadata(PERMISSIONS_KEY, proto[method])).toEqual([{ action, subject }]);
   });
 
-  it('exposes exactly the 15 documented handlers', () => {
+  it('exposes exactly the 16 documented handlers', () => {
     const handlers = Object.getOwnPropertyNames(PayrollControllerMessage.prototype).filter((name) => name !== 'constructor');
     // eslint-disable-next-line unicorn/no-array-sort -- Test assertion comparing sorted arrays
     expect(handlers.sort()).toEqual(expected.map(([method]) => method).sort());

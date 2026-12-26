@@ -96,7 +96,8 @@ export class RejectPaymentPayload extends ReviewPaymentPayload {
 
 export class RecordOfflinePaymentPayload {
   @IsMongoId() subscriptionId: string;
-  @IsInt() @Min(1) amountMinor: number;
+  /** Omit to settle the subscription's whole outstanding balance (the normal "family already paid" case). */
+  @IsOptional() @IsInt() @Min(1) amountMinor?: number;
   @IsOptional() @IsString() note?: string;
 }
 
@@ -133,6 +134,10 @@ export class CreateCustomPaymentMethodConfigPayload {
 export class ReviewQueueFilterPayload {
   @IsOptional() @IsEnum(FamilyPaymentState) status?: FamilyPaymentState;
   @IsOptional() @IsMongoId() groupId?: string;
+}
+
+export class GroupPaymentHistoryPayload {
+  @IsMongoId() groupId!: string;
 }
 
 export class ListFamilyPaymentsPayload {

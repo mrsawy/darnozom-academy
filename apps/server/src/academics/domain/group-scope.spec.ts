@@ -3,7 +3,7 @@ import { resolveGroupScope } from './group-scope';
 
 describe('resolveGroupScope', () => {
   it('gives org-wide scope to staff readers', () => {
-    for (const roleName of [Roles.ADMIN, Roles.SUPER_ADMIN, Roles.OWNER, Roles.MANAGER, Roles.COORDINATOR, Roles.SUPERVISOR, Roles.ACCOUNTANT]) {
+    for (const roleName of [Roles.ADMIN, Roles.SUPER_ADMIN, Roles.MANAGER, Roles.SUPERVISOR, Roles.ACCOUNTANT]) {
       expect(resolveGroupScope({ _id: 'u', roleName })).toEqual({ kind: 'ORG' });
     }
   });

@@ -59,7 +59,7 @@ describe('SupervisionService.update', () => {
 
   it('refuses someone who did not write it, manager or not', async () => {
     const { service } = makeService();
-    for (const role of [Roles.SUPERVISOR, Roles.MANAGER, Roles.OWNER]) {
+    for (const role of [Roles.SUPERVISOR, Roles.MANAGER]) {
       await expect(service.update(actor(String(new Types.ObjectId()), role), String(EVALUATION), scores, inWindow)).rejects.toThrow(
         new ForbiddenException(AcademicsErrors.NOT_GROUP_SUPERVISOR)
       );

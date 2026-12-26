@@ -29,6 +29,8 @@ const MIGRATION_FILES = [
   'migrate-private-session-instants.ts',
   'migrate-private-session-soft-delete.ts',
   'migrate-content-sharia-approved.ts',
+  'migrate-drop-group-name.ts',
+  'migrate-remove-owner-role.ts',
 ] as const;
 
 function forwardArgs(): string[] {

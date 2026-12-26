@@ -22,6 +22,7 @@ import { AcademyFeeWebhookService } from './payment/academy-fee-webhook.service'
 import { PaymentMethodConfigService } from './payment-method-config/payment-method-config.service';
 import { BillingSettingsService } from './settings/billing-settings.service';
 import { FamilyPaymentService } from './payment/family-payment.service';
+import { GroupPaymentHistoryService } from './payment/group-payment-history.service';
 import { FamilyPaymentStatusService } from './status/family-payment-status.service';
 import { FamilyPaymentMethodRegistry } from './payment/payment-method.registry';
 import { FAMILY_PAYMENT_METHODS } from './payment/payment-method.interface';
@@ -69,6 +70,7 @@ import { RoleModule } from '../role/role.module';
     ManualTransferMethod,
     AcademyFeeWebhookService,
     FamilyPaymentService,
+    GroupPaymentHistoryService,
     FamilyPaymentStatusService,
     FamilyPaymentMethodRegistry,
     PaymentMethodConfigService,

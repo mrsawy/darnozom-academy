@@ -1,5 +1,7 @@
 import {
+  hasAnyRole,
   hasRole,
+  ORG_WIDE_SUPERVISION_ROLES,
   Roles,
   SESSION_SCORE_MAX,
   SESSION_SCORE_MIN,
@@ -34,11 +36,26 @@ interface EvaluatorActor {
   additionalRoles?: readonly Roles[];
 }
 
-/** The group's own supervisor, or anyone who manages the organization. */
+/** The group's own supervisor, or anyone with org-wide management/admin supervision authority. */
 export function canEvaluate(actor: EvaluatorActor, group: { supervisorId: unknown }): boolean {
-  if (hasRole(actor, Roles.MANAGER) || hasRole(actor, Roles.OWNER)) return true;
+  if (hasAnyRole(actor, ORG_WIDE_SUPERVISION_ROLES)) return true;
   if (group.supervisorId == null) return false;
   return hasRole(actor, Roles.SUPERVISOR) && String(group.supervisorId) === actor._id;
+}
+
+/**
+ * Who may write a supervisor report on a session: an evaluator of the group (see canEvaluate), never the session's own teacher,
+ * once the session has started and unless it was cancelled.
+ */
+export function canWriteSupervisorReport(
+  actor: EvaluatorActor,
+  session: { teacherId: unknown; status: SessionStatus; startsAt: Date },
+  group: { supervisorId: unknown },
+  now: Date
+): boolean {
+  if (String(session.teacherId) === actor._id) return false;
+  if (session.status === SessionStatus.CANCELLED || now.getTime() < session.startsAt.getTime()) return false;
+  return canEvaluate(actor, group);
 }
 
 /** Hours, not calendar days, so a daylight-saving shift cannot move the deadline (plan decision D2). */

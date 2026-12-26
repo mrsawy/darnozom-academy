@@ -30,7 +30,7 @@ describe('TeacherAvailabilityService', () => {
 
   it('only lets instructors save availability', async () => {
     const { service } = setup();
-    await expect(service.putMine({ ...teacher, roleName: Roles.COORDINATOR }, monday9to12)).rejects.toThrow(
+    await expect(service.putMine({ ...teacher, roleName: Roles.MANAGER }, monday9to12)).rejects.toThrow(
       new ForbiddenException(AcademicsErrors.NOT_AN_INSTRUCTOR)
     );
   });
@@ -48,7 +48,7 @@ describe('TeacherAvailabilityService', () => {
       mockQuery([
         {
           _id: 'g1',
-          name: 'Group A',
+          program: { name: 'Group A' },
           timezone: 'UTC',
           startDate: new Date('2027-01-04T00:00:00Z'),
           status: GroupStatus.FORMING,
@@ -57,7 +57,7 @@ describe('TeacherAvailabilityService', () => {
       ])
     );
     await expect(service.putMine(teacher, monday9to12)).rejects.toThrow(
-      new ConflictException(`${AcademicsErrors.AVAILABILITY_CONFLICTS_WITH_GROUPS}|Group A`)
+      new ConflictException(`${AcademicsErrors.AVAILABILITY_CONFLICTS_WITH_GROUPS}|Group A · Tue 10:00`)
     );
     expect(availabilityModel.findOneAndUpdate).not.toHaveBeenCalled();
   });
@@ -68,7 +68,7 @@ describe('TeacherAvailabilityService', () => {
       mockQuery([
         {
           _id: 'g1',
-          name: 'Group A',
+          program: { name: 'Group A' },
           timezone: 'UTC',
           startDate: new Date('2027-01-04T00:00:00Z'),
           status: GroupStatus.FORMING,

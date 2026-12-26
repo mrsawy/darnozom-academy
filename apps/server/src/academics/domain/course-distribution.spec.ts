@@ -104,7 +104,7 @@ describe('buildCurriculum defaults', () => {
       { courseId: 'a', suggestedSessions: 8 },
       { courseId: 'b', suggestedSessions: null },
     ]);
-    expect(courses.map((c) => c.sessionCount)).toEqual([8, 4]);
-    expect(totalSessions).toBe(12);
+    expect(courses.map((c) => c.sessionCount)).toEqual([8, 1]);
+    expect(totalSessions).toBe(9);
   });
 });

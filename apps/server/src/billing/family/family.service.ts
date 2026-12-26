@@ -9,7 +9,7 @@ import { familyIdOf } from '../domain/family';
 const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 
 /** Staff who may read any family's finances. Content staff are deliberately absent. */
-const FINANCE_READER_ROLES = [Roles.ACCOUNTANT, Roles.MANAGER, Roles.OWNER, Roles.ADMIN] as const;
+const FINANCE_READER_ROLES = [Roles.ACCOUNTANT, Roles.MANAGER, Roles.ADMIN] as const;
 
 interface FamilyActor {
   _id: string;

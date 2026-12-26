@@ -120,6 +120,9 @@ export class AddBonusPayload extends AddBonusDto {
   id: string;
 }
 
+/** A deduction takes the same input as a bonus: a positive amount and an optional reason. */
+export class AddDeductionPayload extends AddBonusPayload {}
+
 export class MarkPaidDto {
   @IsOptional()
   @IsString()

@@ -38,6 +38,13 @@ export interface SessionReportLean {
   submittedAt: Date;
 }
 
+export interface SupervisorReportLean {
+  authorId: Types.ObjectId;
+  text: string;
+  submittedAt: Date;
+  updatedAt: Date;
+}
+
 export interface SessionLean {
   _id: Types.ObjectId;
   organizationId: Types.ObjectId;
@@ -53,6 +60,7 @@ export interface SessionLean {
   attendance: SessionAttendanceLean[];
   attendanceLog?: SessionAttendanceLogLean[];
   report?: SessionReportLean | null;
+  supervisorReports?: SupervisorReportLean[];
   cancelReason?: string;
   cancelledBy?: Types.ObjectId;
 }
@@ -61,9 +69,12 @@ export interface SessionLean {
 export type SessionView = SessionLean & {
   groupName?: string;
   supervisorId?: string | null;
+  meetingProvider?: MeetingProvider;
   /** Active students of the group; list rows only, and only for staff. */
   rosterSize?: number;
-  rights?: AttendanceRights;
+  rights?: AttendanceRights & { canWriteSupervisorReport?: boolean };
+  /** Staff only; each report carries its author's display name. */
+  supervisorReports?: (SupervisorReportLean & { authorName?: string })[];
 };
 
 export interface SessionPresenceView {
@@ -98,7 +109,6 @@ export type SessionDetailView = SessionView & {
   presence: SessionPresenceView[];
   /** Admins only: observer visits of this session. */
   supervisorVisits?: SupervisorVisitView[];
-  meetingProvider?: MeetingProvider;
 };
 
 export interface FollowUpLean {

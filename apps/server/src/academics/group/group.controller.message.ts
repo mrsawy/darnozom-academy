@@ -12,8 +12,10 @@ import {
   CancelGroupPayload,
   ContentSentPayload,
   CreateGroupDto,
+  FindGroupsPagePayload,
   FindGroupsPayload,
   GroupStudentPayload,
+  SearchGroupStudentsPayload,
   RedistributeGroupCoursesPayload,
   SetGroupCoursesPayload,
   SetPlannedSessionsPayload,
@@ -43,6 +45,24 @@ export class GroupControllerMessage {
   @MessagePattern('academics.groups.findAll')
   findAll(@Payload(new RpcValidationPipe()) payload: FindGroupsPayload, @Ctx() context: IUserContext) {
     return this.groupService.findAll(actorFromContext(context), payload);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.GROUP })
+  @MessagePattern('academics.groups.findPage')
+  findPage(@Payload(new RpcValidationPipe()) payload: FindGroupsPagePayload, @Ctx() context: IUserContext) {
+    return this.groupService.findPage(actorFromContext(context), payload);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.GROUP })
+  @MessagePattern('academics.groups.filterTeachers')
+  filterTeachers(@Ctx() context: IUserContext) {
+    return this.groupService.filterTeachers(actorFromContext(context));
+  }
+
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.GROUP })
+  @MessagePattern('academics.groups.searchStudents')
+  searchStudents(@Payload(new RpcValidationPipe()) payload: SearchGroupStudentsPayload, @Ctx() context: IUserContext) {
+    return this.groupService.searchStudents(actorFromContext(context), payload.q ?? '');
   }
 
   @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.GROUP })

@@ -93,6 +93,23 @@ export class SessionReport {
 }
 export const SessionReportSchema = SchemaFactory.createForClass(SessionReport);
 
+/** A supervisor's (or admin's) own written report on a session: one per author, editable at any time. */
+@Schema({ _id: false })
+export class SupervisorReport {
+  @Prop({ type: Types.ObjectId, ref: 'User', required: true })
+  authorId: Types.ObjectId;
+
+  @Prop({ type: String, required: true, trim: true })
+  text: string;
+
+  @Prop({ type: Date, required: true })
+  submittedAt: Date;
+
+  @Prop({ type: Date, required: true })
+  updatedAt: Date;
+}
+export const SupervisorReportSchema = SchemaFactory.createForClass(SupervisorReport);
+
 @Schema({ timestamps: true })
 export class Session extends Document<Types.ObjectId> {
   @Prop({ type: Types.ObjectId, ref: 'Organization', required: true })
@@ -137,6 +154,9 @@ export class Session extends Document<Types.ObjectId> {
 
   @Prop({ type: SessionReportSchema, required: false, default: null })
   report?: SessionReport | null;
+
+  @Prop({ type: [SupervisorReportSchema], default: [] })
+  supervisorReports: SupervisorReport[];
 
   @Prop({ type: String, required: false })
   cancelReason?: string;

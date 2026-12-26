@@ -7,7 +7,7 @@ interface StaffCandidate {
 }
 
 /**
- * A coordinator or supervisor must exist in the organization and hold the role, either as their
+ * A supervisor must exist in the organization and hold the role, either as their
  * primary role or as an additional one — a staff member may hold more than one (MVP §2).
  */
 export function assertStaffAssignable(user: StaffCandidate | null, role: Roles, error: AcademicsErrors): void {

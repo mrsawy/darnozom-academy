@@ -11,7 +11,7 @@ const ME = new Types.ObjectId();
 const actor = (overrides: Record<string, unknown> = {}) => ({
   _id: String(ME),
   organizationId: String(ORG),
-  roleName: Roles.COORDINATOR,
+  roleName: Roles.SUPERVISOR,
   additionalRoles: [] as Roles[],
   ...overrides,
 });
@@ -33,7 +33,7 @@ const task = (overrides: Record<string, unknown> = {}) => ({
 const groupDoc = (overrides: Record<string, unknown> = {}) => ({
   _id: GROUP,
   organizationId: ORG,
-  name: 'Group A',
+  program: { name: 'Group A' },
   teacherId: new Types.ObjectId(),
   students: [{ studentId: new Types.ObjectId(), paymentStatus: GroupPaymentStatus.PAID, status: GroupStudentStatus.ACTIVE }],
   contentSent: { done: false },
@@ -48,7 +48,7 @@ const makeService = (tasks: Record<string, unknown>[], group: Record<string, unk
     updateOne: jest.fn(() => ({ exec: async () => ({ modifiedCount: 1 }) })),
   };
   const groupModel = {
-    find: jest.fn(() => ({ select: () => ({ lean: () => ({ exec: async () => (group ? [group] : []) }) }) })),
+    find: jest.fn(() => ({ select: () => ({ populate: () => ({ lean: () => ({ exec: async () => (group ? [group] : []) }) }) }) })),
     findOne: jest.fn(() => ({ lean: () => ({ exec: async () => group }) })),
   };
   const userModel = { find: jest.fn(() => ({ select: () => ({ lean: () => ({ exec: async () => [] }) }) })) };

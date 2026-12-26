@@ -8,13 +8,15 @@ import { GroupStateService } from './group-state.service';
 const actor: AcademicsActor = {
   _id: '64b0000000000000000000aa',
   organizationId: '64b0000000000000000000bb',
-  roleName: Roles.COORDINATOR,
+  roleName: Roles.MANAGER,
   additionalRoles: [],
 };
 const groupId = new Types.ObjectId('64b000000000000000000011');
 
 const group = (over: Record<string, unknown> = {}) => ({
   _id: groupId,
+  program: { name: 'Quran' },
+  level: { name: '1' },
   status: GroupStatus.FORMING,
   teacherId: null,
   students: [],

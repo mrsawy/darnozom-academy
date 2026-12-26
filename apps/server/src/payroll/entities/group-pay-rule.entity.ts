@@ -43,3 +43,5 @@ export class GroupPayRule {
 
 export const GroupPayRuleSchema = SchemaFactory.createForClass(GroupPayRule);
 GroupPayRuleSchema.index({ organizationId: 1, teacherId: 1, groupId: 1, effectiveFrom: -1 });
+// The group page asks for one group's rules; without groupId right after organizationId that scan reads every rule in the organization.
+GroupPayRuleSchema.index({ organizationId: 1, groupId: 1, effectiveFrom: -1, createdAt: -1 });

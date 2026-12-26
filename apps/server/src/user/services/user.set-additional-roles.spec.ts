@@ -17,7 +17,7 @@ describe('UserService.setAdditionalRoles', () => {
   const userId = '64b000000000000000000002';
 
   it('saves valid additional roles for a user in the same organization', async () => {
-    const { service, userModel } = serviceWith({ _id: userId, roleName: Roles.COORDINATOR });
+    const { service, userModel } = serviceWith({ _id: userId, roleName: Roles.SUPERVISOR });
     await expect(service.setAdditionalRoles(orgId, userId, [Roles.INSTRUCTOR])).resolves.toEqual({ additionalRoles: [Roles.INSTRUCTOR] });
     expect(userModel.findOne.mock.calls[0][0]).toMatchObject({ deletedAt: null });
     expect(String(userModel.findOne.mock.calls[0][0].organizationId)).toBe(orgId);

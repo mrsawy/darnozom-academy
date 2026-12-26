@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { BillingErrors, Currency, LedgerEntryType } from '@darnozom/shared-types';
 import { Types } from 'mongoose';
 import { BILLING_LEDGER_CHANGED_EVENT } from '../events/billing.events';
@@ -513,27 +513,27 @@ describe('LedgerService — subscription amount change and reversal', () => {
   });
 
   describe('reverseSubscription', () => {
-    it('refuses when a payment is pending or confirmed against the subscription', async () => {
+    it('still cancels the unpaid charges and reports that a payment exists', async () => {
       const { service, written } = makeSubService({ charges: [subCharge(new Types.ObjectId(), 10_000)], inFlightPayment: true });
-      await expect(service.reverseSubscription(base)).rejects.toThrow(new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS));
-      expect(written).toHaveLength(0);
+      await expect(service.reverseSubscription(base)).resolves.toEqual({ hadPayments: true });
+      expect(written).toHaveLength(1);
     });
 
-    it('refuses when an unscoped payment already settled part of its charges', async () => {
+    it('cancels only the unpaid remainder when an unscoped payment already settled part of its charges', async () => {
       const chargeId = new Types.ObjectId();
       const { service, written } = makeSubService({
         charges: [subCharge(chargeId, 10_000)],
         allocations: [{ paymentLedgerEntryId: PAYMENT, chargeLedgerEntryId: chargeId, amountMinor: 4000 }],
         paymentFunded: true,
       });
-      await expect(service.reverseSubscription(base)).rejects.toThrow(new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS));
-      expect(written).toHaveLength(0);
+      await expect(service.reverseSubscription(base)).resolves.toEqual({ hadPayments: true });
+      expect(written[0]).toMatchObject({ amountMinor: 6000, direction: -1 });
     });
 
     it('cancels every unsettled charge with a reversing ADJUSTMENT allocated against it', async () => {
       const chargeId = new Types.ObjectId();
       const { service, written, allocationModel } = makeSubService({ charges: [subCharge(chargeId, 10_000)] });
-      await service.reverseSubscription(base);
+      await expect(service.reverseSubscription(base)).resolves.toEqual({ hadPayments: false });
       expect(written).toHaveLength(1);
       expect(written[0]).toMatchObject({ type: LedgerEntryType.ADJUSTMENT, amountMinor: 10_000, direction: -1 });
       expect(allocationModel.insertMany).toHaveBeenCalledWith([
@@ -553,7 +553,7 @@ describe('LedgerService — subscription amount change and reversal', () => {
 
     it('writes nothing for a subscription with no charges, such as a scholarship', async () => {
       const { service, written } = makeSubService({});
-      await expect(service.reverseSubscription(base)).resolves.toBeUndefined();
+      await expect(service.reverseSubscription(base)).resolves.toEqual({ hadPayments: false });
       expect(written).toHaveLength(0);
     });
   });

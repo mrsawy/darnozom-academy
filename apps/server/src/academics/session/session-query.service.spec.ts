@@ -98,12 +98,23 @@ describe('SessionQueryService.findAll', () => {
     expect(sessionModel.find.mock.calls[0][0].$and[1].$or).toHaveLength(2);
   });
 
-  it('reports the effective status and the group name', async () => {
-    const { service, sessionModel } = setup();
+  it('reports the effective status, group name, and meeting provider', async () => {
+    const { service, sessionModel, groupModel } = setup();
+    groupModel.find.mockReturnValue(mockQuery([{ _id: GROUP, program: { name: 'Group A' }, meetingProvider: MeetingProvider.AGORA }]));
     sessionModel.find.mockReturnValue(mockQuery([lean({ status: SessionStatus.SCHEDULED, report: null, endsAt: new Date(Date.now() - 60_000) })]));
     const [view] = await service.findAll(actorOf(Roles.SUPERVISOR), {});
     expect(view.status).toBe(SessionStatus.REPORT_PENDING);
     expect(view.groupName).toBe('Group A');
+    expect(view.meetingProvider).toBe(MeetingProvider.AGORA);
+  });
+
+  it("carries the group's meeting provider on each row so a list can offer Join", async () => {
+    const { service, sessionModel, groupModel } = setup();
+    groupModel.find.mockReturnValue(mockQuery([{ _id: GROUP, program: { name: 'Group A' }, meetingProvider: MeetingProvider.AGORA }]));
+    sessionModel.find.mockReturnValue(mockQuery([lean({ status: SessionStatus.SCHEDULED, report: null })]));
+    const [view] = await service.findAll(actorOf(Roles.SUPERVISOR), {});
+    expect(view.meetingProvider).toBe(MeetingProvider.AGORA);
+    expect(groupModel.find.mock.results.at(-1)?.value.select).toHaveBeenCalledWith(expect.stringContaining('meetingProvider'));
   });
 
   it("a parent receives only their own child's rows and never the class summary", async () => {

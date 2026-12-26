@@ -46,7 +46,7 @@ const makeService = () => {
   };
   const groupModel = {
     find: jest.fn((_filter?: unknown) => ({
-      select: () => ({ lean: () => ({ exec: async () => [{ _id: GROUP, name: 'Group A' }] }) }),
+      select: () => ({ populate: () => ({ lean: () => ({ exec: async () => [{ _id: GROUP, program: { name: 'Group A' } }] }) }) }),
     })),
     findOne: jest.fn(),
   };

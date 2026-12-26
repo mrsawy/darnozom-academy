@@ -26,8 +26,8 @@ describe('generic user updates cannot grant roles', () => {
     const { controller, userService, context } = build();
     await controller.updateOwnData(context, {
       firstName: 'Sara',
-      roleName: Roles.OWNER,
-      additionalRoles: [Roles.OWNER],
+      roleName: Roles.MANAGER,
+      additionalRoles: [Roles.MANAGER],
     } as never);
     expect(userService.update).toHaveBeenCalledWith(expect.anything(), { firstName: 'Sara' });
   });
@@ -36,7 +36,7 @@ describe('generic user updates cannot grant roles', () => {
     const { controller, userService, context } = build();
     await controller.organizationUpdateUser(context, {
       userId: USER_ID,
-      userData: { firstName: 'Sara', additionalRoles: [Roles.OWNER] } as never,
+      userData: { firstName: 'Sara', additionalRoles: [Roles.MANAGER] } as never,
     });
     expect(userService.update).toHaveBeenCalledWith(expect.anything(), { firstName: 'Sara' });
   });

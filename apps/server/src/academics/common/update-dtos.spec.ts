@@ -14,7 +14,7 @@ const fieldErrors = (dto: DtoClass, field: string, value: unknown) =>
 
 describe('update DTOs', () => {
   it.each<[string, DtoClass, string]>([
-    ['group', UpdateGroupDto, 'name'],
+    ['group', UpdateGroupDto, 'timezone'],
     ['group', UpdateGroupDto, 'schedule'],
     ['group', UpdateGroupDto, 'timezone'],
     ['group', UpdateGroupDto, 'totalSessions'],

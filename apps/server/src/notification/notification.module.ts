@@ -6,6 +6,7 @@ import { NotificationService } from './notification.service';
 import { NotificationControllerMessage } from './notification.controller.message';
 import { AuthModule } from 'src/auth/auth.module';
 import { RoleModule } from 'src/role/role.module';
+import { MailModule } from 'src/mail/mail.module';
 import { RealtimeModule } from 'src/realtime/realtime.module';
 import { Enrollment, EnrollmentSchema } from 'src/enrollment/entities/enrollment.entity';
 import { CourseContent, CourseContentSchema } from 'src/course/entities/course-content.entity';
@@ -33,6 +34,7 @@ import { OrgReviewNotificationService } from './services/org-review-notification
     RealtimeModule,
     forwardRef(() => AuthModule),
     RoleModule,
+    MailModule,
   ],
   controllers: [NotificationControllerMessage],
   providers: [

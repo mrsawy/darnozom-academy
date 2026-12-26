@@ -9,6 +9,7 @@ import { OtpService } from './services/otp.service';
 import { VerificationService } from './services/verification.service';
 import { VerificationControllerMessage } from './controllers/message/verification.controller.message';
 import { RoleModule } from 'src/role/role.module';
+import { MailModule } from 'src/mail/mail.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { RoleModule } from 'src/role/role.module';
     ]),
     forwardRef(() => AuthModule),
     RoleModule,
+    MailModule,
   ],
   controllers: [VerificationControllerMessage],
   providers: [EmailService, OtpService, VerificationService],

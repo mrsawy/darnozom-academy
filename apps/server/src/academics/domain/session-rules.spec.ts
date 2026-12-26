@@ -108,6 +108,13 @@ describe('redactSession', () => {
     expect(redactSession(base, 'STAFF', null)).toEqual(base);
   });
 
+  it('never gives supervisor reports to families or accountants', () => {
+    const withReports = { ...base, supervisorReports: [{ authorId: 's1', text: 'observed', submittedAt: T0, updatedAt: T0 }] };
+    expect(redactSession(withReports, 'STAFF', null).supervisorReports).toHaveLength(1);
+    expect(redactSession(withReports, 'FAMILY', ['a']).supervisorReports).toEqual([]);
+    expect(redactSession(withReports, 'ACCOUNTANT', null).supervisorReports).toEqual([]);
+  });
+
   it("keeps only the family's own child and drops the class summary", () => {
     const view = redactSession(base, 'FAMILY', ['a']);
     expect(view.attendance.map((a) => a.studentId)).toEqual(['a']);

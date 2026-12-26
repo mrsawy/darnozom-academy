@@ -13,8 +13,9 @@ import { Organization } from '../../organization/entities/organization.entity';
 import { AddBonusDto, MarkPaidDto } from '../dto/payroll.dto';
 import { calculateGroupAmount, calculateTotal, getMonthInterval, isSessionCountable } from '../domain/payroll-calculator';
 import { DisputeActor } from './session-dispute.service';
+import { GROUP_LABEL_POPULATE, groupLabel } from 'src/academics/group/group-label';
 
-const STAFF_ROLES: Roles[] = [Roles.ADMIN, Roles.OWNER, Roles.MANAGER, Roles.ACCOUNTANT, Roles.SUPER_ADMIN];
+const STAFF_ROLES: Roles[] = [Roles.ADMIN, Roles.MANAGER, Roles.ACCOUNTANT, Roles.SUPER_ADMIN];
 
 @Injectable()
 export class PayrollService {
@@ -57,7 +58,7 @@ export class PayrollService {
     }
 
     const groupIds = [...new Set(rules.map((rule) => String(rule.groupId)))];
-    const groups = groupIds.length > 0 ? await this.groupModel.find({ _id: { $in: groupIds.map((id) => new Types.ObjectId(id)) } }) : [];
+    const groups = groupIds.length > 0 ? await this.groupModel.find({ _id: { $in: groupIds.map((id) => new Types.ObjectId(id)) } }).populate(GROUP_LABEL_POPULATE) : [];
     const groupById = new Map(groups.map((g) => [String(g._id), g]));
 
     const generated: PayStatement[] = [];
@@ -115,7 +116,7 @@ export class PayrollService {
 
         lines.push({
           groupId: rule.groupId,
-          groupName: group.name,
+          groupName: groupLabel(group),
           model: rule.model,
           rate: rule.rate,
           currency: rule.currency,
@@ -130,7 +131,7 @@ export class PayrollService {
 
       const basis = { sessions: totalSessions, minutes: totalMinutes, students: studentIds.size, revenue: totalCollected };
       const baseAmount = Math.round((lines.reduce((acc, l) => acc + l.amount, 0) + Number.EPSILON) * 100) / 100;
-      const total = calculateTotal(baseAmount, existing?.bonuses ?? []);
+      const total = calculateTotal(baseAmount, existing?.bonuses ?? [], existing?.deductions ?? []);
       const countedSessionIds = countable.map((s) => s._id);
       const currency = lines[0].currency;
 
@@ -155,6 +156,7 @@ export class PayrollService {
             basis,
             baseAmount,
             bonuses: [],
+            deductions: [],
             total,
             status: PayStatementStatus.DRAFT,
           })
@@ -226,7 +228,39 @@ export class PayrollService {
       addedAt: new Date(),
     });
 
-    statement.total = calculateTotal(statement.baseAmount, statement.bonuses);
+    statement.total = calculateTotal(statement.baseAmount, statement.bonuses, statement.deductions ?? []);
+    await statement.save();
+    return statement;
+  }
+
+  async addDeduction(statementId: string, dto: AddBonusDto, actorId: string): Promise<PayStatement> {
+    if (dto.amount <= 0) {
+      throw new BadRequestException(PayrollErrors.DEDUCTION_AMOUNT_INVALID);
+    }
+
+    const statement = await this.statementModel.findById(statementId);
+    if (!statement) {
+      throw new NotFoundException(PayrollErrors.STATEMENT_NOT_FOUND);
+    }
+
+    statement.bonuses = statement.bonuses || [];
+    statement.deductions = statement.deductions || [];
+    const deductions = [
+      ...statement.deductions,
+      {
+        amount: dto.amount,
+        reason: (dto.reason ?? '').trim(),
+        addedBy: new Types.ObjectId(actorId),
+        addedAt: new Date(),
+      },
+    ];
+    const total = calculateTotal(statement.baseAmount, statement.bonuses, deductions);
+    if (total < 0) {
+      throw new BadRequestException(PayrollErrors.DEDUCTION_EXCEEDS_TOTAL);
+    }
+
+    statement.deductions = deductions;
+    statement.total = total;
     await statement.save();
     return statement;
   }

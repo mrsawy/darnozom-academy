@@ -5,9 +5,6 @@ import { User } from 'src/user/entities/user.entity';
 import { BillingSubscription } from 'src/billing/entities/subscription.entity';
 import { LedgerEntry } from 'src/billing/entities/ledger-entry.entity';
 import { initialCharges } from 'src/billing/domain/charge-schedule';
-import { ACADEMY_GROUPS } from './academy-groups-data.config';
-import { academyGroupName } from './academy-groups-seeder';
-import { nameKey } from './workbook-seeder';
 
 /** Monthly tuition per student per group, in minor units (300.00 EGP). The workbooks list no prices. */
 export const ACADEMY_MONTHLY_AMOUNT_MINOR = 30_000;
@@ -45,14 +42,12 @@ export class AcademySubscriptionsSeeder {
       .exec();
     if (!admin) throw new Error('The organization has no admin to record the subscriptions under');
 
-    const wanted = new Set(ACADEMY_GROUPS.map((row) => nameKey(academyGroupName(row))));
-    const groups = (
-      await this.models.groups
-        .find({ organizationId, deletedAt: null })
-        .select('name startDate students.studentId')
-        .lean<{ _id: Types.ObjectId; name: string; startDate?: Date | null; students: { studentId: Types.ObjectId }[] }[]>()
-        .exec()
-    ).filter((group) => wanted.has(nameKey(group.name)));
+    // Groups carry no name to tell the workbook's apart, so every group of the organization is covered.
+    const groups = await this.models.groups
+      .find({ organizationId, deletedAt: null })
+      .select('startDate students.studentId')
+      .lean<{ _id: Types.ObjectId; startDate?: Date | null; students: { studentId: Types.ObjectId }[] }[]>()
+      .exec();
 
     const studentIds = [...new Set(groups.flatMap((group) => group.students.map((student) => String(student.studentId))))];
     const parents = new Map(

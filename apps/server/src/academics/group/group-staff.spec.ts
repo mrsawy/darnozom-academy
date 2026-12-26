@@ -3,24 +3,24 @@ import { AcademicsErrors, Roles } from '@darnozom/shared-types';
 import { Types } from 'mongoose';
 import { assertStaffAssignable } from './group-staff';
 
-const coordinator = { _id: new Types.ObjectId(), organizationId: new Types.ObjectId(), roleName: Roles.COORDINATOR, additionalRoles: [] };
+const supervisor = { _id: new Types.ObjectId(), organizationId: new Types.ObjectId(), roleName: Roles.SUPERVISOR, additionalRoles: [] };
 
 describe('assertStaffAssignable', () => {
   it('accepts a user whose primary role matches', () => {
-    expect(() => assertStaffAssignable(coordinator, Roles.COORDINATOR, AcademicsErrors.COORDINATOR_NOT_FOUND_IN_ORGANIZATION)).not.toThrow();
+    expect(() => assertStaffAssignable(supervisor, Roles.SUPERVISOR, AcademicsErrors.SUPERVISOR_NOT_FOUND_IN_ORGANIZATION)).not.toThrow();
   });
 
   it('accepts a user who holds the role as an additional role', () => {
-    const secretaryAlsoCoordinator = { ...coordinator, roleName: Roles.SECRETARY, additionalRoles: [Roles.COORDINATOR] };
+    const secretaryAlsoSupervisor = { ...supervisor, roleName: Roles.SECRETARY, additionalRoles: [Roles.SUPERVISOR] };
     expect(() =>
-      assertStaffAssignable(secretaryAlsoCoordinator, Roles.COORDINATOR, AcademicsErrors.COORDINATOR_NOT_FOUND_IN_ORGANIZATION)
+      assertStaffAssignable(secretaryAlsoSupervisor, Roles.SUPERVISOR, AcademicsErrors.SUPERVISOR_NOT_FOUND_IN_ORGANIZATION)
     ).not.toThrow();
   });
 
   it('rejects a user who does not hold the role', () => {
-    const teacher = { ...coordinator, roleName: Roles.INSTRUCTOR, additionalRoles: [] };
-    expect(() => assertStaffAssignable(teacher, Roles.COORDINATOR, AcademicsErrors.COORDINATOR_NOT_FOUND_IN_ORGANIZATION)).toThrow(
-      new BadRequestException(AcademicsErrors.COORDINATOR_NOT_FOUND_IN_ORGANIZATION)
+    const teacher = { ...supervisor, roleName: Roles.INSTRUCTOR, additionalRoles: [] };
+    expect(() => assertStaffAssignable(teacher, Roles.SUPERVISOR, AcademicsErrors.SUPERVISOR_NOT_FOUND_IN_ORGANIZATION)).toThrow(
+      new BadRequestException(AcademicsErrors.SUPERVISOR_NOT_FOUND_IN_ORGANIZATION)
     );
   });
 

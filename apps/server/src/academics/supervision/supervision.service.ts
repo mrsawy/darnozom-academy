@@ -10,6 +10,7 @@ import { SupervisionEvaluationLean, SupervisionEvaluationView } from './supervis
 import { areScoresValid, canEvaluate, isHeldSession, isWithinEditWindow } from './supervision-rules';
 import { FindEvaluationsPayload, SupervisionScoresDto } from './dto/supervision.dto';
 import { resolveEvaluationScope } from './supervision-scope';
+import { GROUP_LABEL_FIELDS, GROUP_LABEL_POPULATE, groupLabel, type GroupLabelSource } from 'src/academics/group/group-label';
 
 const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 const DUPLICATE_KEY = 11_000;
@@ -157,8 +158,9 @@ export class SupervisionService {
 
     const groups = await this.groupModel
       .find({ _id: { $in: rows.map((row) => row.groupId) } })
-      .select('_id name')
-      .lean<{ _id: Types.ObjectId; name: string }[]>()
+      .select(`_id ${GROUP_LABEL_FIELDS}`)
+      .populate(GROUP_LABEL_POPULATE)
+      .lean<(GroupLabelSource & { _id: Types.ObjectId })[]>()
       .exec();
     const sessions = await this.sessionModel
       .find({ _id: { $in: rows.map((row) => row.sessionId) } })
@@ -166,7 +168,7 @@ export class SupervisionService {
       .lean<{ _id: Types.ObjectId; sequence: number; startsAt: Date }[]>()
       .exec();
 
-    const names = new Map(groups.map((group) => [String(group._id), group.name]));
+    const names = new Map(groups.map((group) => [String(group._id), groupLabel(group)]));
     const bySession = new Map(sessions.map((session) => [String(session._id), session]));
 
     return rows.map((row) => {

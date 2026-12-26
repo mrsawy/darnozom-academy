@@ -7,7 +7,7 @@ import { Session } from '../../academics/session/entities/session.entity';
 import { PayStatement } from '../entities/pay-statement.entity';
 import { Organization } from '../../organization/entities/organization.entity';
 
-const ALLOWED_DISPUTE_ROLES: Roles[] = [Roles.MANAGER, Roles.OWNER, Roles.ADMIN, Roles.ACCOUNTANT, Roles.SUPERVISOR];
+const ALLOWED_DISPUTE_ROLES: Roles[] = [Roles.MANAGER, Roles.ADMIN, Roles.ACCOUNTANT, Roles.SUPERVISOR];
 
 export interface DisputeActor {
   _id: string;

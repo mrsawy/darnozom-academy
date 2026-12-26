@@ -9,6 +9,7 @@ import { ListSubscriptionsPayload } from '../dto/billing.dto';
 import { Allocation } from '../entities/allocation.entity';
 import { LedgerEntry } from '../entities/ledger-entry.entity';
 import { BillingSubscription } from '../entities/subscription.entity';
+import { GROUP_LABEL_FIELDS, GROUP_LABEL_POPULATE, groupLabel, type GroupLabelSource } from 'src/academics/group/group-label';
 
 const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 const MAX_ROWS = 1000;
@@ -25,6 +26,8 @@ export interface SubscriptionOverviewRow {
   currency: Currency;
   students: { id: string; name: string }[];
   groups: { id: string; name: string }[];
+  /** The teachers of the subscription's groups, each listed once. */
+  instructors: { id: string; name: string }[];
   chargedMinor: number;
   paidMinor: number;
   outstandingMinor: number;
@@ -94,17 +97,12 @@ export class SubscriptionOverviewService {
       }
     }
 
-    const [users, groups, money] = await Promise.all([
-      this.userModel
-        // Removed users still own old subscriptions: show their names instead of ids.
-        .find({ _id: { $in: [...userIds].map(oid) } }, null, { withDeleted: true })
-        .select('firstName lastName')
-        .lean<{ _id: Types.ObjectId; firstName?: string; lastName?: string }[]>()
-        .exec(),
+    const [groups, money] = await Promise.all([
       this.groupModel
         .find({ _id: { $in: [...groupIds].map(oid) } }, null, { withDeleted: true })
-        .select('name')
-        .lean<{ _id: Types.ObjectId; name: string }[]>()
+        .select(`_id teacherId ${GROUP_LABEL_FIELDS}`)
+        .populate(GROUP_LABEL_POPULATE)
+        .lean<(GroupLabelSource & { _id: Types.ObjectId; teacherId?: Types.ObjectId | null })[]>()
         .exec(),
       this.moneyBySubscription(
         actor.organizationId,
@@ -112,8 +110,17 @@ export class SubscriptionOverviewService {
       ),
     ]);
 
+    for (const group of groups) if (group.teacherId) userIds.add(String(group.teacherId));
+    const users = await this.userModel
+      // Removed users still own old subscriptions: show their names instead of ids.
+      .find({ _id: { $in: [...userIds].map(oid) } }, null, { withDeleted: true })
+      .select('firstName lastName')
+      .lean<{ _id: Types.ObjectId; firstName?: string; lastName?: string }[]>()
+      .exec();
+
     const nameOf = new Map(users.map((u) => [String(u._id), `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim()]));
-    const groupName = new Map(groups.map((g) => [String(g._id), g.name]));
+    const groupName = new Map(groups.map((g) => [String(g._id), groupLabel(g)]));
+    const teacherOfGroup = new Map(groups.map((g) => [String(g._id), g.teacherId ? String(g.teacherId) : null]));
 
     let rows: SubscriptionOverviewRow[] = subscriptions.map((sub) => {
       const studentIds = [...new Set(sub.items.map((i) => String(i.studentId)))];
@@ -130,6 +137,10 @@ export class SubscriptionOverviewService {
         currency: sub.currency,
         students: studentIds.map((id) => ({ id, name: nameOf.get(id) ?? '' })),
         groups: groupIdsOfSub.map((id) => ({ id, name: groupName.get(id) ?? '' })),
+        instructors: [...new Set(groupIdsOfSub.map((id) => teacherOfGroup.get(id)).filter((id): id is string => !!id))].map((id) => ({
+          id,
+          name: nameOf.get(id) ?? '',
+        })),
         chargedMinor,
         paidMinor,
         outstandingMinor: Math.max(0, chargedMinor - paidMinor),
@@ -145,7 +156,7 @@ export class SubscriptionOverviewService {
     const needle = filter.search?.trim().toLowerCase();
     if (needle) {
       rows = rows.filter((row) =>
-        [row.familyName, ...row.students.map((s) => s.name), ...row.groups.map((g) => g.name)].some((text) => text.toLowerCase().includes(needle))
+        [row.familyName, ...row.students.map((s) => s.name), ...row.groups.map((g) => g.name), ...row.instructors.map((i) => i.name)].some((text) => text.toLowerCase().includes(needle))
       );
     }
 

@@ -5,6 +5,7 @@ import { Group } from '../../academics/group/entities/group.entity';
 import { User } from '../../user/entities/user.entity';
 import { GroupPayRule } from '../entities/group-pay-rule.entity';
 import { PayStatement } from '../entities/pay-statement.entity';
+import { GROUP_LABEL_FIELDS, GROUP_LABEL_POPULATE, groupLabel, type GroupLabelSource } from 'src/academics/group/group-label';
 
 const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 
@@ -30,8 +31,9 @@ export class PayrollLookupService {
     const [groups, ruleTeachers, statementTeachers] = await Promise.all([
       this.groupModel
         .find({ organizationId: organization, teacherId: { $ne: null } })
-        .select('name teacherId')
-        .lean<{ _id: Types.ObjectId; name: string; teacherId: Types.ObjectId }[]>()
+        .select(`${GROUP_LABEL_FIELDS} teacherId`)
+        .populate(GROUP_LABEL_POPULATE)
+        .lean<(GroupLabelSource & { _id: Types.ObjectId; teacherId: Types.ObjectId })[]>()
         .exec(),
       this.ruleModel.distinct('teacherId', { organizationId: organization }),
       this.statementModel.distinct('teacherId', { organizationId: organization }),
@@ -45,7 +47,7 @@ export class PayrollLookupService {
       .exec();
 
     return {
-      groups: groups.map((g) => ({ id: String(g._id), name: g.name, teacherId: String(g.teacherId) })),
+      groups: groups.map((g) => ({ id: String(g._id), name: groupLabel(g), teacherId: String(g.teacherId) })),
       teachers: [...teacherIds].map((id) => {
         const user = users.find((u) => String(u._id) === id);
         return { id, name: `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() || id };

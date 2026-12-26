@@ -9,6 +9,10 @@ const proto = GroupControllerMessage.prototype as unknown as Record<string, (...
 const expected: [string, string, Actions, Subjects][] = [
   ['findAll', 'academics.groups.findAll', Actions.READ, Subjects.GROUP],
   ['findOne', 'academics.groups.findOne', Actions.READ, Subjects.GROUP],
+  ['findPage', 'academics.groups.findPage', Actions.READ, Subjects.GROUP],
+  ['filterTeachers', 'academics.groups.filterTeachers', Actions.READ, Subjects.GROUP],
+  ['searchStudents', 'academics.groups.searchStudents', Actions.READ, Subjects.GROUP],
+  ['setPlannedSessions', 'academics.groups.setPlannedSessions', Actions.UPDATE, Subjects.GROUP],
   ['attendanceMatrix', 'academics.groups.attendanceMatrix', Actions.READ, Subjects.GROUP],
   ['create', 'academics.groups.create', Actions.CREATE, Subjects.GROUP],
   ['update', 'academics.groups.update', Actions.UPDATE, Subjects.GROUP],

@@ -10,7 +10,17 @@ import { User } from 'src/user/entities/user.entity';
 import type { ICondition } from '@darnozom/shared-types';
 
 /** Roles that must never be removed from the platform. */
-const PROTECTED_ROLE_NAMES: ReadonlySet<Roles> = new Set([Roles.PLATFORM_ADMIN, Roles.SUPER_ADMIN, Roles.GUEST]);
+const PROTECTED_ROLE_NAMES: ReadonlySet<Roles> = new Set([
+  Roles.PLATFORM_ADMIN,
+  Roles.SUPER_ADMIN,
+  Roles.GUEST,
+  Roles.ADMIN,
+  Roles.INSTRUCTOR,
+  Roles.ACCOUNTANT,
+  Roles.PARENT,
+  Roles.STUDENT,
+  Roles.SUPERVISOR,
+]);
 
 function toStoredConditions(conditions?: PermissionDto['conditions']): ICondition | ICondition[] | undefined {
   if (!conditions?.length) {
@@ -66,6 +76,25 @@ export class RoleService {
   async findAll() {
     // eslint-disable-next-line unicorn/no-array-sort -- Mongoose Query.prototype.sort, not Array#sort
     return this.roleModel.find().sort({ name: 1 }).exec();
+  }
+
+  /** Roles with the number of active users holding each, scoped to one academy unless `organizationId` is omitted. */
+  async findAllWithUserCounts(organizationId?: string) {
+    const roles = await this.findAll();
+    const match: Record<string, unknown> = { deletedAt: null };
+    if (organizationId) match.organizationId = new Types.ObjectId(organizationId);
+    const counts = await this.userModel.aggregate<{ _id: Roles; count: number }>([
+      { $match: match },
+      { $group: { _id: '$roleName', count: { $sum: 1 } } },
+    ]);
+    const byRole = new Map(counts.map((c) => [c._id, c.count]));
+    return roles.map((role) => ({ ...role.toObject(), userCount: byRole.get(role.name) ?? 0 }));
+  }
+
+  /** Names of the roles that exist, for navigation. The platform's own role is not an academy role. */
+  async findNames(): Promise<Roles[]> {
+    const roles = await this.roleModel.find({ name: { $ne: Roles.PLATFORM_ADMIN } }, { name: 1, _id: 0 }).lean<{ name: Roles }[]>().exec();
+    return roles.map((r) => r.name);
   }
 
   async findOne(id: string) {
@@ -134,10 +163,10 @@ export class RoleService {
       throw new ConflictException(RoleErrors.ROLE_PROTECTED_CANNOT_DELETE);
     }
 
-    const usersWithRole = await this.userModel.countDocuments({ roleName: role.name, deletedAt: null });
-    if (usersWithRole > 0) {
-      throw new ConflictException(RoleErrors.ROLE_IN_USE_CANNOT_DELETE);
-    }
+    // Deleting a role also removes (soft-deletes) every user whose primary role it is,
+    // and strips it from other users' additional roles.
+    await this.userModel.updateMany({ roleName: role.name, deletedAt: null }, { $set: { deletedAt: new Date() } });
+    await this.userModel.updateMany({ additionalRoles: role.name }, { $pull: { additionalRoles: role.name } });
 
     await this.roleModel.deleteOne({ _id: role._id });
 

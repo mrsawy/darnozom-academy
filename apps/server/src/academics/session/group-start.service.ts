@@ -35,8 +35,16 @@ export class GroupStartService {
     if (!startDate && !group.plannedSessions?.length) throw new ConflictException(AcademicsErrors.GROUP_START_DATE_REQUIRED);
 
     const generated = group.plannedSessions?.length
-      ? group.plannedSessions.map(({ startsAt, endsAt }, index) => ({ startsAt, endsAt, sequence: index + 1 }))
-      : generateSessions(group.schedule, group.timezone, startDate!, group.totalSessions);
+      ? group.plannedSessions.map(({ startsAt, endsAt, courseId }, index) => ({
+          startsAt,
+          endsAt,
+          sequence: index + 1,
+          plannedCourseId: courseId ?? null,
+        }))
+      : generateSessions(group.schedule, group.timezone, startDate!, group.totalSessions).map((item) => ({
+          ...item,
+          plannedCourseId: null,
+        }));
     const courseAt = courseForPositions(
       (group.courses ?? []).toSorted((a, b) => a.order - b.order),
       generated.length
@@ -63,8 +71,8 @@ export class GroupStartService {
             groupId: group._id,
             teacherId: group.teacherId,
             sequence: item.sequence,
-            courseId: courseAt[item.sequence - 1] ?? null,
-            courseManuallySet: false,
+            courseId: item.plannedCourseId ?? courseAt[item.sequence - 1] ?? null,
+            courseManuallySet: Boolean(item.plannedCourseId),
             startsAt: item.startsAt,
             endsAt: item.endsAt,
             status: SessionStatus.SCHEDULED,

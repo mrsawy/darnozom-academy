@@ -52,7 +52,7 @@ export function courseForPositions<Id>(curriculum: CurriculumEntry<Id>[], positi
 }
 
 /** Sessions a course without a suggested count gets, so no course of a new group is left with none. */
-export const DEFAULT_COURSE_SESSIONS = 4;
+export const DEFAULT_COURSE_SESSIONS = 1;
 
 /** The curriculum a new group starts with: its courses in order, the total split by their suggested counts. */
 export function buildCurriculum<Id>(

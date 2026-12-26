@@ -1,7 +1,7 @@
-import { hasAnyRole, hasRole, Roles } from '@darnozom/shared-types';
+import { hasAnyRole, hasRole, ORG_WIDE_SUPERVISION_ROLES, Roles } from '@darnozom/shared-types';
 
 /** Who may read every evaluation in the organization. */
-const ORG_WIDE_EVALUATION_READERS = [Roles.SUPERVISOR, Roles.MANAGER, Roles.OWNER, Roles.ADMIN] as const;
+const ORG_WIDE_EVALUATION_READERS = [Roles.SUPERVISOR, ...ORG_WIDE_SUPERVISION_ROLES] as const;
 
 export type EvaluationScope = { kind: 'ORG' } | { kind: 'OWN_TEACHING'; teacherId: string } | { kind: 'NONE' };
 

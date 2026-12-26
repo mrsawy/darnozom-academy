@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { NotificationDispatcherService } from './notification-dispatcher.service';
 import { EmailNotificationStrategy } from '../strategies/email/email-notification.strategy';
+import { MailClient } from 'src/mail/mail.client';
 import { SmsNotificationStrategy } from '../strategies/sms/sms-notification.strategy';
 import { WhatsappNotificationStrategy } from '../strategies/whatsapp/whatsapp-notification.strategy';
 import { InAppNotificationStrategy } from '../strategies/in-app/in-app-notification.strategy';
@@ -39,6 +40,7 @@ describe('Notification Strategies & Dispatcher', () => {
       providers: [
         NotificationDispatcherService,
         EmailNotificationStrategy,
+        MailClient,
         SmsNotificationStrategy,
         WhatsappNotificationStrategy,
         InAppNotificationStrategy,
@@ -73,7 +75,7 @@ describe('Notification Strategies & Dispatcher', () => {
 
     expect(result.success).toBe(true);
     expect(result.channel).toBe(NotificationChannel.EMAIL);
-    expect(result.provider).toBe('resend');
+    expect(result.provider).toBe('brevo');
     expect(result.messageId).toContain('mock-email');
   });
 

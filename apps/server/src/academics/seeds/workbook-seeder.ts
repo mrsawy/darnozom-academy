@@ -230,13 +230,27 @@ export class WorkbookSeeder {
       const slots = entry.slots.flatMap((text) => parseSlot(text) ?? []);
       const teacherId = this.findTeacher(instructors, entry.teacher);
 
-      // Seeded by an earlier run of this script under a placeholder name: replaced below.
-      const seededNames = entry.numbers.map((no) => (entry.program === QURAN_PROGRAM ? `مجموعة القرآن ${no}` : `مجموعة ${no}`));
+      const label = `${entry.program} / ${entry.level} / ${entry.numbers[0]}`;
+
+      // A group has no name: the same program, level, first course and teacher is the same group.
+      const sameKind = await this.models.groups
+        .find({ organizationId, programId: program._id, levelId: level._id, 'courses.courseId': courses[0]?.courseId, teacherId: teacherId ?? null, ...active })
+        .select('_id schedule')
+        .lean<{ _id: Types.ObjectId; schedule: Slot[] }[]>()
+        .exec();
+      const existing = sameKind[0];
+      if (existing) {
+        await this.models.groups
+          .updateOne({ _id: existing._id }, { $set: { courses, totalSessions, contentSent, schedule: withSheetSlots(existing.schedule, slots) } })
+          .exec();
+        summary.groupsExisting++;
+        continue;
+      }
 
       // The group was probably imported before: same teacher, a shared weekly slot. Complete it instead of adding a twin.
       const candidates = teacherId
         ? await this.models.groups
-            .find({ organizationId, teacherId, status: GroupStatus.FORMING, name: { $nin: seededNames }, ...active })
+            .find({ organizationId, teacherId, status: GroupStatus.FORMING, ...active })
             // eslint-disable-next-line unicorn/no-array-sort -- Mongoose query sort, not Array#sort
             .sort({ createdAt: 1 })
             .select('_id schedule')
@@ -246,14 +260,6 @@ export class WorkbookSeeder {
       const legacy = candidates.find((group) =>
         group.schedule.some((slot) => slots.some((mine) => mine.dayOfWeek === slot.dayOfWeek && mine.startTime === slot.startTime))
       );
-      const placeholders = {
-        organizationId,
-        name: { $in: seededNames },
-        'students.0': { $exists: false },
-        'plannedSessions.0': { $exists: false },
-        ...active,
-      };
-
       if (legacy) {
         await this.models.groups
           .updateOne(
@@ -270,35 +276,16 @@ export class WorkbookSeeder {
             }
           )
           .exec();
-        const removed = await this.models.groups.deleteMany(placeholders).exec();
         summary.groupsCompleted++;
-        summary.groupsReplaced += removed.deletedCount ?? 0;
         continue;
       }
 
-      // Rows folded into the first one were seeded as groups of their own before: drop those twins.
-      const twins = await this.models.groups.deleteMany({ ...placeholders, name: { $in: seededNames.slice(1) } }).exec();
-      summary.groupsReplaced += twins.deletedCount ?? 0;
-
-      const existing = await this.models.groups
-        .findOne({ organizationId, programId: program._id, levelId: level._id, name: seededNames[0], ...active })
-        .select('_id schedule')
-        .lean<{ _id: Types.ObjectId; schedule: Slot[] }>()
-        .exec();
-      if (existing) {
-        await this.models.groups
-          .updateOne({ _id: existing._id }, { $set: { courses, totalSessions, contentSent, schedule: withSheetSlots(existing.schedule, slots) } })
-          .exec();
-        summary.groupsExisting++;
-        continue;
-      }
-      if (slots.length === 0) summary.groupsWithoutSchedule.push(seededNames[0]);
-      if (!teacherId) summary.groupsWithoutTeacher.push(`${seededNames[0]} (${entry.teacher})`);
+      if (slots.length === 0) summary.groupsWithoutSchedule.push(label);
+      if (!teacherId) summary.groupsWithoutTeacher.push(`${label} (${entry.teacher})`);
       await this.models.groups.create({
         organizationId,
         programId: program._id,
         levelId: level._id,
-        name: seededNames[0],
         courses,
         totalSessions,
         teacherId,

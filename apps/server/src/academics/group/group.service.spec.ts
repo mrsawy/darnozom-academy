@@ -1,13 +1,13 @@
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { AcademicsErrors, GroupPaymentStatus, GroupStatus, ParentErrors, Roles } from '@darnozom/shared-types';
+import { AcademicsErrors, GroupPaymentStatus, GroupStatus, GroupStudentStatus, ParentErrors, Roles, SessionStatus } from '@darnozom/shared-types';
 import { mockQuery } from '__test__/academics/mock-query';
 import { AcademicsActor } from '../common/actor';
 import { computeReadiness } from '../domain/readiness';
 import { GroupService } from './group.service';
 
 const ORG = '64b0000000000000000000bb';
-const staff: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: ORG, roleName: Roles.COORDINATOR, additionalRoles: [] };
+const staff: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: ORG, roleName: Roles.MANAGER, additionalRoles: [] };
 const teacher: AcademicsActor = { _id: '64b0000000000000000000a1', organizationId: ORG, roleName: Roles.INSTRUCTOR, additionalRoles: [] };
 const parent: AcademicsActor = { _id: '64b0000000000000000000a2', organizationId: ORG, roleName: Roles.PARENT, additionalRoles: [] };
 const contentOfficer: AcademicsActor = { _id: '64b0000000000000000000a3', organizationId: ORG, roleName: Roles.CONTENT_OFFICER, additionalRoles: [] };
@@ -16,6 +16,7 @@ const programId = new Types.ObjectId('64b000000000000000000022');
 const startDate = new Date('2026-12-15');
 const levelId = new Types.ObjectId('64b000000000000000000033');
 const courseId = new Types.ObjectId('64b000000000000000000044');
+const otherCourseId = new Types.ObjectId('64b000000000000000000055');
 
 const baseGroup = (over: Record<string, unknown> = {}) => ({
   _id: groupId,
@@ -42,10 +43,12 @@ const validDto = {
 };
 
 function setup() {
-  const groupModel = { find: jest.fn(), findOne: jest.fn(), create: jest.fn(), updateOne: jest.fn() };
+  const groupModel = { find: jest.fn(), findOne: jest.fn(), create: jest.fn(), updateOne: jest.fn(), countDocuments: jest.fn(), distinct: jest.fn() };
   const programModel = { exists: jest.fn(() => mockQuery({ _id: programId })) };
   const levelModel = { exists: jest.fn(() => mockQuery({ _id: levelId })) };
-  const userModel = { findOne: jest.fn(), find: jest.fn() };
+  const userModel = { findOne: jest.fn(), find: jest.fn(() => mockQuery([])) };
+  const sessionModel = { find: jest.fn(() => mockQuery([])) };
+  const trainingCourseModel = { find: jest.fn(() => mockQuery([])) };
   const state = {
     toView: jest.fn(async (g) => ({ ...g, readiness: computeReadiness(g) })),
     withDerivedPaymentStatus: jest.fn(async (g) => g),
@@ -65,12 +68,18 @@ function setup() {
     })),
     courseNames: jest.fn(async () => ({})),
     rescale: jest.fn((_courses: unknown, total: number) => [{ courseId, order: 1, sessionCount: total }]),
+    spreadAcrossCatalog: jest.fn(async (_actor: unknown, _group: unknown, _p: unknown, _l: unknown, total: number) => [
+      { courseId, order: 1, sessionCount: Math.ceil(total / 2) },
+      { courseId: otherCourseId, order: 2, sessionCount: Math.floor(total / 2) },
+    ]),
   };
   const service = new GroupService(
     groupModel as never,
     programModel as never,
     levelModel as never,
     userModel as never,
+    sessionModel as never,
+    trainingCourseModel as never,
     state as never,
     parentService as never,
     groupTeacher as never,
@@ -78,7 +87,20 @@ function setup() {
     sessionSchedule as never,
     curriculum as never
   );
-  return { service, groupModel, programModel, levelModel, userModel, state, parentService, groupTeacher, sessionSchedule, curriculum };
+  return {
+    service,
+    groupModel,
+    programModel,
+    levelModel,
+    userModel,
+    sessionModel,
+    trainingCourseModel,
+    state,
+    parentService,
+    groupTeacher,
+    sessionSchedule,
+    curriculum,
+  };
 }
 
 describe('GroupService', () => {
@@ -130,7 +152,7 @@ describe('GroupService', () => {
       expect(String(created.levelId)).toBe(String(levelId));
       expect(created.courses).toEqual([{ courseId, order: 1, sessionCount: 12 }]);
       expect(created.totalSessions).toBe(12);
-      expect(created.name).toBe('Group A');
+      expect(created).not.toHaveProperty('name');
       expect(created.startDate).toEqual(startDate);
       expect(view.readiness.ready).toBe(false);
     });
@@ -198,6 +220,79 @@ describe('GroupService', () => {
       expect(view.people).toEqual({ [String(teacherId)]: 'Amina K', [String(studentId)]: 'Sara' });
     });
 
+    describe('findPage', () => {
+      it('pages and counts in the database and skips the per-group ledger lookups', async () => {
+        const { service, groupModel, state } = setup();
+        groupModel.countDocuments.mockReturnValue(mockQuery(45));
+        const query = mockQuery([baseGroup()]);
+        groupModel.find.mockReturnValue(query);
+        const result = await service.findPage(staff, { page: 3, limit: 20, status: GroupStatus.FORMING, dayOfWeek: 2 });
+        expect(query.skip).toHaveBeenCalledWith(40);
+        expect(query.limit).toHaveBeenCalledWith(20);
+        expect(result).toMatchObject({ totalDocs: 45, page: 3, limit: 20, totalPages: 3 });
+        expect(result.docs).toHaveLength(1);
+        const filter = groupModel.find.mock.calls[0][0];
+        expect(filter).toMatchObject({ status: GroupStatus.FORMING, 'schedule.dayOfWeek': 2, deletedAt: null });
+        expect(String(filter.organizationId)).toBe(ORG);
+        expect(state.toView).not.toHaveBeenCalled();
+        expect(state.withDerivedPaymentStatus).not.toHaveBeenCalled();
+      });
+
+      it('turns the text search into program, level, course, teacher and student conditions', async () => {
+        const { service, groupModel, programModel, levelModel, trainingCourseModel, userModel } = setup();
+        const matchedUser = new Types.ObjectId();
+        Object.assign(programModel, { find: jest.fn(() => mockQuery([{ _id: programId }])) });
+        Object.assign(levelModel, { find: jest.fn(() => mockQuery([])) });
+        trainingCourseModel.find.mockReturnValue(mockQuery([{ _id: courseId }]));
+        userModel.find.mockReturnValue(mockQuery([{ _id: matchedUser }]));
+        groupModel.countDocuments.mockReturnValue(mockQuery(0));
+        groupModel.find.mockReturnValue(mockQuery([]));
+        await service.findPage(staff, { search: 'omar (ali' });
+        const { $or } = groupModel.find.mock.calls[0][0];
+        expect($or).toEqual([
+          { programId: { $in: [programId] } },
+          { levelId: { $in: [] } },
+          { 'courses.courseId': { $in: [courseId] } },
+          { teacherId: { $in: [matchedUser] } },
+          { 'students.studentId': { $in: [matchedUser] } },
+        ]);
+        // Every word must match, and regex characters in the text are escaped.
+        const words = (userModel.find.mock.calls as unknown as [{ $and: { $or: { firstName: RegExp }[] }[] }][])[0][0].$and;
+        expect(words).toHaveLength(2);
+        expect(String(words[1].$or[0].firstName)).toBe('/\\(ali/i');
+      });
+
+      it('limits a supervisor to the groups they supervise, plus the ones they teach', async () => {
+        const { service, groupModel } = setup();
+        groupModel.countDocuments.mockReturnValue(mockQuery(0));
+        groupModel.find.mockReturnValue(mockQuery([]));
+        const supervisor: AcademicsActor = { _id: '64b0000000000000000000a4', organizationId: ORG, roleName: Roles.SUPERVISOR, additionalRoles: [] };
+        await service.findPage(supervisor, {});
+        const supervisorOnly = groupModel.find.mock.calls[0][0].$and[0].$or;
+        expect(supervisorOnly.map((c: Record<string, unknown>) => Object.keys(c)[0])).toEqual(['supervisorId']);
+        expect(String(supervisorOnly[0].supervisorId)).toBe(supervisor._id);
+        groupModel.find.mockClear();
+        await service.findPage({ ...supervisor, additionalRoles: [Roles.INSTRUCTOR] }, {});
+        const teaching = groupModel.find.mock.calls[0][0].$and[0].$or;
+        expect(teaching.map((c: Record<string, unknown>) => Object.keys(c)[0])).toEqual(['supervisorId', 'teacherId']);
+        groupModel.find.mockClear();
+        // A supervisor who also manages still sees the whole organisation.
+        await service.findPage({ ...supervisor, additionalRoles: [Roles.MANAGER] }, {});
+        expect(groupModel.find.mock.calls[0][0].$and).toBeUndefined();
+      });
+
+      it("still limits a teacher to their own groups and an unscoped role to nothing", async () => {
+        const { service, groupModel } = setup();
+        groupModel.countDocuments.mockReturnValue(mockQuery(0));
+        groupModel.find.mockReturnValue(mockQuery([]));
+        await service.findPage(teacher, { teacherId: '64b0000000000000000000ff' });
+        expect(String(groupModel.find.mock.calls[0][0].teacherId)).toBe(teacher._id);
+        groupModel.find.mockClear();
+        await expect(service.findPage(contentOfficer, {})).resolves.toMatchObject({ docs: [], totalDocs: 0 });
+        expect(groupModel.find).not.toHaveBeenCalled();
+      });
+    });
+
     it('returns nothing for roles without group scope', async () => {
       const { service, groupModel } = setup();
       await expect(service.findAll(contentOfficer, {})).resolves.toEqual([]);
@@ -209,6 +304,73 @@ describe('GroupService', () => {
       groupModel.findOne.mockReturnValue(mockQuery(null));
       await expect(service.findOne(staff, String(groupId))).rejects.toThrow(new NotFoundException(AcademicsErrors.GROUP_NOT_FOUND));
       expect(String(groupModel.findOne.mock.calls[0][0].organizationId)).toBe(ORG);
+    });
+
+    it('enriches findAll with instructor name, active student names, next session, and current/next courses', async () => {
+      const { service, groupModel, userModel, sessionModel, trainingCourseModel } = setup();
+      const teacherId = new Types.ObjectId();
+      const activeStudentId = new Types.ObjectId();
+      const withdrawnStudentId = new Types.ObjectId();
+      const course1Id = new Types.ObjectId();
+      const course2Id = new Types.ObjectId();
+      const sessionId = new Types.ObjectId();
+      const nextStartsAt = new Date('2027-01-10T15:00:00.000Z');
+      const nextEndsAt = new Date('2027-01-10T16:00:00.000Z');
+
+      groupModel.find.mockReturnValue(
+        mockQuery([
+          baseGroup({
+            status: GroupStatus.RUNNING,
+            teacherId,
+            courses: [
+              { courseId: course1Id, order: 1, sessionCount: 4 },
+              { courseId: course2Id, order: 2, sessionCount: 4 },
+            ],
+            students: [
+              { studentId: activeStudentId, paymentStatus: GroupPaymentStatus.PAID, status: GroupStudentStatus.ACTIVE },
+              { studentId: withdrawnStudentId, paymentStatus: GroupPaymentStatus.PAID, status: GroupStudentStatus.WITHDRAWN },
+            ],
+          }),
+        ])
+      );
+      sessionModel.find.mockReturnValue(
+        mockQuery([
+          {
+            _id: sessionId,
+            groupId,
+            startsAt: nextStartsAt,
+            endsAt: nextEndsAt,
+            sequence: 3,
+            status: SessionStatus.SCHEDULED,
+            courseId: course1Id,
+          },
+        ])
+      );
+      userModel.find.mockReturnValue(
+        mockQuery([
+          { _id: teacherId, firstName: 'Omar', lastName: 'Ali' },
+          { _id: activeStudentId, firstName: 'Zaid', lastName: 'Noor' },
+        ])
+      );
+      trainingCourseModel.find.mockReturnValue(
+        mockQuery([
+          { _id: course1Id, name: 'Tajweed 1' },
+          { _id: course2Id, name: 'Tajweed 2' },
+        ])
+      );
+
+      const [view] = await service.findAll(staff, {});
+      expect(view.teacherName).toBe('Omar Ali');
+      expect(view.studentNames).toEqual(['Zaid Noor']);
+      expect(view.currentCourse).toEqual({ _id: String(course1Id), name: 'Tajweed 1' });
+      expect(view.nextCourse).toEqual({ _id: String(course2Id), name: 'Tajweed 2' });
+      expect(view.nextSession).toEqual({
+        _id: sessionId,
+        startsAt: nextStartsAt,
+        endsAt: nextEndsAt,
+        sequence: 3,
+        courseId: course1Id,
+      });
     });
   });
 
@@ -284,6 +446,21 @@ describe('GroupService', () => {
       expect(String(set.levelId)).toBe(String(newLevel));
       expect(set.courses).toBeUndefined();
       expect(programModel.exists).toHaveBeenCalled();
+    });
+
+    it('stores the supervisor as an ObjectId (a string never matches the supervisor scopes) and null to vacate', async () => {
+      const { service, state, groupModel, userModel } = setup();
+      state.loadForWrite.mockResolvedValue(baseGroup());
+      groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 1 }));
+      const supervisorId = new Types.ObjectId();
+      userModel.findOne.mockReturnValue(mockQuery({ _id: supervisorId, roleName: Roles.SUPERVISOR, additionalRoles: [] }));
+      await service.update(staff, String(groupId), { supervisorId: String(supervisorId) });
+      const set = groupModel.updateOne.mock.calls[0][1].$set;
+      expect(set.supervisorId).toBeInstanceOf(Types.ObjectId);
+      expect(String(set.supervisorId)).toBe(String(supervisorId));
+      groupModel.updateOne.mockClear();
+      await service.update(staff, String(groupId), { supervisorId: null });
+      expect(groupModel.updateOne.mock.calls[0][1].$set.supervisorId).toBeNull();
     });
 
     it('rejects a program that is not in the organization', async () => {
@@ -367,14 +544,20 @@ describe('GroupService totalSessions and running locks', () => {
     expect(sessionSchedule.regenerateUpcoming).toHaveBeenCalledWith({ ...group, courses: [] }, { schedule, timezone: 'UTC' });
   });
 
-  it('update splits a new total across the group courses in proportion', async () => {
+  it('update spreads a new total across every course of the program and level before the group starts', async () => {
     const { service, state, groupModel, curriculum } = setup();
     const courses = [{ courseId, order: 1, sessionCount: 10 }];
     state.loadForWrite.mockResolvedValue(baseGroup({ totalSessions: 10, courses }));
     groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 1 }));
-    await service.update(staff, String(groupId), { totalSessions: 14 });
-    expect(curriculum.rescale).toHaveBeenCalledWith(courses, 14);
-    expect(groupModel.updateOne.mock.calls[0][1].$set).toMatchObject({ totalSessions: 14, courses: [{ courseId, order: 1, sessionCount: 14 }] });
+    await service.update(staff, String(groupId), { totalSessions: 4 });
+    expect(curriculum.spreadAcrossCatalog).toHaveBeenCalled();
+    expect(groupModel.updateOne.mock.calls[0][1].$set).toMatchObject({
+      totalSessions: 4,
+      courses: [
+        { courseId, order: 1, sessionCount: 2 },
+        { courseId: otherCourseId, order: 2, sessionCount: 2 },
+      ],
+    });
   });
 
   it('update lets a RUNNING group change its time zone', async () => {
@@ -444,7 +627,7 @@ describe('GroupService own start date', () => {
     state.loadForWrite.mockResolvedValue(baseGroup({ status: GroupStatus.RUNNING, totalSessions: 12 }));
     state.startDateChanged.mockResolvedValue(false);
     groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 1 }));
-    await service.update(staff, String(groupId), { name: 'Renamed', startDate: '2026-10-20' });
+    await service.update(staff, String(groupId), { startDate: '2026-10-20' });
     const [, update] = groupModel.updateOne.mock.calls[0];
     expect(update.$set).not.toHaveProperty('startDate');
     expect(groupTeacher.assertScheduleChangeFits).not.toHaveBeenCalled();

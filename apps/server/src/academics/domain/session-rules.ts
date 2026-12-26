@@ -79,17 +79,28 @@ export interface RedactableSession {
     submittedBy: unknown;
     submittedAt: Date;
   } | null;
+  supervisorReports?: unknown[];
+}
+
+/** A supervisor report can be written once the session has started, and never on a cancelled session. */
+export function checkSupervisorReportOpen(session: { status: SessionStatus; startsAt: Date }, now: Date): AcademicsErrors | null {
+  if (session.status === SessionStatus.CANCELLED) return AcademicsErrors.REPORT_NOT_OPEN;
+  if (now.getTime() < session.startsAt.getTime()) return AcademicsErrors.REPORT_NOT_OPEN;
+  return null;
 }
 
 /**
  * STAFF sees everything. FAMILY sees only visibleStudentIds' rows and never the class summary.
+ * Supervisor reports are for staff only: FAMILY and ACCOUNTANT never get them.
  * ACCOUNTANT sees attendance (no notes) and no evaluations ("accountants can't see confidential pedagogical notes").
  */
 export function redactSession<T extends RedactableSession>(session: T, audience: SessionAudience, visibleStudentIds: string[] | null): T {
   if (audience === 'STAFF' && !visibleStudentIds) return session;
+  const noSupervisorReports = session.supervisorReports ? { supervisorReports: [] } : {};
   if (audience === 'ACCOUNTANT') {
     return {
       ...session,
+      ...noSupervisorReports,
 
       attendance: session.attendance.map(({ note: _note, ...rest }) => rest),
       report: session.report ? { evaluations: [], submittedBy: session.report.submittedBy, submittedAt: session.report.submittedAt } : session.report,
@@ -98,6 +109,7 @@ export function redactSession<T extends RedactableSession>(session: T, audience:
   const visible = (studentId: unknown) => !visibleStudentIds || visibleStudentIds.includes(String(studentId));
   return {
     ...session,
+    ...noSupervisorReports,
     attendance: session.attendance.filter((entry) => visible(entry.studentId)),
     report: session.report
       ? {

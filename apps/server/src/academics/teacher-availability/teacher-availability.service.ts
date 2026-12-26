@@ -9,11 +9,12 @@ import { isValidAvailability } from '../domain/time';
 import { Group } from '../group/entities/group.entity';
 import { PutAvailabilityDto, PutAvailabilityForTeacherDto } from './dto/teacher-availability.dto';
 import { TeacherAvailability } from './entities/teacher-availability.entity';
+import { GROUP_LABEL_FIELDS, GROUP_LABEL_POPULATE, groupLabel, type GroupLabelSource } from 'src/academics/group/group-label';
 
 const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 
 /** Staff roles allowed to write another teacher's availability (never INSTRUCTOR — they use putMine on their own record only). */
-const AVAILABILITY_ADMIN_ROLES: Roles[] = [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.OWNER, Roles.MANAGER, Roles.COORDINATOR];
+const AVAILABILITY_ADMIN_ROLES: Roles[] = [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.MANAGER];
 
 export interface AvailabilityView {
   teacherId: string;
@@ -76,8 +77,9 @@ export class TeacherAvailabilityService {
 
     const groups = await this.groupModel
       .find({ teacherId: oid(teacherId), status: { $ne: GroupStatus.CANCELLED }, deletedAt: null })
-      .select('_id name schedule timezone status startDate')
-      .lean()
+      .select(`_id ${GROUP_LABEL_FIELDS} timezone status startDate`)
+      .populate(GROUP_LABEL_POPULATE)
+      .lean<(GroupLabelSource & { schedule: { dayOfWeek: number; startTime: string; durationMinutes: number }[]; timezone: string; startDate?: Date | null })[]>()
       .exec();
     if (groups.length > 0) {
       const uncovered = groups.filter(
@@ -92,7 +94,7 @@ export class TeacherAvailabilityService {
           }).ok
       );
       if (uncovered.length > 0) {
-        throw new ConflictException(`${AcademicsErrors.AVAILABILITY_CONFLICTS_WITH_GROUPS}|${uncovered.map((g) => g.name).join(', ')}`);
+        throw new ConflictException(`${AcademicsErrors.AVAILABILITY_CONFLICTS_WITH_GROUPS}|${uncovered.map((g) => groupLabel(g)).join(', ')}`);
       }
     }
 

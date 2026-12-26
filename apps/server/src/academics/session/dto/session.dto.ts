@@ -142,6 +142,15 @@ export class ReportPayload {
   data!: ReportDto;
 }
 
+export class SupervisorReportPayload {
+  @IsMongoId()
+  id!: string;
+
+  @IsString()
+  @MaxLength(2000)
+  text!: string;
+}
+
 export class CreateSessionPayload {
   @IsMongoId()
   groupId!: string;

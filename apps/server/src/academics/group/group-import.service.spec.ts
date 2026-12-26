@@ -13,7 +13,6 @@ const fields = {
   programName: 'Quran',
   courseName: 'Reading',
   levelName: '1',
-  name: 'Imported group',
   country: Country.Egypt,
   timezone: 'Africa/Cairo',
   sessions: [
@@ -27,6 +26,8 @@ const fields = {
   ],
 };
 
+/** The weekly slot the fixture's sessions come to; an existing group matches by program, level, start date and this. */
+const WEEKLY_SLOT = [{ dayOfWeek: 0, startTime: '10:00', durationMinutes: 60 }];
 const PROGRAM = '64b0000000000000000000a1';
 const LEVEL = '64b0000000000000000000a2';
 const COURSE = '64b0000000000000000000a3';
@@ -124,7 +125,7 @@ it('imports several groups together and counts each newly created account only o
     contentSent: true,
     groups: [
       { ...first, students: [fields.students[1]] },
-      { ...first, name: 'Second group', students: [fields.students[1], fields.students[2]] },
+      { ...first, students: [fields.students[1], fields.students[2]] },
     ],
   });
   expect(validateSync(dto, { whitelist: true, forbidNonWhitelisted: true })).toEqual([]);
@@ -173,7 +174,7 @@ it('creates an active instructor once for multiple groups sharing their email', 
     acknowledgeAccounts,
     groups: [
       { ...group, students: [], instructor },
-      { ...group, name: 'Second group', students: [], instructor: { email: 'TEACHER@example.com' } },
+      { ...group, students: [], instructor: { email: 'TEACHER@example.com' } },
     ],
   });
   expect(validateSync(dto, { whitelist: true, forbidNonWhitelisted: true })).toEqual([]);
@@ -188,7 +189,7 @@ it('creates an active instructor once for multiple groups sharing their email', 
 it('backfills an existing group and creates a full-week availability record without recreating the group or its roster', async () => {
   const { service, groupModel, groups, availability, accounts, userModel, session } = setup();
   const { acknowledgeAccounts, ...group } = fields;
-  const existingGroup = { _id: 'old-group', teacherId: null, status: GroupStatus.FORMING, timezone: 'Africa/Cairo' };
+  const existingGroup = { _id: 'old-group', teacherId: null, status: GroupStatus.FORMING, timezone: 'Africa/Cairo', schedule: WEEKLY_SLOT };
   groupModel.find.mockImplementation(() => query([existingGroup]));
   userModel.find.mockImplementationOnce(() => query([]));
   const instructor = { email: 'teacher@example.com', firstName: 'Test', lastName: 'Teacher', phone: '12025550123' };
@@ -230,7 +231,7 @@ it('backfills an existing group and creates a full-week availability record with
 it('marks content as sent when a matching group has no instructor in the reuploaded workbook', async () => {
   const { service, groupModel, groups, accounts } = setup();
   const { acknowledgeAccounts, ...group } = fields;
-  groupModel.find.mockImplementation(() => query([{ _id: 'old-group', teacherId: 'assigned', status: GroupStatus.RUNNING }]));
+  groupModel.find.mockImplementation(() => query([{ _id: 'old-group', teacherId: 'assigned', status: GroupStatus.RUNNING, schedule: WEEKLY_SLOT }]));
   const dto = plainToInstance(GroupWorkbookImportDto, { acknowledgeAccounts, contentSent: true, groups: [group] });
   await expect(service.createWorkbook(actor, dto)).resolves.toMatchObject({ groupIds: ['old-group'], updatedGroups: 1 });
   expect(groupModel.updateOne).toHaveBeenCalledWith(
@@ -245,7 +246,7 @@ it('marks content as sent when a matching group has no instructor in the reuploa
 it('marks content without changing a matching group’s existing instructor', async () => {
   const { service, groupModel, groups, accounts, userModel } = setup();
   const { acknowledgeAccounts, ...group } = fields;
-  groupModel.find.mockImplementation(() => query([{ _id: 'old-group', teacherId: 'assigned', status: GroupStatus.FORMING }]));
+  groupModel.find.mockImplementation(() => query([{ _id: 'old-group', teacherId: 'assigned', status: GroupStatus.FORMING, schedule: WEEKLY_SLOT }]));
   const dto = plainToInstance(GroupWorkbookImportDto, {
     acknowledgeAccounts,
     contentSent: true,
@@ -265,7 +266,7 @@ it('marks content without changing a matching group’s existing instructor', as
 it('keeps a different instructor already assigned to a matching group', async () => {
   const { service, groupModel, userModel, accounts, availability } = setup();
   const { acknowledgeAccounts, ...group } = fields;
-  groupModel.find.mockImplementation(() => query([{ _id: 'old-group', teacherId: 'assigned', status: GroupStatus.FORMING }]));
+  groupModel.find.mockImplementation(() => query([{ _id: 'old-group', teacherId: 'assigned', status: GroupStatus.FORMING, schedule: WEEKLY_SLOT }]));
   userModel.find.mockImplementation(() => query([]));
   const instructor = { email: 'teacher@example.com', firstName: 'Test', lastName: 'Teacher', phone: '12025550123' };
   const dto = plainToInstance(GroupWorkbookImportDto, { acknowledgeAccounts, groups: [{ ...group, instructor }] });
@@ -281,7 +282,7 @@ it('does not publish account events when a later group fails inside the workbook
   groups.createDocument.mockImplementationOnce(createdGroup('first')).mockRejectedValueOnce(new Error('group write failed'));
   const dto = plainToInstance(GroupWorkbookImportDto, {
     acknowledgeAccounts,
-    groups: [group, { ...group, name: 'Second group', students: [] }],
+    groups: [group, { ...group, students: [] }],
   });
   const report = jest.fn().mockResolvedValue(undefined as never);
   await expect(service.createWorkbook(actor, dto, report)).rejects.toThrow('group write failed');
@@ -304,16 +305,16 @@ it('reports all invalid groups found during validation before starting database 
   const dto = plainToInstance(GroupWorkbookImportDto, {
     acknowledgeAccounts,
     groups: [
-      { ...group, name: ' ' },
       { ...group, sessions: [{ startsAt: '2026-12-27T12:00:00+02:00', endsAt: '2026-12-27T11:00:00+02:00' }] },
+      { ...group, sessions: [{ startsAt: '2026-12-28T12:00:00+02:00', endsAt: '2026-12-28T11:00:00+02:00' }] },
     ],
   });
   const report = jest.fn().mockResolvedValue(undefined as never);
-  await expect(service.createWorkbook(actor, dto, report)).rejects.toThrow('groupImportAmbiguous');
+  await expect(service.createWorkbook(actor, dto, report)).rejects.toThrow('groupImportInvalidSessions');
   expect(report).toHaveBeenLastCalledWith({
     phase: 'validating',
     outcomes: [
-      { index: 0, state: 'failed', error: 'groupImportAmbiguous' },
+      { index: 0, state: 'failed', error: 'groupImportInvalidSessions' },
       { index: 1, state: 'failed', error: 'groupImportInvalidSessions' },
     ],
   });
@@ -328,7 +329,7 @@ it('commits workbook groups independently and continues after an aborted MongoDB
     acknowledgeAccounts,
     groups: ['Already saved', 'Aborted', 'Later group'].map((name) => ({ ...group, name, students: [] })),
   });
-  groupModel.find.mockImplementationOnce(() => query([{ _id: 'existing-group' }]));
+  groupModel.find.mockImplementationOnce(() => query([{ _id: 'existing-group', schedule: WEEKLY_SLOT }]));
   const aborted = Object.assign(new Error('Transaction with { txnNumber: 2 } has been aborted.'), { name: 'MongoServerError', code: 251 });
   groups.createDocument.mockRejectedValueOnce(aborted).mockImplementationOnce(createdGroup('later-group'));
   const report = jest.fn().mockResolvedValue(undefined as never);

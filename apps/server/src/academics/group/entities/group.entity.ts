@@ -23,6 +23,9 @@ export class PlannedGroupSession {
 
   @Prop({ type: Date, required: true })
   endsAt: Date;
+
+  @Prop({ type: Types.ObjectId, ref: 'TrainingCourse', required: false, default: null })
+  courseId?: Types.ObjectId | null;
 }
 const PlannedGroupSessionSchema = SchemaFactory.createForClass(PlannedGroupSession);
 
@@ -111,6 +114,10 @@ export class Group extends Document<Types.ObjectId> {
   @Prop({ type: Types.ObjectId, ref: 'Organization', required: true })
   organizationId: Types.ObjectId;
 
+  /** Virtuals, present only when a query populated them (see group-label.ts). */
+  program?: { name?: string } | null;
+  level?: { name?: string } | null;
+
   @Prop({ type: Types.ObjectId, ref: 'Program', required: true })
   programId: Types.ObjectId;
 
@@ -121,17 +128,10 @@ export class Group extends Document<Types.ObjectId> {
   @Prop({ type: [GroupCourseSchema], default: [] })
   courses: GroupCourse[];
 
-  @Prop({ type: String, required: true, trim: true })
-  name: string;
-
   @Prop({ type: Types.ObjectId, ref: 'User', required: false, default: null })
   teacherId: Types.ObjectId | null;
 
-  /** Owns the group's pre-start tasks (escalation level 0). Must hold COORDINATOR. */
-  @Prop({ type: Types.ObjectId, ref: 'User', required: false, default: null })
-  coordinatorId: Types.ObjectId | null;
-
-  /** Escalation level 1, and the evaluator in sub-project 5. Must hold SUPERVISOR. */
+  /** Owns the group's pre-start tasks, and the evaluator in sub-project 5. Must hold SUPERVISOR. */
   @Prop({ type: Types.ObjectId, ref: 'User', required: false, default: null })
   supervisorId: Types.ObjectId | null;
 
@@ -193,17 +193,8 @@ GroupSchema.index({ teacherId: 1, status: 1 });
 GroupSchema.index({ organizationId: 1, programId: 1, levelId: 1 });
 GroupSchema.index({ 'courses.courseId': 1 });
 GroupSchema.index({ organizationId: 1, levelId: 1 });
-GroupSchema.index(
-  { organizationId: 1, programId: 1, levelId: 1, name: 1 },
-  {
-    unique: true,
-    partialFilterExpression: { deletedAt: null, 'plannedSessions.0': { $exists: true } },
-    name: 'unique_imported_group_name_per_program_level',
-  }
-);
-GroupSchema.index(
-  { organizationId: 1, programId: 1, levelId: 1, name: 1, importedTimetable: 1 },
-  { unique: true, partialFilterExpression: { deletedAt: null, importedTimetable: true }, name: 'unique_timetable_import_name_per_program_level' }
-);
+/** Display only: the group has no name of its own; its label is built from these (see group-label.ts). */
+GroupSchema.virtual('program', { ref: 'Program', localField: 'programId', foreignField: '_id', justOne: true });
+GroupSchema.virtual('level', { ref: 'Level', localField: 'levelId', foreignField: '_id', justOne: true });
 GroupSchema.index({ 'students.studentId': 1 });
 applySoftDeleteMiddleware(GroupSchema);

@@ -6,7 +6,7 @@ import { AcademicsActor } from '../common/actor';
 import { GroupTeacherService } from './group-teacher.service';
 
 const ORG = '64b0000000000000000000bb';
-const staff: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: ORG, roleName: Roles.COORDINATOR, additionalRoles: [] };
+const staff: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: ORG, roleName: Roles.MANAGER, additionalRoles: [] };
 const groupId = new Types.ObjectId('64b000000000000000000011');
 const teacherId = new Types.ObjectId('64b0000000000000000000a1');
 const WINTER = new Date('2027-01-04T00:00:00Z');

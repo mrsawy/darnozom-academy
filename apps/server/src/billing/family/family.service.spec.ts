@@ -62,9 +62,9 @@ describe('FamilyService.canActorReadFamily', () => {
     await expect(service.canActorReadFamily(actor(String(CHILD_A), Roles.STUDENT), String(PARENT))).resolves.toBe(false);
   });
 
-  it('lets an accountant, a manager and an owner read any family', async () => {
+  it('lets an accountant and a manager read any family', async () => {
     const { service } = makeService([]);
-    for (const role of [Roles.ACCOUNTANT, Roles.MANAGER, Roles.OWNER]) {
+    for (const role of [Roles.ACCOUNTANT, Roles.MANAGER]) {
       await expect(service.canActorReadFamily(actor(String(new Types.ObjectId()), role), String(PARENT))).resolves.toBe(true);
     }
   });

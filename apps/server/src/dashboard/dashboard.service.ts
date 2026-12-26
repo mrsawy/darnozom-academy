@@ -37,6 +37,7 @@ import { Certificate } from '../certificate/entities/certificate.entity';
 import { User } from '../user/entities/user.entity';
 import { Program } from '../academics/program/entities/program.entity';
 import { avg, rate, tallySessions, topAndBottom, OverviewSession } from './admin-overview.calc';
+import { GROUP_LABEL_FIELDS, GROUP_LABEL_POPULATE, groupLabel, type GroupLabelSource } from 'src/academics/group/group-label';
 
 const iso = (d?: Date | null) => (d ? new Date(d).toISOString() : null);
 
@@ -219,9 +220,10 @@ export class DashboardService {
     const groupInfo = async (ids: Types.ObjectId[]) => {
       const groups = await this.groupModel
         .find({ _id: { $in: ids } })
-        .select('_id name coordinatorId')
-        .lean<{ _id: Types.ObjectId; name: string; coordinatorId: Types.ObjectId | null }[]>();
-      return new Map(groups.map((g) => [String(g._id), g]));
+        .select(`_id ${GROUP_LABEL_FIELDS}`)
+        .populate(GROUP_LABEL_POPULATE)
+        .lean<(GroupLabelSource & { _id: Types.ObjectId })[]>();
+      return new Map(groups.map((g) => [String(g._id), { ...g, label: groupLabel(g) }]));
     };
 
     switch (key) {
@@ -247,16 +249,15 @@ export class DashboardService {
             }[]
           >();
         const groups = await groupInfo(tasks.map((t) => t.groupId));
-        const names = await userNames([...tasks.map((t) => t.assigneeId), ...[...groups.values()].map((g) => g.coordinatorId)]);
+        const names = await userNames(tasks.map((t) => t.assigneeId));
         return tasks.map((t) => {
           const group = groups.get(String(t.groupId));
           const details: Detail[] = [];
-          add(details, 'group', group?.name);
+          add(details, 'group', group?.label);
           add(details, 'assignee', t.assigneeId ? names.get(String(t.assigneeId)) : null);
-          add(details, 'coordinator', group?.coordinatorId ? names.get(String(group.coordinatorId)) : null);
           add(details, 'level', String(t.escalationLevel));
           add(details, 'created', iso(t.createdAt), 'date');
-          return { id: String(t._id), title: group?.name ?? '', meta: null, at: iso(t.dueAt), details };
+          return { id: String(t._id), title: group?.label ?? '', meta: null, at: iso(t.dueAt), details };
         });
       }
       case 'contentAwaitingShariaReview': {
@@ -311,7 +312,7 @@ export class DashboardService {
         return rows.map((c) => {
           const details: Detail[] = [];
           add(details, 'student', names.get(String(c.studentId)));
-          add(details, 'group', groups.get(String(c.groupId))?.name);
+          add(details, 'group', groups.get(String(c.groupId))?.label);
           add(details, 'type', c.type);
           add(details, 'created', iso(c.createdAt), 'date');
           add(details, 'reviewer', 'staff');
@@ -437,8 +438,8 @@ export class DashboardService {
 
     const groupIds = [...new Set(sessions.map((s) => String(s.groupId)))];
     const groups =
-      groupIds.length > 0 ? await this.groupModel.find({ _id: { $in: groupIds.map((id) => new Types.ObjectId(id)) } }, { name: 1 }).lean() : [];
-    const groupNameMap = Object.fromEntries(groups.map((g) => [String(g._id), g.name]));
+      groupIds.length > 0 ? await this.groupModel.find({ _id: { $in: groupIds.map((id) => new Types.ObjectId(id)) } }, GROUP_LABEL_FIELDS).populate(GROUP_LABEL_POPULATE).lean() : [];
+    const groupNameMap = Object.fromEntries(groups.map((g) => [String(g._id), groupLabel(g)]));
 
     const teacherSessions: ITeacherSession[] = sessions.map((s) => ({
       _id: String(s._id),
@@ -484,6 +485,7 @@ export class DashboardService {
             'students.studentId': studentOid,
             deletedAt: null,
           })
+          .populate(GROUP_LABEL_POPULATE)
           .lean();
 
         const groupCards: IGroupCard[] = await Promise.all(
@@ -500,12 +502,12 @@ export class DashboardService {
 
             return {
               groupId: String(g._id),
-              groupName: g.name,
+              groupName: groupLabel(g),
               nextSession: nextSession
                 ? {
                     _id: String(nextSession._id),
                     groupId: String(g._id),
-                    groupName: g.name,
+                    groupName: groupLabel(g),
                     startsAt: (nextSession.startsAt as Date).toISOString(),
                     status: nextSession.status,
                     sessionNumber: (nextSession as unknown as { sequence?: number }).sequence ?? 0,

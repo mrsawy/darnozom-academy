@@ -139,6 +139,28 @@ export class GroupCurriculumService {
     return built.courses;
   }
 
+  /**
+   * A group that has not started shares its sessions across every course of its program and level
+   * (in the courses' order). Courses split the total evenly, or in proportion to their suggested counts
+   * when they have one; with fewer sessions than courses, the later courses get none. Falls back to
+   * rescaling the group's own courses when the catalog has none for this program and level.
+   */
+  async spreadAcrossCatalog(
+    actor: AcademicsActor,
+    group: Pick<GroupLean, 'courses'>,
+    programId: Types.ObjectId,
+    levelId: Types.ObjectId,
+    totalSessions: number
+  ): Promise<GroupCourseLean[]> {
+    const catalog = await this.courses.forProgramLevel(actor, programId, levelId);
+    if (catalog.length === 0) return this.rescale(group.courses ?? [], totalSessions);
+    const built = buildCurriculum(
+      catalog.map((course) => ({ courseId: course._id, suggestedSessions: course.suggestedSessions })),
+      totalSessions
+    );
+    return built.courses.filter((entry) => entry.sessionCount > 0).map((entry, index) => ({ ...entry, order: index + 1 }));
+  }
+
   /** Gives every open session of a running group its course again. */
   async redistribute(actor: AcademicsActor, groupId: string, resetManual = false): Promise<GroupView> {
     const group = await this.loadEditable(actor, groupId);
@@ -159,10 +181,9 @@ export class GroupCurriculumService {
   async setPlannedSessions(
     actor: AcademicsActor,
     groupId: string,
-    sessions: { date: string; startTime: string; durationMinutes: number }[]
+    sessions: { date: string; startTime: string; durationMinutes: number; courseId?: string | null }[]
   ): Promise<GroupView> {
-    const group = await this.state.loadForWrite(actor, groupId);
-    if (!hasAnyRole(actor, GROUP_EDITOR_ROLES)) throw new ForbiddenException(AcademicsErrors.TEACHER_ACCESS_DENIED);
+    const group = await this.loadEditable(actor, groupId);
     if (group.status === GroupStatus.RUNNING) throw new ConflictException(AcademicsErrors.GROUP_NOT_READY);
     if (sessions.length === 0) {
       const fromCourses = this.totalOf(group.courses ?? []);
@@ -172,11 +193,15 @@ export class GroupCurriculumService {
       return this.state.syncReadiness(group._id);
     }
     const planned = sessions
-      .map(({ date, startTime, durationMinutes }) => {
+      .map(({ date, startTime, durationMinutes, courseId }) => {
         const [hour, minute] = startTime.split(':').map(Number);
         const start = DateTime.fromISO(date, { zone: group.timezone }).set({ hour, minute });
         if (!start.isValid) throw new BadRequestException(AcademicsErrors.INVALID_GROUP_SESSION_RANGE);
-        return { startsAt: start.toUTC().toJSDate(), endsAt: start.plus({ minutes: durationMinutes }).toUTC().toJSDate() };
+        return {
+          startsAt: start.toUTC().toJSDate(),
+          endsAt: start.plus({ minutes: durationMinutes }).toUTC().toJSDate(),
+          ...(courseId ? { courseId: oid(courseId) } : { courseId: null }),
+        };
       })
       .toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
     await this.groupModel.updateOne({ _id: group._id }, { $set: { plannedSessions: planned, totalSessions: planned.length } }).exec();

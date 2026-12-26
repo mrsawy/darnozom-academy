@@ -24,6 +24,7 @@ const expected: [string, string, Actions, Subjects][] = [
   ['removeSupervisorVisit', 'academics.supervisorVisits.remove', Actions.READ, Subjects.SESSION],
   ['submitReport', 'academics.sessions.submitReport', Actions.UPDATE, Subjects.SESSION],
   ['editReport', 'academics.sessions.editReport', Actions.UPDATE, Subjects.SESSION],
+  ['saveSupervisorReport', 'academics.sessions.saveSupervisorReport', Actions.READ, Subjects.SESSION],
   ['join', 'academics.sessions.join', Actions.READ, Subjects.SESSION],
   ['heartbeat', 'academics.sessions.heartbeat', Actions.READ, Subjects.SESSION],
   ['leave', 'academics.sessions.leave', Actions.READ, Subjects.SESSION],

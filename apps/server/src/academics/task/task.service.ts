@@ -9,9 +9,10 @@ import { Task } from './entities/task.entity';
 import { User } from 'src/user/entities/user.entity';
 import { TaskLean, TaskView } from './task.types';
 import { FindTasksPayload } from './dto/task.dto';
+import { GROUP_LABEL_FIELDS, GROUP_LABEL_POPULATE, groupLabel, type GroupLabelSource } from 'src/academics/group/group-label';
 
 const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
-const isManager = (actor: AcademicsActor) => hasRole(actor, Roles.MANAGER) || hasRole(actor, Roles.OWNER);
+const isManager = (actor: AcademicsActor) => hasRole(actor, Roles.MANAGER);
 
 type GroupForTask = ReadinessInput & { _id: Types.ObjectId; name: string };
 
@@ -23,7 +24,7 @@ export class TaskService {
     @InjectModel(User.name) private readonly userModel: Model<User>
   ) {}
 
-  /** The caller's queue: their own tasks, plus the manager queue when they hold MANAGER or OWNER. */
+  /** The caller's queue: their own tasks, plus the manager queue when they hold MANAGER. */
   async findMine(actor: AcademicsActor, query: FindTasksPayload): Promise<TaskView[]> {
     const or: FilterQuery<Task>[] = [{ assigneeId: oid(actor._id) }];
     if (isManager(actor)) or.push({ assigneeId: null });
@@ -63,7 +64,7 @@ export class TaskService {
 
     const mine = task.assigneeId != null && String(task.assigneeId) === actor._id;
     const managerQueue = task.assigneeId == null && isManager(actor);
-    // Oversight roles (super admin, admin, owner, manager) may close any task.
+    // Oversight roles (super admin, admin, manager) may close any task.
     if (!mine && !managerQueue && !hasAnyRole(actor, TASK_OVERSIGHT_ROLES)) throw new ForbiddenException(AcademicsErrors.TASK_NOT_ASSIGNED_TO_YOU);
 
     const group = await this.groupModel.findOne({ _id: task.groupId }).lean<GroupForTask>().exec();
@@ -86,14 +87,15 @@ export class TaskService {
     if (tasks.length === 0) return [];
     const groups = await this.groupModel
       .find({ _id: { $in: tasks.map((t) => t.groupId) } })
-      .select('_id name coordinatorId')
-      .lean<{ _id: Types.ObjectId; name: string; coordinatorId?: Types.ObjectId | null }[]>()
+      .select(`_id ${GROUP_LABEL_FIELDS}`)
+      .populate(GROUP_LABEL_POPULATE)
+      .lean<(GroupLabelSource & { _id: Types.ObjectId })[]>()
       .exec();
     const byGroup = new Map(groups.map((g) => [String(g._id), g]));
 
     const userIds = [
       ...new Set(
-        [...tasks.map((t) => t.assigneeId), ...groups.map((g) => g.coordinatorId ?? null)]
+        tasks.map((t) => t.assigneeId)
           .filter((id): id is Types.ObjectId => id != null)
           .map(String)
       ),
@@ -113,9 +115,8 @@ export class TaskService {
       const group = byGroup.get(String(t.groupId));
       return {
         ...t,
-        groupName: group?.name ?? '',
+        groupName: groupLabel(group),
         assigneeName: nameOf(t.assigneeId),
-        coordinatorName: nameOf(group?.coordinatorId),
       };
     });
   }

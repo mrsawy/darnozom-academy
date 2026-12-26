@@ -23,6 +23,7 @@ import { SessionPresence } from '../session/entities/session-presence.entity';
 import { Session } from '../session/entities/session.entity';
 import { SupervisionEvaluation } from '../supervision/entities/supervision-evaluation.entity';
 import { TeacherOverviewPayload } from './dto/teacher.dto';
+import { GROUP_LABEL_FIELDS, GROUP_LABEL_POPULATE, groupLabel, type GroupLabelSource } from 'src/academics/group/group-label';
 
 const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 const SESSION_LIMIT = 1000;
@@ -92,8 +93,9 @@ export class TeacherOverviewService {
     const [groups, sessions, evaluations] = await Promise.all([
       this.groupModel
         .find(withNotDeletedFilter({ organizationId, teacherId }))
-        .select('_id name status students')
-        .lean<{ _id: Types.ObjectId; name: string; status: string; students?: { status?: GroupStudentStatus }[] }[]>()
+        .select(`_id ${GROUP_LABEL_FIELDS} status students`)
+        .populate(GROUP_LABEL_POPULATE)
+        .lean<(GroupLabelSource & { _id: Types.ObjectId; status: string; students?: { status?: GroupStudentStatus }[] })[]>()
         .exec(),
       this.sessionModel
         .find(sessionFilter)
@@ -119,7 +121,7 @@ export class TeacherOverviewService {
       .lean<{ sessionId: Types.ObjectId; firstJoinedAt: Date; lastSeenAt: Date; segments: PresenceSegment[] }[]>()
       .exec();
     const presenceOf = new Map(presence.map((row) => [String(row.sessionId), row]));
-    const groupName = new Map(groups.map((g) => [String(g._id), g.name]));
+    const groupName = new Map(groups.map((g) => [String(g._id), groupLabel(g)]));
 
     return {
       teacher: {
@@ -131,7 +133,7 @@ export class TeacherOverviewService {
       },
       groups: groups.map((g) => ({
         id: String(g._id),
-        name: g.name,
+        name: groupLabel(g),
         status: g.status,
         activeStudents: (g.students ?? []).filter((s) => s.status !== GroupStudentStatus.WITHDRAWN).length,
       })),

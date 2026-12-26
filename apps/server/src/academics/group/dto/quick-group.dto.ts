@@ -5,9 +5,6 @@ import { GroupScheduleDto } from './group.dto';
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
 export class QuickGroupDto extends GroupScheduleDto {
-  @Transform(trimmed)
-  declare name: string;
-
   @IsOptional()
   @IsMongoId()
   programId?: string;

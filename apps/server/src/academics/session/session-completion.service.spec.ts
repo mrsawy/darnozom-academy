@@ -12,7 +12,7 @@ const GROUP = id(10);
 const SESSION = id(11);
 const A = id(2);
 const B = id(3);
-const actor: AcademicsActor = { _id: String(id(90)), organizationId: String(ORG), roleName: Roles.COORDINATOR, additionalRoles: [] };
+const actor: AcademicsActor = { _id: String(id(90)), organizationId: String(ORG), roleName: Roles.MANAGER, additionalRoles: [] };
 const START = new Date('2026-10-12T14:00:00Z');
 const END = new Date('2026-10-12T15:00:00Z');
 

@@ -10,6 +10,7 @@ import { Group } from './entities/group.entity';
 import { Level } from '../level/entities/level.entity';
 import { AgeRange } from 'src/age-range/entities/age-range.entity';
 import { GroupAgeRange, GroupLean, GroupView } from './group.types';
+import { GROUP_LABEL_FIELDS, GROUP_LABEL_POPULATE, groupLabel } from './group-label';
 import { TaskClosingService } from '../task/task-closing.service';
 import { FamilyPaymentStatusService } from 'src/billing/status/family-payment-status.service';
 
@@ -73,10 +74,23 @@ export class GroupStateService {
     return (group.startDate?.getTime() ?? null) !== (target?.getTime() ?? null);
   }
 
+  /** The group's label; looks the program and level names up only when the query did not populate them. */
+  async labelOf(group: GroupLean): Promise<string> {
+    if (group.program !== undefined || group.level !== undefined) return groupLabel(group);
+    const found = await this.groupModel
+      .findOne({ _id: group._id })
+      .select(GROUP_LABEL_FIELDS)
+      .populate(GROUP_LABEL_POPULATE)
+      .lean<GroupLean | null>()
+      .exec();
+    return groupLabel(found ?? group);
+  }
+
   async toView(group: GroupLean): Promise<GroupView> {
     const derived = await this.withDerivedPaymentStatus(group);
     return {
       ...derived,
+      label: await this.labelOf(group),
       startDate: await this.effectiveStartDate(group),
       ageRanges: await this.ageRangesForLevel(group.levelId),
       readiness: computeReadiness(derived),
@@ -112,7 +126,7 @@ export class GroupStateService {
     // The single point sub-project 1 calls after every readiness-affecting write, so no caller
     // needs to know pre-start tasks exist.
     await this.taskClosing.closeDoneItems(derived, new Date());
-    if (!shouldRevertToForming(derived.status, readiness.ready)) return { ...derived, startDate, readiness };
+    if (!shouldRevertToForming(derived.status, readiness.ready)) return { ...derived, label: await this.labelOf(group), startDate, readiness };
 
     await this.groupModel
       .updateOne(
@@ -125,6 +139,6 @@ export class GroupStateService {
         }
       )
       .exec();
-    return { ...derived, startDate, status: GroupStatus.FORMING, readiness };
+    return { ...derived, label: await this.labelOf(group), startDate, status: GroupStatus.FORMING, readiness };
   }
 }

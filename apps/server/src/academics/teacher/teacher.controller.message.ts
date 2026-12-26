@@ -16,7 +16,7 @@ export class TeacherControllerMessage {
 
   /**
    * READ SESSION is held by teachers and every pedagogical role; the service then allows only the teacher
-   * themself or pedagogical staff (INSTRUCTOR_REPORT is not held by supervisors or coordinators).
+   * themself or pedagogical staff (INSTRUCTOR_REPORT is not held by supervisors).
    */
   @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.SESSION })
   @MessagePattern('academics.teachers.overview')

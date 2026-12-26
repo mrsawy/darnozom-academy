@@ -153,8 +153,8 @@ export class UserControllerMessage {
     const { country, ...payload } = user;
     const ability = context.userAbility;
     const assignsStaff = ![Roles.STUDENT, Roles.PARENT, Roles.INSTRUCTOR].includes(payload.roleName);
-    const assignsOrganizationLead = [Roles.SUPER_ADMIN, Roles.OWNER].includes(payload.roleName);
-    const isOrganizationLead = [Roles.SUPER_ADMIN, Roles.OWNER].includes(context.userPayload.roleName);
+    const assignsOrganizationLead = [Roles.SUPER_ADMIN].includes(payload.roleName);
+    const isOrganizationLead = [Roles.SUPER_ADMIN].includes(context.userPayload.roleName);
     if (
       payload.roleName === Roles.GUEST ||
       payload.roleName === Roles.PLATFORM_ADMIN ||

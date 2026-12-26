@@ -1,6 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { Resend } from 'resend';
+import { Injectable } from '@nestjs/common';
+import { MailClient } from 'src/mail/mail.client';
 import {
   INotificationStrategy,
   NotificationChannel,
@@ -11,86 +10,29 @@ import {
 @Injectable()
 export class EmailNotificationStrategy implements INotificationStrategy {
   readonly channel = NotificationChannel.EMAIL;
-  readonly providerName = 'resend';
-  private readonly logger = new Logger(EmailNotificationStrategy.name);
-  private readonly resend: Resend | null = null;
-  private readonly fromEmail: string;
+  readonly providerName = 'brevo';
 
-  constructor(private readonly configService: ConfigService) {
-    const apiKey = this.configService.get<string>('RESEND_API_KEY');
-    if (apiKey) {
-      this.resend = new Resend(apiKey);
-    }
-    this.fromEmail = this.configService.get<string>('EMAIL_FROM') ?? 'noreply@darnozomlms.com';
-  }
+  constructor(private readonly mailClient: MailClient) {}
 
   isConfigured(): boolean {
-    return Boolean(this.resend);
+    return this.mailClient.isConfigured();
   }
 
   async send(payload: NotificationMessagePayload): Promise<NotificationSendResult> {
+    const base = { channel: this.channel, provider: this.providerName, timestamp: new Date() };
     const to = payload.recipient.email;
-    if (!to) {
-      return {
-        success: false,
-        channel: this.channel,
-        provider: this.providerName,
-        error: 'Recipient email is missing',
-        timestamp: new Date(),
-      };
-    }
+    if (!to) return { ...base, success: false, error: 'Recipient email is missing' };
 
-    if (!this.resend) {
-      this.logger.warn(`EmailNotificationStrategy: RESEND_API_KEY not configured. Mocking email to ${to}: ${payload.subject}`);
-      return {
-        success: true,
-        channel: this.channel,
-        provider: this.providerName,
-        messageId: `mock-email-${Date.now()}`,
-        timestamp: new Date(),
-      };
-    }
-
-    try {
-      const subject = payload.subject || 'Notification from DarNozom';
-      const html = payload.html || `<p>${payload.content ?? ''}</p>`;
-
-      const { data, error } = await this.resend.emails.send({
-        from: this.fromEmail,
-        to,
-        subject,
-        html,
-      });
-
-      if (error) {
-        this.logger.error(`Resend API error sending email to ${to}:`, error);
-        return {
-          success: false,
-          channel: this.channel,
-          provider: this.providerName,
-          error: error.message || 'Resend API rejected email',
-          timestamp: new Date(),
-        };
-      }
-
-      this.logger.log(`Email successfully sent to ${to} (id: ${data?.id})`);
-      return {
-        success: true,
-        channel: this.channel,
-        provider: this.providerName,
-        messageId: data?.id,
-        timestamp: new Date(),
-      };
-    } catch (err: unknown) {
-      const errMsg = err instanceof Error ? err.message : String(err);
-      this.logger.error(`Failed to send email to ${to}: ${errMsg}`);
-      return {
-        success: false,
-        channel: this.channel,
-        provider: this.providerName,
-        error: errMsg,
-        timestamp: new Date(),
-      };
-    }
+    const tags = Array.isArray(payload.metadata?.tags) ? (payload.metadata.tags as string[]) : undefined;
+    const result = await this.mailClient.send({
+      to: { email: to, name: payload.recipient.name },
+      subject: payload.subject || 'Islam Leaders Academy',
+      html: payload.html || `<p>${payload.content ?? ''}</p>`,
+      text: payload.content,
+      tags,
+    });
+    return result.ok
+      ? { ...base, success: true, messageId: result.messageId ?? (result.mocked ? `mock-email-${Date.now()}` : undefined) }
+      : { ...base, success: false, error: result.error };
   }
 }

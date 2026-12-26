@@ -8,7 +8,7 @@ import { SessionCourseService } from './session-course.service';
 const ORG = '64b0000000000000000000bb';
 const teacherId = '64b0000000000000000000a1';
 const teacher: AcademicsActor = { _id: teacherId, organizationId: ORG, roleName: Roles.INSTRUCTOR, additionalRoles: [] };
-const owner: AcademicsActor = { _id: '64b0000000000000000000a5', organizationId: ORG, roleName: Roles.OWNER, additionalRoles: [] };
+const editor: AcademicsActor = { _id: '64b0000000000000000000a5', organizationId: ORG, roleName: Roles.ADMIN, additionalRoles: [] };
 const stranger: AcademicsActor = { _id: '64b0000000000000000000a9', organizationId: ORG, roleName: Roles.INSTRUCTOR, additionalRoles: [] };
 const sessionId = new Types.ObjectId('64b000000000000000000055');
 const groupId = new Types.ObjectId('64b000000000000000000011');
@@ -52,9 +52,9 @@ describe('SessionCourseService.setCourse', () => {
     expect(sessionModel.updateOne.mock.calls[0][1]).toEqual({ $set: { courseId: B, courseManuallySet: true } });
   });
 
-  it('lets a group editor such as the owner do the same', async () => {
+  it('lets a group editor such as an admin do the same', async () => {
     const { service, sessionModel } = setup();
-    await service.setCourse(owner, String(sessionId), String(A));
+    await service.setCourse(editor, String(sessionId), String(A));
     expect(sessionModel.updateOne).toHaveBeenCalled();
   });
 

@@ -13,6 +13,7 @@ interface MockDoc {
   baseAmount?: number;
   total?: number;
   bonuses?: { amount: number; reason: string; addedBy: Types.ObjectId; addedAt: Date }[];
+  deductions?: { amount: number; reason: string; addedBy: Types.ObjectId; addedAt: Date }[];
   approvedBy?: Types.ObjectId;
   approvedAt?: Date;
   paidAmount?: number;
@@ -96,12 +97,12 @@ describe('PayrollService', () => {
       currency: Currency.USD,
       ...over,
     });
-    const group = { _id: groupId, name: 'Tajweed A', students: [{ studentId: new Types.ObjectId(), status: GroupStudentStatus.ACTIVE }] };
+    const group = { _id: groupId, program: { name: 'Tajweed A' }, students: [{ studentId: new Types.ObjectId(), status: GroupStudentStatus.ACTIVE }] };
 
     beforeEach(() => {
       payStatementModel.findOne.mockResolvedValue(null);
       sessionModel.find.mockResolvedValue([]);
-      groupModel.find.mockResolvedValue([group]);
+      groupModel.find.mockReturnValue({ populate: () => Promise.resolve([group]) });
       payStatementModel.create.mockImplementation((doc: unknown) => Promise.resolve(doc));
     });
 
@@ -154,7 +155,7 @@ describe('PayrollService', () => {
 
     it('sums one line per group into a single statement for the teacher', async () => {
       const otherGroupId = new Types.ObjectId();
-      groupModel.find.mockResolvedValue([group, { _id: otherGroupId, name: 'Hifz B', students: [] }]);
+      groupModel.find.mockReturnValue({ populate: () => Promise.resolve([group, { _id: otherGroupId, program: { name: 'Hifz B' }, students: [] }]) });
       ruleService.effectiveForMonth.mockResolvedValue([
         rule(),
         rule({ groupId: otherGroupId, model: GroupPayModel.FIXED_PER_SUBSCRIPTION, rate: 10 }),
@@ -202,6 +203,57 @@ describe('PayrollService', () => {
       expect(existingDraft.total).toBe(1200); // 1000 base + 200 bonus
       expect(existingDraft.bonuses).toEqual(existingBonuses);
       expect(existingDraft.save).toHaveBeenCalled();
+    });
+  });
+
+  describe('addDeduction', () => {
+    const draft = (extra: Partial<MockDoc> = {}): MockDoc => ({
+      _id: statementId,
+      organizationId: orgId,
+      status: PayStatementStatus.DRAFT,
+      baseAmount: 500,
+      bonuses: [{ amount: 100, reason: '', addedBy: new Types.ObjectId(), addedAt: new Date() }],
+      total: 600,
+      save: jest.fn().mockImplementation(function (this: MockDoc) {
+        return Promise.resolve(this);
+      }),
+      ...extra,
+    });
+
+    it('records the deduction and lowers the total', async () => {
+      const statement = draft();
+      payStatementModel.findById.mockResolvedValue(statement);
+
+      const result = await service.addDeduction(statementId.toString(), { amount: 150, reason: ' Late ' }, accountantActor._id);
+
+      expect(result.deductions).toHaveLength(1);
+      expect(result.deductions?.[0].amount).toBe(150);
+      expect(result.deductions?.[0].reason).toBe('Late');
+      expect(result.total).toBe(450);
+      expect(statement.save).toHaveBeenCalled();
+    });
+
+    it('rejects a deduction that would take the total below zero', async () => {
+      const statement = draft();
+      payStatementModel.findById.mockResolvedValue(statement);
+
+      await expect(service.addDeduction(statementId.toString(), { amount: 601 }, accountantActor._id)).rejects.toThrow(
+        PayrollErrors.DEDUCTION_EXCEEDS_TOTAL
+      );
+      expect(statement.save).not.toHaveBeenCalled();
+    });
+
+    it('rejects a non-positive amount', async () => {
+      await expect(service.addDeduction(statementId.toString(), { amount: 0 }, accountantActor._id)).rejects.toThrow(
+        PayrollErrors.DEDUCTION_AMOUNT_INVALID
+      );
+    });
+
+    it('throws when the statement does not exist', async () => {
+      payStatementModel.findById.mockResolvedValue(null);
+      await expect(service.addDeduction(statementId.toString(), { amount: 10 }, accountantActor._id)).rejects.toThrow(
+        PayrollErrors.STATEMENT_NOT_FOUND
+      );
     });
   });
 

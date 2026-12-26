@@ -3,7 +3,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { AcademicsErrors, SessionStatus } from '@darnozom/shared-types';
 import { AcademicsActor } from '../common/actor';
-import { checkReportEditable, checkReportOpen, missingAttendance, validateEvaluations } from '../domain/session-rules';
+import { checkReportEditable, checkReportOpen, checkSupervisorReportOpen, missingAttendance, validateEvaluations } from '../domain/session-rules';
+import { canEvaluate } from '../supervision/supervision-rules';
 import { ReportDto } from './dto/session.dto';
 import { Session } from './entities/session.entity';
 import { SessionCompletionService } from './session-completion.service';
@@ -86,6 +87,38 @@ export class SessionReportService {
       submittedAt: existing.submittedAt,
     };
     await this.sessionModel.updateOne({ _id: session._id, status: SessionStatus.COMPLETED }, { $set: { report } }).exec();
+    return this.state.reload(session._id, now);
+  }
+
+  /**
+   * The group's supervisor, or an admin or manager (see canEvaluate), writes their own report on the session once it has started.
+   * One report per author: saving again replaces the text and keeps the first submission time.
+   */
+  async saveSupervisorReport(actor: AcademicsActor, id: string, text: string, now: Date = new Date()): Promise<SessionView> {
+    const session = await this.state.loadInOrg(actor, id);
+    if (String(session.teacherId) === actor._id) throw new ForbiddenException(AcademicsErrors.NOT_GROUP_SUPERVISOR);
+    const supervisorId = await this.state.supervisorIdOf(session.groupId);
+    if (!canEvaluate(actor, { supervisorId })) throw new ForbiddenException(AcademicsErrors.NOT_GROUP_SUPERVISOR);
+    const openError = checkSupervisorReportOpen(session, now);
+    if (openError) throw new ConflictException(openError);
+    const trimmed = text.trim();
+    if (!trimmed) throw new BadRequestException(AcademicsErrors.REPORT_INVALID);
+
+    const authorId = oid(actor._id);
+    const updated = await this.sessionModel
+      .updateOne(
+        { _id: session._id, 'supervisorReports.authorId': authorId },
+        { $set: { 'supervisorReports.$.text': trimmed, 'supervisorReports.$.updatedAt': now } }
+      )
+      .exec();
+    if (updated.matchedCount === 0) {
+      await this.sessionModel
+        .updateOne(
+          { _id: session._id, 'supervisorReports.authorId': { $ne: authorId } },
+          { $push: { supervisorReports: { authorId, text: trimmed, submittedAt: now, updatedAt: now } } }
+        )
+        .exec();
+    }
     return this.state.reload(session._id, now);
   }
 }

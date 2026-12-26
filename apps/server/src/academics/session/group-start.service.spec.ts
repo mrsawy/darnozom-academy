@@ -6,7 +6,7 @@ import { AcademicsActor } from '../common/actor';
 import { GroupStartService } from './group-start.service';
 
 const ORG = new Types.ObjectId('64b0000000000000000000bb');
-const actor: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: String(ORG), roleName: Roles.COORDINATOR, additionalRoles: [] };
+const actor: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: String(ORG), roleName: Roles.MANAGER, additionalRoles: [] };
 const groupId = new Types.ObjectId('64b000000000000000000011');
 const courseA = new Types.ObjectId('64b0000000000000000000c1');
 const courseB = new Types.ObjectId('64b0000000000000000000c2');

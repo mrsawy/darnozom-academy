@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import mongoose from 'mongoose';
 import {
   AccessType,
+  AttendanceStatus,
   type EnrollmentTrendSeriesPoint,
   type LearningActivityPoint,
   type OrganizationDashboardReports,
@@ -406,6 +407,33 @@ export class ReportsAggregationService {
       excused += a.excused ?? 0;
     }
 
+    return this.attendanceSlices(attended, absent, late, excused);
+  }
+
+  /** One student's own marks across group sessions (the caller passes held sessions only). */
+  buildGroupSessionAttendanceDistribution(
+    sessions: { attendance?: { studentId: unknown; status: AttendanceStatus }[] }[],
+    studentId: string
+  ): ReportsPieSlice[] {
+    const tally: Record<AttendanceStatus, number> = {
+      [AttendanceStatus.PRESENT]: 0,
+      [AttendanceStatus.LATE]: 0,
+      [AttendanceStatus.EXCUSED]: 0,
+      [AttendanceStatus.ABSENT]: 0,
+    };
+    for (const session of sessions) {
+      const own = (session.attendance ?? []).find((row) => String(row.studentId) === studentId);
+      if (own) tally[own.status] += 1;
+    }
+    return this.attendanceSlices(
+      tally[AttendanceStatus.PRESENT],
+      tally[AttendanceStatus.ABSENT],
+      tally[AttendanceStatus.LATE],
+      tally[AttendanceStatus.EXCUSED]
+    );
+  }
+
+  private attendanceSlices(attended: number, absent: number, late: number, excused: number): ReportsPieSlice[] {
     const counts = new Map<string, number>([
       ['attended', attended],
       ['absent', absent],

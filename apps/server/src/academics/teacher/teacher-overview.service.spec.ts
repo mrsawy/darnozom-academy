@@ -21,7 +21,7 @@ function setup(user: unknown = DEFAULT_USER) {
     find: jest
       .fn()
       .mockReturnValue(
-        mockQuery([{ _id: GROUP, name: 'Group A', status: 'RUNNING', students: [{ studentId: id(2) }, { studentId: id(3), status: 'WITHDRAWN' }] }])
+        mockQuery([{ _id: GROUP, program: { name: 'Group A' }, status: 'RUNNING', students: [{ studentId: id(2) }, { studentId: id(3), status: 'WITHDRAWN' }] }])
       ),
   };
   const sessionModel = {

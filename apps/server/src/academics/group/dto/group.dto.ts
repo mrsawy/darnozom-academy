@@ -8,7 +8,6 @@ import {
   IsEnum,
   IsInt,
   IsMongoId,
-  IsNotEmpty,
   IsOptional,
   IsString,
   IsUrl,
@@ -42,11 +41,6 @@ export class ScheduleSlotDto {
 }
 
 export class GroupScheduleDto {
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(120)
-  name!: string;
-
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(14)
@@ -153,6 +147,11 @@ export class PlannedSessionEditDto {
   @Min(15)
   @Max(480)
   durationMinutes!: number;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsMongoId()
+  courseId?: string | null;
 }
 
 /** Replaces the plan of a group that has not started; an empty list goes back to the weekly schedule. */
@@ -186,12 +185,6 @@ export class UpdateGroupDto {
   @IsOptional()
   @IsMongoId()
   levelId?: string;
-
-  @OptionalNonNull()
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(120)
-  name?: string;
 
   @OptionalNonNull()
   @IsArray()
@@ -239,12 +232,6 @@ export class UpdateGroupDto {
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsMongoId()
-  coordinatorId?: string | null;
-
-  /** null vacates the seat */
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsMongoId()
   supervisorId?: string | null;
 }
 
@@ -281,6 +268,83 @@ export class FindGroupsPayload {
   @IsOptional()
   @IsMongoId()
   childId?: string;
+}
+
+/** One page of the admin groups table; every filter, including the text search, runs in the database. */
+export class FindGroupsPagePayload extends FindGroupsPayload {
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(6)
+  dayOfWeek?: number;
+
+  // Multi-value filters: a group matches when it satisfies ANY value of one filter, and ALL the filters set.
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsMongoId({ each: true })
+  programIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsMongoId({ each: true })
+  levelIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsMongoId({ each: true })
+  courseIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsEnum(GroupStatus, { each: true })
+  statuses?: GroupStatus[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsMongoId({ each: true })
+  teacherIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(7)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(6, { each: true })
+  dayOfWeeks?: number[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsMongoId({ each: true })
+  studentIds?: string[];
+}
+
+export class SearchGroupStudentsPayload {
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
 }
 
 export class CancelGroupPayload {

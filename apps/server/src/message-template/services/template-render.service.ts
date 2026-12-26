@@ -40,7 +40,7 @@ export class TemplateRenderService {
       if (!inGroup) throw new ForbiddenException(MessageTemplateErrors.STUDENT_NOT_IN_GROUP);
     }
 
-    const groupAny = group as unknown as { teacherId?: unknown; startDate?: Date; name?: string };
+    const groupAny = group as unknown as { teacherId?: unknown; startDate?: Date };
     const courseIds = (group.courses ?? []).toSorted((a, b) => a.order - b.order).map((entry) => entry.courseId);
     const [level, courses, teacher] = await Promise.all([
       this.levelModel.findById(group.levelId).lean<{ name: string } | null>().exec(),
@@ -63,7 +63,7 @@ export class TemplateRenderService {
       : '';
 
     const values: Record<string, string | undefined> = {
-      groupName: groupAny.name,
+      groupName: level?.name,
       // The group's courses, in curriculum order.
       courseName:
         courseIds

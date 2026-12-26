@@ -10,9 +10,7 @@ describe('ROLE_SEED_DEFINITIONS', () => {
   it('seeds every concept role', () => {
     const names = ROLE_SEED_DEFINITIONS.map((r) => r.name);
     for (const role of [
-      Roles.OWNER,
       Roles.MANAGER,
-      Roles.COORDINATOR,
       Roles.SUPERVISOR,
       Roles.CONTENT_OFFICER,
       Roles.SHARIA_REVIEWER,
@@ -26,8 +24,8 @@ describe('ROLE_SEED_DEFINITIONS', () => {
     }
   });
 
-  it('gives OWNER full access like ADMIN (deviation D5)', () => {
-    expect(has(Roles.OWNER, Actions.MANAGE, Subjects.ALL)).toBe(true);
+  it('does not seed an OWNER role', () => {
+    expect(ROLE_SEED_DEFINITIONS.map((seed) => seed.name as string)).not.toContain('OWNER');
   });
 
   it('gives MANAGER academics management and billing read', () => {
@@ -38,10 +36,8 @@ describe('ROLE_SEED_DEFINITIONS', () => {
     expect(has(Roles.MANAGER, Actions.READ, Subjects.BILLING)).toBe(true);
   });
 
-  it('gives COORDINATOR group management but read-only structure', () => {
-    expect(has(Roles.COORDINATOR, Actions.MANAGE, Subjects.GROUP)).toBe(true);
-    expect(has(Roles.COORDINATOR, Actions.READ, Subjects.PROGRAM)).toBe(true);
-    expect(has(Roles.COORDINATOR, Actions.MANAGE, Subjects.PROGRAM)).toBe(false);
+  it('no longer seeds a COORDINATOR role', () => {
+    expect(ROLE_SEED_DEFINITIONS.map((seed) => seed.name as string)).not.toContain('COORDINATOR');
   });
 
   it('keeps SUPERVISOR read-only except for tasks, and ACCOUNTANT on billing and family payments', () => {
@@ -97,8 +93,8 @@ describe('ROLE_SEED_DEFINITIONS', () => {
     expect([...GROUP_EDITOR_ROLES].toSorted()).toEqual(seeded);
   });
 
-  it('lets the coordinator, the supervisor and the manager read and update tasks', () => {
-    for (const role of [Roles.COORDINATOR, Roles.SUPERVISOR, Roles.MANAGER]) {
+  it('lets the supervisor and the manager read and update tasks', () => {
+    for (const role of [Roles.SUPERVISOR, Roles.MANAGER]) {
       expect(has(role, Actions.READ, Subjects.TASK)).toBe(true);
       expect(has(role, Actions.UPDATE, Subjects.TASK)).toBe(true);
     }
@@ -118,7 +114,6 @@ describe('ROLE_SEED_DEFINITIONS', () => {
   it('seeds SESSION permissions: teachers update, staff manage, others read', () => {
     expect(has(Roles.INSTRUCTOR, Actions.READ, Subjects.SESSION)).toBe(true);
     expect(has(Roles.INSTRUCTOR, Actions.UPDATE, Subjects.SESSION)).toBe(true);
-    expect(has(Roles.COORDINATOR, Actions.MANAGE, Subjects.SESSION)).toBe(true);
     expect(has(Roles.MANAGER, Actions.MANAGE, Subjects.SESSION)).toBe(true);
     for (const role of [Roles.SUPERVISOR, Roles.ACCOUNTANT, Roles.PARENT, Roles.STUDENT]) {
       expect({ role, read: has(role, Actions.READ, Subjects.SESSION) }).toEqual({ role, read: true });
@@ -127,7 +122,7 @@ describe('ROLE_SEED_DEFINITIONS', () => {
     expect(has(Roles.CONTENT_OFFICER, Actions.READ, Subjects.SESSION)).toBe(false);
   });
 
-  it('lets the supervisor, the manager and the owner manage session evaluations', () => {
+  it('lets the supervisor and the manager manage session evaluations', () => {
     for (const role of [Roles.SUPERVISOR, Roles.MANAGER]) {
       const permissions = ROLE_SEED_DEFINITIONS.find((seed) => seed.name === role)?.permissions ?? [];
       expect(permissions).toContainEqual({ action: Actions.MANAGE, subject: Subjects.SESSION_EVALUATION });
@@ -154,7 +149,7 @@ describe('ROLE_SEED_DEFINITIONS', () => {
     }
   });
 
-  it('lets the accountant and the owner manage billing and family payments', () => {
+  it('lets the accountant manage billing and family payments', () => {
     const permissions = ROLE_SEED_DEFINITIONS.find((seed) => seed.name === Roles.ACCOUNTANT)?.permissions ?? [];
     expect(permissions).toContainEqual({ action: Actions.MANAGE, subject: Subjects.BILLING });
     expect(permissions).toContainEqual({ action: Actions.MANAGE, subject: Subjects.FAMILY_PAYMENT });
@@ -208,8 +203,8 @@ describe('ROLE_SEED_DEFINITIONS', () => {
     }
   });
 
-  it('lets manager, coordinator and accountant manage certificates', () => {
-    for (const role of [Roles.MANAGER, Roles.COORDINATOR, Roles.ACCOUNTANT]) {
+  it('lets manager and accountant manage certificates', () => {
+    for (const role of [Roles.MANAGER, Roles.ACCOUNTANT]) {
       const permissions = ROLE_SEED_DEFINITIONS.find((seed) => seed.name === role)?.permissions ?? [];
       expect(permissions).toContainEqual({ action: Actions.MANAGE, subject: Subjects.CERTIFICATE });
     }
@@ -230,8 +225,8 @@ describe('ROLE_SEED_DEFINITIONS', () => {
     }
   });
 
-  it('lets manager, coordinator and admin manage message templates', () => {
-    for (const role of [Roles.MANAGER, Roles.COORDINATOR, Roles.ADMIN]) {
+  it('lets manager and admin manage message templates', () => {
+    for (const role of [Roles.MANAGER, Roles.ADMIN]) {
       const permissions = ROLE_SEED_DEFINITIONS.find((seed) => seed.name === role)?.permissions ?? [];
       expect(permissions).toContainEqual({ action: Actions.MANAGE, subject: Subjects.MESSAGE_TEMPLATE });
     }

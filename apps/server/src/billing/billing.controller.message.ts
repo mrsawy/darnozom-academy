@@ -20,6 +20,7 @@ import {
   RecordOfflinePaymentPayload,
   RejectPaymentPayload,
   ReviewPaymentPayload,
+  GroupPaymentHistoryPayload,
   ReviewQueueFilterPayload,
   SetPaymentMethodConfigEnabledPayload,
   SubscriptionIdPayload,
@@ -29,6 +30,7 @@ import {
 } from './dto/billing.dto';
 import { LedgerService } from './ledger/ledger.service';
 import { FamilyPaymentService } from './payment/family-payment.service';
+import { GroupPaymentHistoryService } from './payment/group-payment-history.service';
 import { SubscriptionService } from './subscription/subscription.service';
 import { SubscriptionOverviewService } from './subscription/subscription-overview.service';
 import { BillingSettingsService } from './settings/billing-settings.service';
@@ -46,7 +48,8 @@ export class BillingControllerMessage {
     private readonly billingRead: BillingReadService,
     private readonly billingSettings: BillingSettingsService,
     private readonly paymentMethodConfigs: PaymentMethodConfigService,
-    private readonly familyReassign: FamilyReassignService
+    private readonly familyReassign: FamilyReassignService,
+    private readonly paymentHistory: GroupPaymentHistoryService
   ) {}
 
   @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.BILLING })
@@ -139,6 +142,12 @@ export class BillingControllerMessage {
   @MessagePattern('billing.payments.queue')
   reviewQueue(@Payload(new RpcValidationPipe()) payload: ReviewQueueFilterPayload, @Ctx() context: IUserContext) {
     return this.familyPayments.reviewQueue(actorFromContext(context), payload);
+  }
+
+  @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.FAMILY_PAYMENT })
+  @MessagePattern('billing.payments.groupHistory')
+  groupPaymentHistory(@Payload(new RpcValidationPipe()) payload: GroupPaymentHistoryPayload, @Ctx() context: IUserContext) {
+    return this.paymentHistory.list(actorFromContext(context), payload.groupId);
   }
 
   @RequirePermissionsGuard({ action: Actions.MANAGE, subject: Subjects.FAMILY_PAYMENT })

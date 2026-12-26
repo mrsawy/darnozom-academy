@@ -11,6 +11,7 @@ import { PresenceSegment, totalSeconds } from '../domain/presence';
 import { visitTimes } from '../domain/supervisor-visit';
 import { effectiveSessionStatus, redactSession, SessionAudience, statusFilterFor } from '../domain/session-rules';
 import { resolveSessionScope } from '../domain/session-scope';
+import { canWriteSupervisorReport } from '../supervision/supervision-rules';
 import { Group } from '../group/entities/group.entity';
 import { FindSessionsPayload } from './dto/session.dto';
 import { Session } from './entities/session.entity';
@@ -122,6 +123,19 @@ export class SessionQueryService {
     return Object.fromEntries(users.map((u) => [String(u._id), `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim()]));
   }
 
+  /** Adds each supervisor report's author name, so lists (which carry no `people`) can label them. */
+  private nameSupervisorReports(view: SessionView, names: Record<string, string>): SessionView {
+    if (!view.supervisorReports?.length) return view;
+    return { ...view, supervisorReports: view.supervisorReports.map((report) => ({ ...report, authorName: names[String(report.authorId)] ?? '' })) };
+  }
+
+  private rightsFor(actor: AcademicsActor, session: SessionLean, supervisorId: string | null, now: Date): NonNullable<SessionView['rights']> {
+    return {
+      ...attendanceRights({ actor, session, group: { supervisorId }, now }),
+      canWriteSupervisorReport: canWriteSupervisorReport(actor, session, { supervisorId }, now),
+    };
+  }
+
   async findAll(actor: AcademicsActor, query: FindSessionsPayload): Promise<SessionView[]> {
     const now = new Date();
     const resolved = await this.resolveScope(actor, query.childId);
@@ -149,12 +163,13 @@ export class SessionQueryService {
       groupIds.length > 0
         ? await this.groupModel
             .find({ _id: { $in: groupIds.map((id) => oid(id)) } })
-            .select(`_id supervisorId students ${GROUP_LABEL_FIELDS}`)
+            .select(`_id supervisorId students meetingProvider ${GROUP_LABEL_FIELDS}`)
             .populate(GROUP_LABEL_POPULATE)
             .lean<
               (GroupLabelSource & {
                 _id: Types.ObjectId;
                 supervisorId?: Types.ObjectId | null;
+                meetingProvider?: MeetingProvider;
                 students?: { studentId: Types.ObjectId; status?: GroupStudentStatus }[];
               })[]
             >()
@@ -162,9 +177,11 @@ export class SessionQueryService {
         : [];
     const names = new Map(groups.map((g) => [String(g._id), groupLabel(g)]));
     const supervisors = new Map(groups.map((g) => [String(g._id), g.supervisorId ? String(g.supervisorId) : null]));
+    const meetingProviders = new Map(groups.map((g) => [String(g._id), g.meetingProvider]));
     const rosterSizes = new Map(groups.map((g) => [String(g._id), (g.students ?? []).filter((s) => s.status !== GroupStudentStatus.WITHDRAWN).length]));
-    return sessions.map((session) => {
+    const views = sessions.map((session) => {
       const supervisorId = supervisors.get(String(session.groupId)) ?? null;
+      const meetingProvider = meetingProviders.get(String(session.groupId));
       // The change history is heavy and only read on the session page, so lists never carry it.
       const { attendanceLog: _history, ...view } = this.present(session, resolved, actor._id, now, names.get(String(session.groupId)));
       // Class size is for staff (it makes "8 of 10" possible); a family only ever sees their own child.
@@ -172,10 +189,13 @@ export class SessionQueryService {
       return {
         ...view,
         supervisorId,
+        ...(meetingProvider ? { meetingProvider } : {}),
         ...(rosterSize === undefined ? {} : { rosterSize }),
-        rights: attendanceRights({ actor, session, group: { supervisorId }, now }),
+        rights: this.rightsFor(actor, session, supervisorId, now),
       };
     });
+    const authorNames = await this.peopleNames(views.flatMap((view) => (view.supervisorReports ?? []).map((report) => String(report.authorId))));
+    return views.map((view) => this.nameSupervisorReports(view, authorNames));
   }
 
   /** Every presence row of the session. Staff and the session's own teacher only; never families or accountants. */
@@ -238,7 +258,7 @@ export class SessionQueryService {
       .lean<{ program?: { name?: string } | null; level?: { name?: string } | null; schedule?: { dayOfWeek: number; startTime: string }[]; meetingProvider?: MeetingProvider; supervisorId?: Types.ObjectId | null; students?: { studentId: Types.ObjectId; status?: GroupStudentStatus }[] }>()
       .exec();
     const supervisorId = group?.supervisorId ? String(group.supervisorId) : null;
-    const rights = attendanceRights({ actor, session, group: { supervisorId }, now });
+    const rights = this.rightsFor(actor, session, supervisorId, now);
     const presented = this.present(session, resolved, actor._id, now, group ? groupLabel(group) : undefined);
     // The change history is for admins, the group's supervisor and the session's instructor; everyone else gets none of it.
     const { attendanceLog, ...withoutHistory } = presented;
@@ -254,11 +274,12 @@ export class SessionQueryService {
       ...(supervisorId && rights.canSeeSupervisorVisits ? [supervisorId] : []),
       ...view.attendance.map((a) => String(a.studentId)),
       ...(view.report?.evaluations ?? []).map((e) => String(e.studentId)),
+      ...(view.supervisorReports ?? []).map((report) => String(report.authorId)),
       ...(rights.canSeeHistory ? (view.attendanceLog ?? []).flatMap((entry) => [String(entry.by), String(entry.userId)]) : []),
       ...(rights.canSeeSupervisorVisits ? rows.filter((row) => row.role === PresenceRole.SUPERVISOR).map((row) => String(row.userId)) : []),
     ]);
     const presence = this.presenceFor(session, rows, own, resolved);
     const supervisorVisits = rights.canSeeSupervisorVisits ? this.visitsFor(session, rows, view.groupName, people) : undefined;
-    return { ...view, roster, people, presence, ...(supervisorVisits ? { supervisorVisits } : {}), ...(group?.meetingProvider ? { meetingProvider: group.meetingProvider } : {}) };
+    return { ...this.nameSupervisorReports(view, people), roster, people, presence, ...(supervisorVisits ? { supervisorVisits } : {}), ...(group?.meetingProvider ? { meetingProvider: group.meetingProvider } : {}) };
   }
 }

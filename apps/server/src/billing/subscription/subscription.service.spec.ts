@@ -55,10 +55,11 @@ const makeService = (duplicate = false, customFamiliesResolve?: () => Promise<Ma
   const ledger = {
     postCharges: jest.fn(async () => []),
     postSubscriptionAmountChange: jest.fn(async (_input: unknown) => null),
-    reverseSubscription: jest.fn(async (_input: unknown) => null),
+    reverseSubscription: jest.fn(async (_input: unknown) => ({ hadPayments: false })),
   };
-  const service = new SubscriptionService(model as never, groupModel as never, families as never, ledger as never);
-  return { service, model, ledger, created };
+  const events = { emit: jest.fn() };
+  const service = new SubscriptionService(model as never, groupModel as never, families as never, ledger as never, events as never);
+  return { service, model, ledger, events, created };
 };
 
 const fullCourse = {
@@ -226,12 +227,26 @@ describe('SubscriptionService.remove', () => {
     expect(ledger.reverseSubscription.mock.invocationCallOrder[0]).toBeLessThan(model.deleteOne.mock.invocationCallOrder[0]);
   });
 
-  it('keeps the subscription when money was paid against it', async () => {
+  it('keeps it as an ended record when money was paid against it', async () => {
     const { service, model, ledger, created } = makeService();
     await service.create(actor(), fullCourse);
-    ledger.reverseSubscription.mockRejectedValueOnce(new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS));
-    await expect(service.remove(actor(), String(created[0]._id))).rejects.toThrow(new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS));
+    ledger.reverseSubscription.mockResolvedValueOnce({ hadPayments: true });
+    await service.remove(actor(), String(created[0]._id));
     expect(model.deleteOne).not.toHaveBeenCalled();
+    expect(model.updateOne).toHaveBeenCalledWith(
+      expect.objectContaining({ status: BillingSubscriptionStatus.ACTIVE }),
+      { $set: expect.objectContaining({ status: BillingSubscriptionStatus.ENDED }) }
+    );
+  });
+
+  it('tells academics so the student leaves the group', async () => {
+    const { service, events, created } = makeService();
+    await service.create(actor(), fullCourse);
+    await service.remove(actor(), String(created[0]._id));
+    expect(events.emit).toHaveBeenCalledWith(
+      'billing.subscription.removed',
+      { organizationId: String(ORG), groupId: String(GROUP_A), studentId: String(CHILD_A) }
+    );
   });
 
   it('throws not found for a subscription outside the organization', async () => {

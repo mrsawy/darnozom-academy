@@ -11,6 +11,7 @@ import { Task } from './entities/task.entity';
 import { TaskLean } from './task.types';
 import { TaskNotificationService } from './task-notification.service';
 import { TaskUserService } from './task-user.service';
+import { GROUP_LABEL_POPULATE, groupLabel } from '../group/group-label';
 
 const DUPLICATE_KEY = 11_000;
 
@@ -29,6 +30,7 @@ export class TaskGenerationService {
   async run(now: Date): Promise<number> {
     const groups = await this.groupModel
       .find(withNotDeletedFilter({ status: { $in: [GroupStatus.FORMING, GroupStatus.READY_TO_START] } }))
+      .populate(GROUP_LABEL_POPULATE)
       .lean<GroupLean[]>()
       .exec();
     if (groups.length === 0) return 0;
@@ -54,8 +56,8 @@ export class TaskGenerationService {
       .items.filter((item) => !item.done)
       .map((item) => item.key);
 
-    if (group.coordinatorId == null) {
-      // Nobody can receive the tasks, so none are created until a coordinator is assigned.
+    if (group.supervisorId == null) {
+      // Nobody can receive the tasks, so none are created until a supervisor is assigned.
       return 0;
     }
     if (missing.length === 0) return 0;
@@ -78,12 +80,13 @@ export class TaskGenerationService {
         kind: TaskKind.PRE_START_READINESS,
         readinessKey,
         milestoneDays,
-        assigneeId: group.coordinatorId,
-        escalationLevel: 0,
+        // The supervisor owns pre-start tasks (level 1); overdue ones go to the academy's managers.
+        assigneeId: group.supervisorId,
+        escalationLevel: 1,
         dueAt: new Date(now.getTime() + TASK_ESCALATION_HOURS * 3600 * 1000),
         status: TaskStatus.OPEN,
       });
-      await this.notifications.taskAssigned(task as unknown as TaskLean, group.name, [String(group.coordinatorId)]);
+      await this.notifications.taskAssigned(task as unknown as TaskLean, groupLabel(group), [String(group.supervisorId)]);
       return true;
     } catch (error) {
       if ((error as { code?: number }).code !== DUPLICATE_KEY) throw error;

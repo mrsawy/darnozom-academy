@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -284,21 +284,23 @@ export class LedgerService {
   }
 
   /**
-   * Cancels what a subscription still owes so it can be deleted. Refused when any money was paid or
-   * is in flight against it. Nothing is deleted: each unsettled charge gets a reversing ADJUSTMENT,
-   * allocated against it, so the statement still shows the charge and its reversal.
+   * Cancels what a subscription still owes. Whatever was already paid is left alone -- the payment
+   * and its allocation stay on the statement. Nothing is deleted: each unsettled charge gets a
+   * reversing ADJUSTMENT, allocated against it, so the statement still shows the charge and its
+   * reversal. Returns whether any money was paid or is in flight, so the caller knows if the
+   * subscription must be kept as history.
    */
-  async reverseSubscription(input: { organizationId: string; familyId: string; subscriptionId: string; createdBy: string }): Promise<void> {
+  async reverseSubscription(input: { organizationId: string; familyId: string; subscriptionId: string; createdBy: string }): Promise<{ hadPayments: boolean }> {
     const subscriptionId = oid(input.subscriptionId);
 
     const inFlight = await this.paymentModel.exists({
       subscriptionId,
       status: { $nin: [FamilyPaymentState.REJECTED, FamilyPaymentState.FAILED] },
     });
-    if (inFlight) throw new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS);
+    let hadPayments = Boolean(inFlight);
 
     const charges = await this.entryModel.find({ subscriptionId, type: LedgerEntryType.CHARGE }).lean<LedgerEntryLean[]>().exec();
-    if (charges.length === 0) return;
+    if (charges.length === 0) return { hadPayments };
 
     const allocations = await this.allocationModel
       .find({ chargeLedgerEntryId: { $in: charges.map((charge) => charge._id) } })
@@ -310,7 +312,7 @@ export class LedgerService {
         _id: { $in: allocations.map((allocation) => allocation.paymentLedgerEntryId) },
         type: LedgerEntryType.PAYMENT,
       });
-      if (paidFrom) throw new ConflictException(BillingErrors.SUBSCRIPTION_HAS_PAYMENTS);
+      if (paidFrom) hadPayments = true;
     }
 
     const allocatedByCharge = new Map<string, number>();
@@ -338,6 +340,7 @@ export class LedgerService {
       );
     }
     this.announce(input.organizationId, input.familyId, written);
+    return { hadPayments };
   }
 
   /** A credit ADJUSTMENT, with the open charges it cancels allocated against it. */

@@ -9,6 +9,7 @@ import { TeacherAvailability } from '../teacher-availability/entities/teacher-av
 import { Group } from './entities/group.entity';
 import { GroupStateService } from './group-state.service';
 import { GroupLean, GroupView } from './group.types';
+import { GROUP_LABEL_FIELDS, GROUP_LABEL_POPULATE, groupLabel, type GroupLabelSource } from 'src/academics/group/group-label';
 
 const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 const TEACHER_FIELDS = '_id firstName lastName roleName additionalRoles';
@@ -43,8 +44,9 @@ export class GroupTeacherService {
       this.availabilityModel.findOne({ teacherId: teacher._id }).lean<{ timezone: string; slots: AvailabilitySlot[] }>().exec(),
       this.groupModel
         .find({ teacherId: teacher._id, status: { $ne: GroupStatus.CANCELLED }, deletedAt: null, ...(group._id ? { _id: { $ne: group._id } } : {}) })
-        .select('_id name schedule timezone')
-        .lean<{ _id: Types.ObjectId; name: string; schedule: ScheduleSlot[]; timezone: string }[]>()
+        .select(`_id ${GROUP_LABEL_FIELDS} timezone`)
+        .populate(GROUP_LABEL_POPULATE)
+        .lean<(GroupLabelSource & { _id: Types.ObjectId; schedule: ScheduleSlot[]; timezone: string })[]>()
         .exec(),
       Promise.resolve(referenceDate ?? group.startDate ?? new Date()),
     ]);
@@ -54,7 +56,7 @@ export class GroupTeacherService {
       groupTimezone: group.timezone,
       referenceDate: reference,
       availability: availability ? { timezone: availability.timezone, slots: availability.slots } : null,
-      otherGroups: others.map((o) => ({ _id: String(o._id), name: o.name, timezone: o.timezone, schedule: o.schedule })),
+      otherGroups: others.map((o) => ({ _id: String(o._id), name: groupLabel(o), timezone: o.timezone, schedule: o.schedule })),
     });
   }
 

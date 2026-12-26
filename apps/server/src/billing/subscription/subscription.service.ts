@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Model, Types } from 'mongoose';
 import { BillingErrors, BillingSubscriptionStatus, SubscriptionType } from '@darnozom/shared-types';
 import { Group } from '../../academics/group/entities/group.entity';
@@ -8,6 +9,7 @@ import { initialCharges } from '../domain/charge-schedule';
 import { isValidAmountMinor } from '../domain/money';
 import { CreateSubscriptionPayload, UpdateSubscriptionPayload } from '../dto/billing.dto';
 import { BillingSubscription } from '../entities/subscription.entity';
+import { BILLING_SUBSCRIPTION_REMOVED_EVENT, BillingSubscriptionRemovedPayload } from '../events/billing.events';
 import { FamilyService } from '../family/family.service';
 import { LedgerService } from '../ledger/ledger.service';
 
@@ -30,7 +32,8 @@ export class SubscriptionService {
     private readonly subscriptionModel: Model<BillingSubscription>,
     @InjectModel(Group.name) private readonly groupModel: Model<Group>,
     private readonly families: FamilyService,
-    private readonly ledger: LedgerService
+    private readonly ledger: LedgerService,
+    private readonly events: EventEmitter2
   ) {}
 
   async create(actor: BillingActor, dto: CreateSubscriptionPayload): Promise<BillingSubscriptionLean> {
@@ -255,9 +258,10 @@ export class SubscriptionService {
   }
 
   /**
-   * Deletes a subscription nobody has paid into. What it still owes is cancelled by reversing
-   * entries first (the ledger is append-only); if money was paid or is in flight it refuses, and
-   * the subscription can only be ended.
+   * The one way to get rid of a subscription. What it still owes is cancelled by reversing entries
+   * (the ledger is append-only); anything already paid stays as it is. With no money involved the
+   * subscription is deleted, otherwise it is kept as an ended record so the statement still adds up.
+   * The student then leaves the group (see BILLING_SUBSCRIPTION_REMOVED_EVENT).
    */
   async remove(actor: BillingActor, id: string): Promise<{ _id: string }> {
     const subscription = await this.subscriptionModel
@@ -268,15 +272,50 @@ export class SubscriptionService {
       throw new NotFoundException(BillingErrors.SUBSCRIPTION_NOT_FOUND);
     }
 
-    await this.ledger.reverseSubscription({
+    const { hadPayments } = await this.ledger.reverseSubscription({
       organizationId: actor.organizationId,
       familyId: String(subscription.familyId),
       subscriptionId: String(subscription._id),
       createdBy: actor._id,
     });
-    await this.subscriptionModel.deleteOne({ _id: oid(id), organizationId: oid(actor.organizationId) }).exec();
+    const scope = { _id: oid(id), organizationId: oid(actor.organizationId) };
+    if (hadPayments) {
+      // Money was paid, so the record has to stay for the statement. It is simply over.
+      await this.subscriptionModel
+        .updateOne(
+          { ...scope, status: BillingSubscriptionStatus.ACTIVE },
+          { $set: { status: BillingSubscriptionStatus.ENDED, endedAt: new Date() } }
+        )
+        .exec();
+    } else {
+      await this.subscriptionModel.deleteOne(scope).exec();
+    }
+
+    for (const item of subscription.items) {
+      const payload: BillingSubscriptionRemovedPayload = {
+        organizationId: actor.organizationId,
+        groupId: String(item.groupId),
+        studentId: String(item.studentId),
+      };
+      this.events.emit(BILLING_SUBSCRIPTION_REMOVED_EVENT, payload);
+    }
 
     return { _id: String(subscription._id) };
+  }
+
+  /** Removes whatever active subscription a student has in a group. Used when they leave the group. */
+  async removeForStudent(actor: BillingActor, groupId: string, studentId: string): Promise<void> {
+    const active = await this.subscriptionModel
+      .find({
+        organizationId: oid(actor.organizationId),
+        status: BillingSubscriptionStatus.ACTIVE,
+        items: { $elemMatch: { groupId: oid(groupId), studentId: oid(studentId) } },
+      })
+      .lean<BillingSubscriptionLean[]>()
+      .exec();
+    for (const subscription of active) {
+      await this.remove(actor, String(subscription._id));
+    }
   }
 
   private async startDatesFor(groups: GroupForBilling[]): Promise<Map<string, Date>> {

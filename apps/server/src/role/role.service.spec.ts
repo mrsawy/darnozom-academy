@@ -16,6 +16,7 @@ const mockRoleModel = {
 
 const mockUserModel = {
   countDocuments: jest.fn(),
+  updateMany: jest.fn(),
 };
 
 const mockRole = {
@@ -122,14 +123,16 @@ describe('RoleService', () => {
       await expect(service.remove('role-id-123')).rejects.toThrow(ConflictException);
     });
 
-    it('deletes a role when safe', async () => {
-      mockRoleModel.findOne.mockResolvedValue({ ...mockRole, _id: { toString: () => 'role-id-123' } });
-      mockUserModel.countDocuments.mockResolvedValue(0);
+    it('deletes an unprotected role and removes it from its users', async () => {
+      mockRoleModel.findOne.mockResolvedValue({ ...mockRole, name: Roles.HR, _id: { toString: () => 'role-id-123' } });
+      mockUserModel.updateMany.mockResolvedValue({ modifiedCount: 0 });
       mockRoleModel.deleteOne.mockResolvedValue({ deletedCount: 1 });
 
       const result = await service.remove('role-id-123');
 
       expect(result.message).toBeDefined();
+      expect(mockUserModel.updateMany).toHaveBeenCalledWith({ roleName: Roles.HR, deletedAt: null }, expect.anything());
+      expect(mockUserModel.updateMany).toHaveBeenCalledWith({ additionalRoles: Roles.HR }, { $pull: { additionalRoles: Roles.HR } });
     });
   });
 });

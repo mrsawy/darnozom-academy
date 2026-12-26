@@ -35,7 +35,7 @@ describe('DashboardController', () => {
 
   it('getAdminDashboard delegates to service', async () => {
     const ctx = {
-      userPayload: { _id: 'u1', organizationId: 'o1', roleName: 'OWNER', permissions: [] },
+      userPayload: { _id: 'u1', organizationId: 'o1', roleName: 'MANAGER', permissions: [] },
     } as unknown as IUserContext;
     await controller.getAdminDashboard(ctx);
     expect(mockService.getAdminCounts).toHaveBeenCalledWith('u1', 'o1', [], true);

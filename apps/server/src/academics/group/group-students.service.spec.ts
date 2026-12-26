@@ -6,7 +6,7 @@ import { AcademicsActor } from '../common/actor';
 import { GroupStudentsService } from './group-students.service';
 
 const ORG = '64b0000000000000000000bb';
-const staff: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: ORG, roleName: Roles.COORDINATOR, additionalRoles: [] };
+const staff: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: ORG, roleName: Roles.MANAGER, additionalRoles: [] };
 const groupId = new Types.ObjectId('64b000000000000000000011');
 const studentId = '64b000000000000000000055';
 const existingStudent = new Types.ObjectId('64b000000000000000000066');
@@ -27,8 +27,9 @@ function setup() {
     syncReadiness: jest.fn(async (id) => ({ _id: id })),
     toView: jest.fn(async (g) => ({ ...g, readiness: {} })),
   };
-  const service = new GroupStudentsService(groupModel as never, userModel as never, state as never);
-  return { service, groupModel, userModel, state };
+  const subscriptions = { removeForStudent: jest.fn(async () => undefined) };
+  const service = new GroupStudentsService(groupModel as never, userModel as never, state as never, subscriptions as never);
+  return { service, groupModel, userModel, state, subscriptions };
 }
 
 describe('GroupStudentsService', () => {
@@ -156,6 +157,14 @@ describe('GroupStudentsService with withdrawn students', () => {
     groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 1 }));
     await service.removeStudent(staff, String(groupId), String(existingStudent));
     expect(groupModel.updateOne.mock.calls[0][1].$pull).toBeDefined();
+  });
+
+  it('removes the leaving student\'s subscription', async () => {
+    const { service, groupModel, state, subscriptions } = setup();
+    state.loadForWrite.mockResolvedValue(group({ students: [entry(GroupStudentStatus.ACTIVE)] }));
+    groupModel.updateOne.mockReturnValue(mockQuery({ modifiedCount: 1 }));
+    await service.removeStudent(staff, String(groupId), String(existingStudent));
+    expect(subscriptions.removeForStudent).toHaveBeenCalledWith(staff, String(groupId), String(existingStudent));
   });
 
   it('cannot remove a student who is already WITHDRAWN', async () => {

@@ -113,6 +113,10 @@ export class PayStatement extends Document<Types.ObjectId> {
   @Prop({ type: [PayBonusSchema], default: [] })
   bonuses: PayBonus[];
 
+  /** Amounts taken off the statement; same shape as a bonus, subtracted from the total. */
+  @Prop({ type: [PayBonusSchema], default: [] })
+  deductions: PayBonus[];
+
   @Prop({ type: Number, required: true })
   total: number;
 

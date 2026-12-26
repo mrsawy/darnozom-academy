@@ -14,7 +14,6 @@ const COURSE_ID = new Types.ObjectId();
 const makeGroup = (overrides = {}) => ({
   _id: GROUP_ID,
   organizationId: ORG,
-  name: 'Math Group',
   students: [{ studentId: STUDENT_ID, status: 'ACTIVE' }],
   schedule: [{ dayOfWeek: 6, startTime: '17:00', durationMinutes: 60 }],
   timezone: 'Africa/Cairo',
@@ -64,7 +63,7 @@ describe('TemplateRenderService.render', () => {
       String(new Types.ObjectId()),
       { groupId: String(GROUP_ID) }
     );
-    expect(result.text).toContain('Math Group');
+    expect(result.text).toContain('Arabic');
     expect(result.missingVariables).toBeInstanceOf(Array);
   });
 
@@ -191,6 +190,6 @@ describe('TemplateRenderService.render', () => {
     const template = { context: 'GROUP', body: 'انضم إلى {{اسم_المجموعة}} مع {{اسم_المدرس}}' };
     const service = makeService(template, makeGroup(), null, lvl, crs, tch);
     const result = await service.render(actor, 't1', { groupId: String(GROUP_ID), locale: 'ar' });
-    expect(result.text).toBe('انضم إلى Math Group مع Sara T');
+    expect(result.text).toBe('انضم إلى Arabic مع Sara T');
   });
 });

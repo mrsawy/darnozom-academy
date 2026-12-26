@@ -7,12 +7,14 @@ import { Task } from './entities/task.entity';
 import { TaskLean } from './task.types';
 import { TaskNotificationService } from './task-notification.service';
 import { TaskUserService } from './task-user.service';
+import { GROUP_LABEL_FIELDS, GROUP_LABEL_POPULATE, groupLabel } from '../group/group-label';
 
 interface GroupForEscalation {
   _id: Types.ObjectId;
   organizationId: Types.ObjectId;
-  name: string;
-  coordinatorId: Types.ObjectId | null;
+  program?: { name?: string } | null;
+  level?: { name?: string } | null;
+  schedule?: { dayOfWeek: number; startTime: string }[];
   supervisorId: Types.ObjectId | null;
 }
 
@@ -37,7 +39,8 @@ export class TaskEscalationService {
 
     const groups = await this.groupModel
       .find({ _id: { $in: overdue.map((t) => t.groupId) } })
-      .select('_id organizationId name coordinatorId supervisorId')
+      .select(`_id organizationId ${GROUP_LABEL_FIELDS} supervisorId`)
+      .populate(GROUP_LABEL_POPULATE)
       .lean<GroupForEscalation[]>()
       .exec();
     const byId = new Map(groups.map((g) => [String(g._id), g]));
@@ -60,19 +63,21 @@ export class TaskEscalationService {
 
     if (task.escalationLevel >= TASK_MAX_ESCALATION_LEVEL) return false;
 
-    if (task.escalationLevel === 0 && group.coordinatorId != null && String(group.coordinatorId) !== String(task.assigneeId)) {
-      // Seat changed hands; give the new coordinator their own window before escalating.
-      await this.apply(task, { assigneeId: group.coordinatorId, dueAt: nextDue });
-      await this.notifications.taskAssigned(task, group.name, [String(group.coordinatorId)]);
+    if (task.escalationLevel === 1 && group.supervisorId != null && String(group.supervisorId) !== String(task.assigneeId)) {
+      // Seat changed hands; give the new supervisor their own window before escalating.
+      await this.apply(task, { assigneeId: group.supervisorId, dueAt: nextDue });
+      await this.notifications.taskAssigned(task, groupLabel(group), [String(group.supervisorId)]);
       return true;
     }
+
+    // Level 0 only exists on tasks made before the coordinator seat was removed: they move to the supervisor.
 
     const toLevel = task.escalationLevel === 0 && group.supervisorId != null ? 1 : TASK_MAX_ESCALATION_LEVEL;
     const assigneeId = toLevel === 1 ? group.supervisorId : null;
     await this.apply(task, { escalationLevel: toLevel, assigneeId, dueAt: nextDue });
 
     const recipients = toLevel === 1 ? [String(group.supervisorId)] : await this.users.managerIdsInOrg(group.organizationId);
-    await this.notifications.taskEscalated({ ...task, escalationLevel: toLevel }, group.name, recipients);
+    await this.notifications.taskEscalated({ ...task, escalationLevel: toLevel }, groupLabel(group), recipients);
 
     return true;
   }

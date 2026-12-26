@@ -145,6 +145,10 @@ describe('payroll-calculator', () => {
     it('handles empty bonuses', () => {
       expect(calculateTotal(1000, [])).toBe(1000);
     });
+
+    it('subtracts deductions', () => {
+      expect(calculateTotal(1000, [{ amount: 100 }], [{ amount: 250.5 }])).toBe(849.5);
+    });
   });
 
   describe('calculateGroupAmount', () => {

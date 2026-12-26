@@ -6,7 +6,7 @@ import { AcademicsActor } from '../common/actor';
 import { SessionStateService } from './session-state.service';
 
 const ORG = '64b0000000000000000000bb';
-const actor: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: ORG, roleName: Roles.COORDINATOR, additionalRoles: [] };
+const actor: AcademicsActor = { _id: '64b0000000000000000000aa', organizationId: ORG, roleName: Roles.MANAGER, additionalRoles: [] };
 const sessionId = new Types.ObjectId('64b000000000000000000011');
 const groupId = new Types.ObjectId('64b000000000000000000022');
 const a = new Types.ObjectId('64b0000000000000000000a1');

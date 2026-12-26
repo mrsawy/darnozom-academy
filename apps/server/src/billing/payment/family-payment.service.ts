@@ -272,21 +272,23 @@ export class FamilyPaymentService {
    * a mistaken amount is fixed with a ledger adjustment, never by editing this payment.
    */
   async recordOffline(actor: BillingActor, dto: RecordOfflinePaymentPayload): Promise<{ paymentId: string }> {
-    if (!isValidAmountMinor(dto.amountMinor) || dto.amountMinor <= 0) {
-      throw new BadRequestException(BillingErrors.AMOUNT_INVALID);
-    }
-
     const subscription = await this.subscriptionModel
       .findOne({ _id: oid(dto.subscriptionId), organizationId: oid(actor.organizationId) })
       .lean<BillingSubscription | null>()
       .exec();
     if (!subscription) throw new NotFoundException(BillingErrors.SUBSCRIPTION_NOT_FOUND);
 
+    // Recording an in-person payment means the family has paid what they owe, so the amount is the
+    // subscription's outstanding balance unless the caller states one explicitly.
+    const amountMinor = dto.amountMinor ?? (await this.outstandingForSubscription(subscription));
+    if (amountMinor <= 0) throw new BadRequestException(BillingErrors.NOTHING_OUTSTANDING);
+    if (!isValidAmountMinor(amountMinor)) throw new BadRequestException(BillingErrors.AMOUNT_INVALID);
+
     const payment = await this.paymentModel.create({
       organizationId: subscription.organizationId,
       familyId: subscription.familyId,
       method: PAYMENT_METHOD_OFFLINE,
-      amountMinor: dto.amountMinor,
+      amountMinor,
       currency: subscription.currency,
       status: FamilyPaymentState.CONFIRMED,
       payerId: oid(actor._id),
@@ -300,7 +302,7 @@ export class FamilyPaymentService {
       organizationId: String(subscription.organizationId),
       familyId: String(subscription.familyId),
       paymentId: String(payment._id),
-      amountMinor: dto.amountMinor,
+      amountMinor,
       currency: subscription.currency,
       createdBy: actor._id,
       subscriptionId: String(subscription._id),
@@ -314,6 +316,13 @@ export class FamilyPaymentService {
     });
 
     return { paymentId: String(payment._id) };
+  }
+
+  private async outstandingForSubscription(subscription: BillingSubscription): Promise<number> {
+    const open = await this.ledger.openCharges(String(subscription.familyId));
+    return open
+      .filter((charge) => charge.subscriptionId === String(subscription._id) && charge.currency === subscription.currency)
+      .reduce((sum, charge) => sum + Math.max(0, charge.amountMinor - charge.alreadyAllocatedMinor), 0);
   }
 
   private async load(actor: BillingActor, paymentId: string): Promise<FamilyPayment> {

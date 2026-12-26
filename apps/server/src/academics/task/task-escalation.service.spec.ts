@@ -4,7 +4,7 @@ import { TaskEscalationService } from './task-escalation.service';
 
 const ORG = new Types.ObjectId();
 const GROUP = new Types.ObjectId();
-const COORDINATOR = new Types.ObjectId();
+const LEGACY_COORDINATOR = new Types.ObjectId();
 const SUPERVISOR = new Types.ObjectId();
 const NOW = new Date('2026-03-10T12:00:00.000Z');
 const NEXT_DUE = new Date('2026-03-11T12:00:00.000Z');
@@ -15,7 +15,7 @@ const overdueTask = (overrides: Record<string, unknown> = {}) => ({
   groupId: GROUP,
   readinessKey: ReadinessKey.MEETING_LINK,
   milestoneDays: 3,
-  assigneeId: COORDINATOR,
+  assigneeId: LEGACY_COORDINATOR,
   escalationLevel: 0,
   dueAt: new Date('2026-03-09T12:00:00.000Z'),
   status: TaskStatus.OPEN,
@@ -30,10 +30,12 @@ const makeService = (tasks: Record<string, unknown>[], groupOverrides: Record<st
   const groupModel = {
     find: jest.fn(() => ({
       select: () => ({
-        lean: () => ({
-          exec: async () => [
-            { _id: GROUP, organizationId: ORG, name: 'Group A', coordinatorId: COORDINATOR, supervisorId: SUPERVISOR, ...groupOverrides },
-          ],
+        populate: () => ({
+          lean: () => ({
+            exec: async () => [
+              { _id: GROUP, organizationId: ORG, program: { name: 'Group A' }, supervisorId: SUPERVISOR, ...groupOverrides },
+            ],
+          }),
         }),
       }),
     })),
@@ -45,7 +47,7 @@ const makeService = (tasks: Record<string, unknown>[], groupOverrides: Record<st
 };
 
 describe('TaskEscalationService.run', () => {
-  it('escalates a level-0 task to the supervisor and resets the clock', async () => {
+  it('escalates a level-0 task made before the coordinator seat was removed to the supervisor', async () => {
     const { service, taskModel, notifications } = makeService([overdueTask()]);
     await expect(service.run(NOW)).resolves.toBe(1);
     const [, update] = taskModel.updateOne.mock.calls[0] as unknown[] as [unknown, { $set: Record<string, unknown> }];
@@ -76,20 +78,22 @@ describe('TaskEscalationService.run', () => {
     expect(notifications.taskEscalated).not.toHaveBeenCalled();
   });
 
-  it('reassigns rather than escalates when the coordinator seat changed hands', async () => {
-    const newCoordinator = new Types.ObjectId();
-    const { service, taskModel, notifications } = makeService([overdueTask()], { coordinatorId: newCoordinator });
+  it('reassigns rather than escalates when the supervisor seat changed hands', async () => {
+    const newSupervisor = new Types.ObjectId();
+    const { service, taskModel, notifications } = makeService([overdueTask({ escalationLevel: 1, assigneeId: SUPERVISOR })], {
+      supervisorId: newSupervisor,
+    });
     await expect(service.run(NOW)).resolves.toBe(1);
     const [, update] = taskModel.updateOne.mock.calls[0] as unknown[] as [unknown, { $set: Record<string, unknown> }];
-    expect(update.$set).toEqual({ assigneeId: newCoordinator, dueAt: NEXT_DUE });
-    expect(notifications.taskAssigned).toHaveBeenCalledWith(expect.anything(), 'Group A', [String(newCoordinator)]);
+    expect(update.$set).toEqual({ assigneeId: newSupervisor, dueAt: NEXT_DUE });
+    expect(notifications.taskAssigned).toHaveBeenCalledWith(expect.anything(), 'Group A', [String(newSupervisor)]);
   });
 
-  it('escalates when the coordinator seat is now empty', async () => {
-    const { service, taskModel } = makeService([overdueTask()], { coordinatorId: null });
+  it('escalates a supervisor task to the managers when the supervisor seat is now empty', async () => {
+    const { service, taskModel } = makeService([overdueTask({ escalationLevel: 1, assigneeId: SUPERVISOR })], { supervisorId: null });
     await expect(service.run(NOW)).resolves.toBe(1);
     const [, upd2] = taskModel.updateOne.mock.calls[0] as unknown[] as [unknown, { $set: Record<string, unknown> }];
-    expect(upd2.$set['escalationLevel']).toBe(1);
+    expect(upd2.$set['escalationLevel']).toBe(2);
   });
 
   it('does nothing when no task is overdue', async () => {

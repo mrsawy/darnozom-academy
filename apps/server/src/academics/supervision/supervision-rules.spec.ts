@@ -1,6 +1,6 @@
 import { Roles, SessionStatus, SUPERVISION_EDIT_WINDOW_HOURS } from '@darnozom/shared-types';
 import { Types } from 'mongoose';
-import { areScoresValid, canEvaluate, isHeldSession, isWithinEditWindow } from './supervision-rules';
+import { areScoresValid, canEvaluate, canWriteSupervisorReport, isHeldSession, isWithinEditWindow } from './supervision-rules';
 
 const valid = { commitment: 5, teaching: 4, pedagogy: 3, contentAdherence: 2, technicalQuality: 1 };
 const actor = (id: string, roleName: Roles, additionalRoles: Roles[] = []) => ({ _id: id, roleName, additionalRoles });
@@ -60,9 +60,10 @@ describe('canEvaluate', () => {
     expect(canEvaluate(actor(String(new Types.ObjectId()), Roles.SUPERVISOR), { supervisorId })).toBe(false);
   });
 
-  it('accepts a manager or an owner, whichever group it is', () => {
-    expect(canEvaluate(actor(String(new Types.ObjectId()), Roles.MANAGER), { supervisorId })).toBe(true);
-    expect(canEvaluate(actor(String(new Types.ObjectId()), Roles.OWNER), { supervisorId })).toBe(true);
+  it('accepts a manager, admin, super admin, or platform admin, whichever group it is', () => {
+    for (const role of [Roles.MANAGER, Roles.ADMIN, Roles.SUPER_ADMIN, Roles.PLATFORM_ADMIN]) {
+      expect(canEvaluate(actor(String(new Types.ObjectId()), role), { supervisorId })).toBe(true);
+    }
   });
 
   it('refuses a teacher, an accountant and a parent', () => {
@@ -100,5 +101,26 @@ describe('isWithinEditWindow', () => {
     const exactly = new Date(beforeDst.getTime() + 168 * 3600 * 1000);
     expect(isWithinEditWindow(beforeDst, new Date(exactly.getTime() - 1))).toBe(true);
     expect(isWithinEditWindow(beforeDst, exactly)).toBe(false);
+  });
+});
+
+describe('canWriteSupervisorReport', () => {
+  const supervisorId = new Types.ObjectId();
+  const teacherId = new Types.ObjectId();
+  const startsAt = new Date('2026-12-24T10:00:00Z');
+  const after = new Date('2026-12-24T10:05:00Z');
+  const session = (status = SessionStatus.REPORT_PENDING) => ({ teacherId, status, startsAt });
+
+  it('lets the group supervisor and an admin write once the session has started', () => {
+    expect(canWriteSupervisorReport(actor(String(supervisorId), Roles.SUPERVISOR), session(), { supervisorId }, after)).toBe(true);
+    expect(canWriteSupervisorReport(actor(String(new Types.ObjectId()), Roles.ADMIN), session(), { supervisorId }, after)).toBe(true);
+  });
+
+  it('refuses before the start, on a cancelled session, the session teacher and another group’s supervisor', () => {
+    const own = actor(String(supervisorId), Roles.SUPERVISOR);
+    expect(canWriteSupervisorReport(own, session(SessionStatus.SCHEDULED), { supervisorId }, new Date('2026-12-24T09:59:00Z'))).toBe(false);
+    expect(canWriteSupervisorReport(own, session(SessionStatus.CANCELLED), { supervisorId }, after)).toBe(false);
+    expect(canWriteSupervisorReport(actor(String(teacherId), Roles.MANAGER), session(), { supervisorId }, after)).toBe(false);
+    expect(canWriteSupervisorReport(actor(String(new Types.ObjectId()), Roles.SUPERVISOR), session(), { supervisorId }, after)).toBe(false);
   });
 });

@@ -6,6 +6,7 @@ import { Group } from '../../academics/group/entities/group.entity';
 import { User } from '../../user/entities/user.entity';
 import { GroupPayRule } from '../entities/group-pay-rule.entity';
 import { monthlyPayments } from '../domain/payroll-calculator';
+import { GROUP_LABEL_FIELDS, GROUP_LABEL_POPULATE, groupLabel, type GroupLabelSource } from 'src/academics/group/group-label';
 
 const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 const day = (date: Date) => date.toISOString().slice(0, 10);
@@ -59,8 +60,9 @@ export class PayrollScheduleService {
     const groupIds = [...new Set(rows.map((row) => String(row.groupId)))];
     const groups = await this.groupModel
       .find({ _id: { $in: groupIds.map(oid) }, organizationId: oid(organizationId), status: { $ne: GroupStatus.CANCELLED } })
-      .select('name estimatedEndDate')
-      .lean<{ _id: Types.ObjectId; name: string; estimatedEndDate?: Date | null }[]>()
+      .select(`${GROUP_LABEL_FIELDS} estimatedEndDate`)
+      .populate(GROUP_LABEL_POPULATE)
+      .lean<(GroupLabelSource & { _id: Types.ObjectId; estimatedEndDate?: Date | null })[]>()
       .exec();
     const groupById = new Map(groups.map((g) => [String(g._id), g]));
 
@@ -88,7 +90,7 @@ export class PayrollScheduleService {
           items.push({
             teacherId: String(row.teacherId),
             groupId: String(row.groupId),
-            groupName: group.name,
+            groupName: groupLabel(group),
             amount: row.rate,
             currency: row.currency,
             ...payment,

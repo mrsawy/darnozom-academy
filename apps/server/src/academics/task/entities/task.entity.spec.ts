@@ -18,7 +18,7 @@ describe('TaskSchema', () => {
     expect(indexNames()).toEqual(expect.arrayContaining(['task_due_sweep', 'task_by_group_item', 'task_by_assignee']));
   });
 
-  it('defaults a new task to the coordinator level and the open state', () => {
+  it('defaults a new task to level 0 and the open state', () => {
     expect(schemaPath('escalationLevel').options.default).toBe(0);
     expect(schemaPath('status').options.default).toBe(TaskStatus.OPEN);
     expect(schemaPath('kind').options.default).toBe(TaskKind.PRE_START_READINESS);

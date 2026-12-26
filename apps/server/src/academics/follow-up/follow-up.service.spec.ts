@@ -10,7 +10,7 @@ const id = (n: number) => new Types.ObjectId(`64b0000000000000000000${String(n).
 const GROUP = id(10);
 const FOLLOW_UP = id(20);
 const STUDENT = id(2);
-const actor: AcademicsActor = { _id: String(id(90)), organizationId: String(ORG), roleName: Roles.COORDINATOR, additionalRoles: [] };
+const actor: AcademicsActor = { _id: String(id(90)), organizationId: String(ORG), roleName: Roles.MANAGER, additionalRoles: [] };
 
 const row = (over: Record<string, unknown> = {}) => ({
   _id: FOLLOW_UP,

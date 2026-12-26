@@ -128,9 +128,15 @@ export function calculateGroupAmount(model: GroupPayModel, rate: number, basis: 
   }
 }
 
-export function calculateTotal(baseAmount: number, bonuses: { amount: number }[]): number {
+/** Base pay plus bonuses minus deductions. */
+export function calculateTotal(
+  baseAmount: number,
+  bonuses: { amount: number }[],
+  deductions: { amount: number }[] = []
+): number {
   const bonusTotal = bonuses.reduce((acc, b) => acc + (b.amount || 0), 0);
-  return roundToTwo(baseAmount + bonusTotal);
+  const deductionTotal = deductions.reduce((acc, d) => acc + (d.amount || 0), 0);
+  return roundToTwo(baseAmount + bonusTotal - deductionTotal);
 }
 
 export interface IPaymentWindow {

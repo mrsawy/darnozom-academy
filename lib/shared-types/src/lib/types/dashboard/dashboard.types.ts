@@ -63,7 +63,7 @@ export type AttentionKey =
 
 /** One labelled fact about an attention item (who, which group, when…). The label is a translation key. */
 export interface IAttentionDetail {
-  key: 'group' | 'assignee' | 'coordinator' | 'level' | 'created' | 'author' | 'kind' | 'version' | 'student' | 'type' | 'payer' | 'method' | 'teacher' | 'month' | 'reviewer';
+  key: 'group' | 'assignee' | 'level' | 'created' | 'author' | 'kind' | 'version' | 'student' | 'type' | 'payer' | 'method' | 'teacher' | 'month' | 'reviewer';
   value: string;
   /** 'date' values are ISO strings the client formats; 'level' and 'kind' are codes it translates. */
   format?: 'text' | 'date';

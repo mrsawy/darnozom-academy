@@ -35,6 +35,7 @@ import { CertificateTemplateService } from './certificate-template.service';
 import { CertificateCounterService } from './certificate-counter.service';
 import { evaluateEligibility, StudentEligibilityInput } from '../domain/certificate-eligibility';
 import { formatCertificateSerial } from '../domain/certificate-serial';
+import { groupLabel } from 'src/academics/group/group-label';
 
 const oid = (id: string | Types.ObjectId) =>
   Types.ObjectId.isValid(String(id)) ? new Types.ObjectId(String(id)) : (id as unknown as Types.ObjectId);
@@ -68,7 +69,7 @@ export class CertificateService {
 
   private isPrivilegedStaff(actor: AcademicsActor): boolean {
     const roles = [actor.roleName, ...(actor.additionalRoles || [])];
-    return roles.some((r) => [Roles.OWNER, Roles.MANAGER, Roles.SUPER_ADMIN, Roles.COORDINATOR, Roles.ACCOUNTANT].includes(r));
+    return roles.some((r) => [Roles.MANAGER, Roles.SUPER_ADMIN, Roles.ACCOUNTANT].includes(r));
   }
 
   /**
@@ -453,7 +454,7 @@ export class CertificateService {
     const [program, level, group, org, template] = await Promise.all([
       this.programModel.findById(cert.programId).select('name').lean().exec(),
       this.levelModel.findById(cert.levelId).select('name').lean().exec(),
-      this.groupModel.findById(cert.groupId).select('name').lean().exec(),
+      this.groupModel.findById(cert.groupId).select('schedule').lean().exec(),
       this.orgModel.findById(cert.organizationId).select('name').lean().exec(),
       cert.templateId ? this.templates.findOne(String(cert.organizationId), cert.templateId) : this.templates.builtIn(),
     ]);
@@ -464,7 +465,8 @@ export class CertificateService {
       signatureFileUrls: await this.templates.signatureUrls(template.layout),
       programName: program?.name ?? '',
       levelName: level?.name ?? '',
-      groupName: group?.name ?? '',
+      // The program and level are printed next to it already, so only the weekly schedule is left.
+      groupName: groupLabel({ schedule: group?.schedule }),
       organizationName: org?.name ?? '',
     };
   }

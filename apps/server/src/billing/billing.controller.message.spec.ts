@@ -17,6 +17,8 @@ const expected: [string, string, Actions, Subjects][] = [
   ['listSubscriptionsForGroup', 'billing.subscriptions.listForGroup', Actions.READ, Subjects.BILLING],
   ['listSubscriptionsForFamily', 'billing.subscriptions.listForFamily', Actions.READ, Subjects.BILLING],
   ['endSubscription', 'billing.subscriptions.end', Actions.MANAGE, Subjects.BILLING],
+  ['deleteSubscription', 'billing.subscriptions.delete', Actions.MANAGE, Subjects.BILLING],
+  ['updateSubscription', 'billing.subscriptions.update', Actions.MANAGE, Subjects.BILLING],
   ['statement', 'billing.ledger.statement', Actions.READ, Subjects.BILLING],
   ['adjust', 'billing.ledger.adjust', Actions.MANAGE, Subjects.BILLING],
   ['listPaymentMethods', 'billing.payments.methods', Actions.CREATE, Subjects.FAMILY_PAYMENT],
@@ -24,6 +26,7 @@ const expected: [string, string, Actions, Subjects][] = [
   ['initiatePayment', 'billing.payments.initiate', Actions.CREATE, Subjects.FAMILY_PAYMENT],
   ['attachReceipt', 'billing.payments.attachReceipt', Actions.CREATE, Subjects.FAMILY_PAYMENT],
   ['reviewQueue', 'billing.payments.queue', Actions.MANAGE, Subjects.FAMILY_PAYMENT],
+  ['groupPaymentHistory', 'billing.payments.groupHistory', Actions.MANAGE, Subjects.FAMILY_PAYMENT],
   ['approvePayment', 'billing.payments.approve', Actions.MANAGE, Subjects.FAMILY_PAYMENT],
   ['recordOfflinePayment', 'billing.payments.recordOffline', Actions.MANAGE, Subjects.FAMILY_PAYMENT],
   ['rejectPayment', 'billing.payments.reject', Actions.MANAGE, Subjects.FAMILY_PAYMENT],
@@ -67,6 +70,7 @@ describe('BillingControllerMessage delegation', () => {
       billingRead as never,
       billingSettings as never,
       paymentMethodConfigs as never,
+      {} as never,
       {} as never
     );
     return { controller, billingSettings, paymentMethodConfigs };

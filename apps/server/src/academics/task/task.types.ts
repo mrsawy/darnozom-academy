@@ -22,5 +22,4 @@ export interface TaskLean {
 export interface TaskView extends TaskLean {
   groupName: string;
   assigneeName?: string | null;
-  coordinatorName?: string | null;
 }

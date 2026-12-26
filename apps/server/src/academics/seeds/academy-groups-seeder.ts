@@ -199,10 +199,17 @@ export class AcademyGroupsSeeder {
 
     const existingGroups = await this.models.groups
       .find({ organizationId, ...active })
-      .select('name teacherId schedule students.studentId')
-      .lean<{ _id: Types.ObjectId; name: string; teacherId?: Types.ObjectId | null; schedule: { dayOfWeek: number; startTime: string }[]; students: { studentId: Types.ObjectId }[] }[]>()
+      .select('programId levelId courses teacherId schedule students.studentId')
+      .lean<{ _id: Types.ObjectId; programId: Types.ObjectId; levelId: Types.ObjectId; courses?: { courseId: Types.ObjectId; order: number }[]; teacherId?: Types.ObjectId | null; schedule: { dayOfWeek: number; startTime: string }[]; students: { studentId: Types.ObjectId }[] }[]>()
       .exec();
-    const groupByName = new Map(existingGroups.map((group) => [nameKey(group.name), group]));
+    const identityKey = (programId: Types.ObjectId, levelId: Types.ObjectId, courseId: Types.ObjectId | undefined, teacherId: Types.ObjectId | null | undefined) =>
+      [programId, levelId, courseId ?? '', teacherId ?? ''].map(String).join(':');
+    const existingByKey = new Map(
+      existingGroups.map((group) => {
+        const first = (group.courses ?? []).toSorted((a, b) => a.order - b.order)[0];
+        return [identityKey(group.programId, group.levelId, first?.courseId, group.teacherId), group] as const;
+      })
+    );
 
     for (const row of rows) {
       const name = academyGroupName(row);
@@ -220,30 +227,6 @@ export class AcademyGroupsSeeder {
         status: GroupStudentStatus.ACTIVE,
         addedAt: new Date(),
       });
-
-      const existing = groupByName.get(nameKey(name));
-      if (existing) {
-        const missingStudents = studentIds.filter((id) => !existing.students.some((member) => member.studentId.equals(id)));
-        const schedule = withSheetSlots(existing.schedule, slots);
-        const slotsAdded = schedule.length - existing.schedule.length;
-        const assignTeacher = !existing.teacherId && !!teacherId;
-        if (missingStudents.length > 0 || slotsAdded > 0 || assignTeacher) {
-          await this.models.groups
-            .updateOne(
-              { _id: existing._id },
-              {
-                $set: { schedule, ...(assignTeacher ? { teacherId } : {}) },
-                ...(missingStudents.length > 0 ? { $push: { students: { $each: missingStudents.map((id) => entry(id)) } } } : {}),
-              }
-            )
-            .exec();
-          summary.groupsUpdated++;
-          summary.studentsAdded += missingStudents.length;
-        } else {
-          summary.groupsExisting++;
-        }
-        continue;
-      }
 
       const placement = placeGroup(row.title);
       const template = placement.kind === 'sharia' ? WORKBOOK_GROUPS.find((candidate) => candidate.no === placement.template) : undefined;
@@ -272,12 +255,36 @@ export class AcademyGroupsSeeder {
         order: index + 1,
         sessionCount: doc.suggestedSessions ?? DEFAULT_SESSIONS,
       }));
+      // A group has no name: the same program, level, first course and teacher is the same group.
+      const existing = existingByKey.get(identityKey(program._id, level._id, courses[0]?.courseId, teacherId));
+      if (existing) {
+        const missingStudents = studentIds.filter((id) => !existing.students.some((member) => member.studentId.equals(id)));
+        const schedule = withSheetSlots(existing.schedule, slots);
+        const slotsAdded = schedule.length - existing.schedule.length;
+        const assignTeacher = !existing.teacherId && !!teacherId;
+        if (missingStudents.length > 0 || slotsAdded > 0 || assignTeacher) {
+          await this.models.groups
+            .updateOne(
+              { _id: existing._id },
+              {
+                $set: { schedule, ...(assignTeacher ? { teacherId } : {}) },
+                ...(missingStudents.length > 0 ? { $push: { students: { $each: missingStudents.map((id) => entry(id)) } } } : {}),
+              }
+            )
+            .exec();
+          summary.groupsUpdated++;
+          summary.studentsAdded += missingStudents.length;
+        } else {
+          summary.groupsExisting++;
+        }
+        continue;
+      }
+
       if (!teacherId) summary.groupsWithoutTeacher.push(name);
       await this.models.groups.create({
         organizationId,
         programId: program._id,
         levelId: level._id,
-        name,
         courses,
         totalSessions: courses.reduce((sum, course) => sum + course.sessionCount, 0),
         teacherId,

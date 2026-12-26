@@ -19,6 +19,7 @@ import {
   ReportPayload,
   RescheduleSessionPayload,
   SetSessionCoursePayload,
+  SupervisorReportPayload,
   TeacherAttendancePayload,
 } from './dto/session.dto';
 import { AttendanceReportService } from './attendance-report.service';
@@ -120,6 +121,13 @@ export class SessionControllerMessage {
   @MessagePattern('academics.sessions.editReport')
   editReport(@Payload(new RpcValidationPipe()) payload: ReportPayload, @Ctx() context: IUserContext) {
     return this.reports.edit(actorFromContext(context), payload.id, payload.data);
+  }
+
+  /** The group's supervisor, admins and managers; the service checks who (canEvaluate) and when. */
+  @RequirePermissionsGuard({ action: Actions.READ, subject: Subjects.SESSION })
+  @MessagePattern('academics.sessions.saveSupervisorReport')
+  saveSupervisorReport(@Payload(new RpcValidationPipe()) payload: SupervisorReportPayload, @Ctx() context: IUserContext) {
+    return this.reports.saveSupervisorReport(actorFromContext(context), payload.id, payload.text);
   }
 
   /** Attendance per student or per instructor; the service scopes it by role (admins, supervisors, instructors) and rejects the rest. */

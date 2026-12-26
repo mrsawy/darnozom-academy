@@ -3,6 +3,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { Course, CourseSchema } from 'src/course/entities/course.entity';
 import { Enrollment, EnrollmentSchema } from 'src/enrollment/entities/enrollment.entity';
 import { Transaction, TransactionSchema } from 'src/transaction/entities/transaction.entity';
+import { Group, GroupSchema } from 'src/academics/group/entities/group.entity';
+import { Session, SessionSchema } from 'src/academics/session/entities/session.entity';
 import { AuthModule } from 'src/auth/auth.module';
 import { RoleModule } from 'src/role/role.module';
 import { ReportsAggregationService } from './services/reports-aggregation.service';
@@ -21,6 +23,8 @@ import { ReportsInstructorControllerMessage } from './controllers/message/report
       { name: Enrollment.name, schema: EnrollmentSchema },
       { name: Course.name, schema: CourseSchema },
       { name: Transaction.name, schema: TransactionSchema },
+      { name: Group.name, schema: GroupSchema },
+      { name: Session.name, schema: SessionSchema },
     ]),
     AuthModule,
     RoleModule,

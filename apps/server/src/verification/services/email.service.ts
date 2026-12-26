@@ -1,24 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { Resend } from 'resend';
+import { MailClient } from 'src/mail/mail.client';
 
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
-  private readonly resend: Resend;
-  private readonly fromEmail: string;
-
-  constructor(private readonly configService: ConfigService) {
-    this.resend = new Resend(this.configService.get<string>('RESEND_API_KEY'));
-    this.fromEmail = this.configService.get<string>('EMAIL_FROM') ?? 'noreply@example.com';
-  }
+  constructor(private readonly mailClient: MailClient) {}
 
   async sendPasswordResetEmail(to: string, resetLink: string, userName?: string): Promise<void> {
     try {
       const greeting = userName ? `Hello ${userName},` : 'Hello,';
-      const { error } = await this.resend.emails.send({
-        from: this.fromEmail,
-        to,
+      const result = await this.mailClient.send({
+        to: { email: to },
         subject: 'Reset your password',
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
@@ -36,13 +28,9 @@ export class EmailService {
         `,
       });
 
-      if (error) {
-        this.logger.error(`Resend API error sending password reset email to ${to}`, error);
-        const detail =
-          typeof error === 'object' && error !== null && 'message' in error
-            ? String((error as { message: unknown }).message)
-            : 'Email provider rejected the send request';
-        throw new Error(detail);
+      if (!result.ok) {
+        this.logger.error(`Brevo rejected password reset email to ${to}: ${result.error}`);
+        throw new Error(result.error ?? 'Email provider rejected the send request');
       }
     } catch (error) {
       this.logger.error(`Failed to send password reset email to ${to}`, error);
@@ -53,9 +41,8 @@ export class EmailService {
   async sendPasswordResetOtpEmail(to: string, otp: string, userName?: string): Promise<void> {
     try {
       const greeting = userName ? `Hello ${userName},` : 'Hello,';
-      const { error } = await this.resend.emails.send({
-        from: this.fromEmail,
-        to,
+      const result = await this.mailClient.send({
+        to: { email: to },
         subject: 'Your password reset code',
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
@@ -70,13 +57,9 @@ export class EmailService {
         `,
       });
 
-      if (error) {
-        this.logger.error(`Resend API error sending password reset OTP to ${to}`, error);
-        const detail =
-          typeof error === 'object' && error !== null && 'message' in error
-            ? String((error as { message: unknown }).message)
-            : 'Email provider rejected the send request';
-        throw new Error(detail);
+      if (!result.ok) {
+        this.logger.error(`Brevo rejected password reset OTP to ${to}: ${result.error}`);
+        throw new Error(result.error ?? 'Email provider rejected the send request');
       }
     } catch (error) {
       this.logger.error(`Failed to send password reset OTP email to ${to}`, error);
@@ -86,9 +69,8 @@ export class EmailService {
 
   async sendOtpEmail(to: string, otp: string, organizationName: string): Promise<void> {
     try {
-      const { error } = await this.resend.emails.send({
-        from: this.fromEmail,
-        to,
+      const result = await this.mailClient.send({
+        to: { email: to },
         subject: 'Your verification code',
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
@@ -103,13 +85,9 @@ export class EmailService {
         `,
       });
 
-      if (error) {
-        this.logger.error(`Resend API error sending OTP to ${to}`, error);
-        const detail =
-          typeof error === 'object' && error !== null && 'message' in error
-            ? String((error as { message: unknown }).message)
-            : 'Email provider rejected the send request';
-        throw new Error(detail);
+      if (!result.ok) {
+        this.logger.error(`Brevo rejected OTP to ${to}: ${result.error}`);
+        throw new Error(result.error ?? 'Email provider rejected the send request');
       }
     } catch (error) {
       this.logger.error(`Failed to send OTP email to ${to}`, error);

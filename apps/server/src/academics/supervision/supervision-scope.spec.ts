@@ -4,8 +4,8 @@ import { resolveEvaluationScope } from './supervision-scope';
 const actor = (roleName: Roles, additionalRoles: Roles[] = []) => ({ _id: 'u1', roleName, additionalRoles });
 
 describe('resolveEvaluationScope', () => {
-  it('gives supervisors, managers and owners the whole organization', () => {
-    for (const role of [Roles.SUPERVISOR, Roles.MANAGER, Roles.OWNER]) {
+  it('gives supervisors, managers and admins the whole organization', () => {
+    for (const role of [Roles.SUPERVISOR, Roles.MANAGER, Roles.ADMIN, Roles.SUPER_ADMIN, Roles.PLATFORM_ADMIN]) {
       expect(resolveEvaluationScope(actor(role))).toEqual({ kind: 'ORG' });
     }
   });
