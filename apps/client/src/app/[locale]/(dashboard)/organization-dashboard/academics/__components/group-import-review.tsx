@@ -6,7 +6,7 @@ import { Country } from '@darnozom/shared-types';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/atoms/button';
 import { Input } from '@/components/atoms/input';
-import type { GroupImportData } from '@/lib/utils/academics/group-import-file';
+import { importGroupTitle, type GroupImportData } from '@/lib/utils/academics/group-import-file';
 
 export function importDates() {
   const today = new Date();
@@ -42,7 +42,7 @@ function groupImportIssue(group: GroupImportData) {
   const count = sessionCount(group);
   if (count < 1 || count > 500) return 'dateError' as const;
   if (
-    [group.name, group.programName, group.courseName, group.levelName].some(
+    [group.programName, group.courseName, group.levelName].some(
       (name) => !name.trim() || name.length > 120
     )
   )
@@ -116,14 +116,7 @@ interface GroupImportReviewProps {
   disabled: boolean;
 }
 
-const groupFields = [
-  'programName',
-  'courseName',
-  'levelName',
-  'name',
-  'timezone',
-  'meetingLink',
-] as const;
+const groupFields = ['programName', 'courseName', 'levelName', 'timezone', 'meetingLink'] as const;
 const accountFields = ['firstName', 'lastName', 'email', 'phone'] as const;
 
 export function GroupImportReview({
@@ -201,7 +194,7 @@ export function GroupImportReview({
               onClick={() => setSelected(index)}
               className="h-auto min-h-9 w-full justify-start text-start whitespace-normal">
               <span>
-                <span className="block">{item.name || t('review.unnamed')}</span>
+                <span className="block">{importGroupTitle(item) || t('review.unnamed')}</span>
                 <span className="text-muted-foreground text-xs">
                   {excluded.includes(index)
                     ? t('review.excluded')
@@ -215,7 +208,7 @@ export function GroupImportReview({
         </nav>
         <div className="min-w-0 space-y-4 rounded-md border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-semibold">{group.name || t('review.unnamed')}</h3>
+            <h3 className="font-semibold">{importGroupTitle(group) || t('review.unnamed')}</h3>
             <Button
               type="button"
               variant="outline"

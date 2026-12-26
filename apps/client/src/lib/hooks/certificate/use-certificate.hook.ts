@@ -6,6 +6,9 @@ import { useMutation, useQuery, useQueryClient } from '@/lib/utils';
 import { translateApiMessage } from '@/lib/utils/errors/translateApiMessage';
 import { unwrap } from '@/lib/utils/academics/unwrap';
 import * as certApi from '@/lib/actions/certificate/certificate.action';
+import { useOptimisticMutation } from '@/lib/utils/query/optimistic-mutation';
+import { patchGroupStudent } from '@/lib/hooks/academics/use-academics.hook';
+import type { IGroupStudent } from '@/lib/types/academics/academics';
 import type {
   AwardCertificateDto,
   GetCertificatesFilterDto,
@@ -94,10 +97,9 @@ export const useIssueCertificate = () =>
   );
 
 export function useSetFinalResultMutation() {
-  const queryClient = useQueryClient();
   const t = useTranslations('Certificates');
   const tErrors = useTranslations('errors');
-  return useMutation({
+  return useOptimisticMutation({
     mutationFn: async ({
       groupId,
       studentId,
@@ -107,14 +109,13 @@ export function useSetFinalResultMutation() {
       studentId: string;
       finalResult: FinalResult;
     }) => unwrap(await certApi.setStudentFinalResult(groupId, studentId, finalResult)),
-    onSuccess: () => {
-      toast.success(t('finalResultSaved'));
-      void queryClient.invalidateQueries({ queryKey: ['academics', 'groups'] });
-      void queryClient.invalidateQueries({ queryKey: [ROOT] });
-    },
-    onError: (error: Error) => {
-      toast.error(translateApiMessage(error.message, tErrors));
-    },
+    roots: ['academics', ROOT],
+    patch: (qc, v) =>
+      patchGroupStudent(qc, v.groupId, v.studentId, {
+        finalResult: v.finalResult as IGroupStudent['finalResult'],
+      }),
+    successMessage: t('finalResultSaved'),
+    formatError: (error) => translateApiMessage(error.message, tErrors),
   });
 }
 

@@ -11,7 +11,7 @@ vi.mock('next-intl', () => ({
 }));
 vi.mock('@/lib/hooks/user/use-user.hook', () => ({
   useAuthUser: () => ({
-    data: { _id: 'teacher-1', roleName: Roles.COORDINATOR, additionalRoles: [Roles.INSTRUCTOR] },
+    data: { _id: 'teacher-1', roleName: Roles.MANAGER, additionalRoles: [Roles.INSTRUCTOR] },
   }),
 }));
 vi.mock('@/lib/hooks/academics/use-academics.hook', () => ({

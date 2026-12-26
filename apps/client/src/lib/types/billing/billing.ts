@@ -103,6 +103,21 @@ export interface IFamilyPayment {
   updatedAt: string;
 }
 
+/** A finished payment of a group's families: who settled it, when, for which students. */
+export interface IGroupPaymentHistoryRow {
+  _id: string;
+  amountMinor: number;
+  currency: Currency;
+  method: string;
+  status: FamilyPaymentState;
+  note: string | null;
+  rejectReason: string | null;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  studentNames: string[];
+}
+
 export interface IPaymentMethodOption {
   key: string;
 }
@@ -150,6 +165,7 @@ export interface ISubscriptionOverviewRow {
   currency: Currency;
   students: { id: string; name: string }[];
   groups: { id: string; name: string }[];
+  instructors: { id: string; name: string }[];
   chargedMinor: number;
   paidMinor: number;
   outstandingMinor: number;

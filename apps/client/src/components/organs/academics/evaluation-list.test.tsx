@@ -4,6 +4,11 @@ import { SUPERVISION_CRITERIA } from '@darnozom/shared-types';
 import type { ISupervisionEvaluation } from '@/lib/types/academics/academics';
 import { EvaluationList } from './evaluation-list';
 
+vi.mock('@/i18n/navigation', () => ({
+  // eslint-disable-next-line jsx-a11y/anchor-has-content -- children are forwarded through props
+  Link: (props: React.ComponentProps<'a'>) => <a {...props} />,
+}));
+
 vi.mock('next-intl', () => {
   // eslint-disable-next-line unicorn/consistent-function-scoping -- vitest hoists vi.mock before module variables
   const t = (key: string, values?: Record<string, unknown>) =>

@@ -254,7 +254,7 @@ export function TeacherDashboardSection() {
                 <ul className="divide-y">
                   {activeGroups.slice(0, 6).map((g) => (
                     <li key={g._id} className="flex items-center justify-between py-2 text-sm">
-                      <span className="font-medium">{g.name}</span>
+                      <span className="font-medium">{g.label}</span>
                       <span className="text-muted-foreground text-xs">
                         {t('sections.weeklySlots', { count: g.schedule.length })}
                       </span>

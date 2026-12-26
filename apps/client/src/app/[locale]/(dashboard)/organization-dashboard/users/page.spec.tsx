@@ -9,6 +9,7 @@ import UsersPage from './page';
 vi.mock('@/i18n/navigation', () => ({
   // eslint-disable-next-line jsx-a11y/anchor-has-content -- children are forwarded through props
   Link: (props: ComponentProps<'a'>) => <a {...props} />,
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 vi.mock('@/components/molecules/data-table/data-table', () => ({

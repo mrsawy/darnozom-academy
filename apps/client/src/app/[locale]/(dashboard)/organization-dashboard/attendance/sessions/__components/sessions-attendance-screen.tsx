@@ -42,6 +42,10 @@ export function SessionsAttendanceScreen() {
       access.ownGroupsOnly ? groups.filter((group) => group.supervisorId === user?._id) : groups,
     [groups, access.ownGroupsOnly, user?._id]
   );
+  const supervisedGroupIds = useMemo(
+    () => (access.ownGroupsOnly ? new Set(visibleGroups.map((group) => group._id)) : undefined),
+    [visibleGroups, access.ownGroupsOnly]
+  );
   const instructors = useMemo(() => {
     const byId = new Map<string, string>();
     for (const group of visibleGroups) {
@@ -116,7 +120,12 @@ export function SessionsAttendanceScreen() {
           {access.visits ? <TabsTrigger value="visits">{tPage('tabs.visits')}</TabsTrigger> : null}
         </TabsList>
         <TabsContent value="sessions" className="pt-4">
-          <SessionsTab filters={filters} instructors={instructors} />
+          <SessionsTab
+            filters={filters}
+            instructors={instructors}
+            groupIds={supervisedGroupIds}
+            showSupervisor={access.visits}
+          />
         </TabsContent>
         {access.students ? (
           <TabsContent value="students" className="pt-4">

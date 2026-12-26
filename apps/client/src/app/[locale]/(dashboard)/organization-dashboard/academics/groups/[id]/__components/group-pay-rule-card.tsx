@@ -92,7 +92,7 @@ export function GroupPayRuleCard({ group, disabled }: { group: IGroupDetail; dis
               rule={rule ?? null}
               fixed={{
                 groupId: group._id,
-                groupName: group.name,
+                groupName: group.label,
                 teacherId,
                 teacherName: group.people[teacherId] ?? teacherId,
                 defaultEffectiveFrom,

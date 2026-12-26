@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Currency, FamilyPaymentState } from '@darnozom/shared-types';
 import { ReviewPaymentsModal } from './review-payments-modal';
@@ -25,16 +25,20 @@ const PAYMENT: IFamilyPayment = {
 };
 
 const useReceiptQueue = vi.fn();
+const useGroupPaymentHistory = vi.fn();
 const approveMutate = vi.fn();
 const rejectMutate = vi.fn();
 
 vi.mock('@/lib/hooks/billing/use-billing.hook', () => ({
   useReceiptQueue: (...args: unknown[]) => useReceiptQueue(...args),
+  useGroupPaymentHistory: (...args: unknown[]) => useGroupPaymentHistory(...args),
   useApprovePayment: () => ({ mutate: approveMutate, isPending: false }),
   useRejectPayment: () => ({ mutate: rejectMutate, isPending: false }),
 }));
 
 describe('ReviewPaymentsModal', () => {
+  beforeEach(() => useGroupPaymentHistory.mockReturnValue({ data: [], isLoading: false }));
+
   it('scopes the receipt queue to this group', () => {
     useReceiptQueue.mockReturnValue({ data: [PAYMENT], isLoading: false });
     render(<ReviewPaymentsModal groupId="g1" open onOpenChange={vi.fn()} />);
@@ -46,5 +50,32 @@ describe('ReviewPaymentsModal', () => {
     render(<ReviewPaymentsModal groupId="g1" open onOpenChange={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'approve' }));
     expect(approveMutate).toHaveBeenCalledWith('p1');
+  });
+
+  it('explains the empty queue and lists who recorded each payment, and when', () => {
+    useReceiptQueue.mockReturnValue({ data: [], isLoading: false });
+    useGroupPaymentHistory.mockReturnValue({
+      isLoading: false,
+      data: [
+        {
+          _id: 'h1',
+          amountMinor: 30_000,
+          currency: Currency.EGP,
+          method: 'OFFLINE',
+          status: FamilyPaymentState.CONFIRMED,
+          note: 'cash',
+          rejectReason: null,
+          reviewedByName: 'Lue Graham',
+          reviewedAt: '2026-12-23T09:14:55.000Z',
+          createdAt: '2026-12-23T09:14:55.000Z',
+          studentNames: ['Bell VonRueden'],
+        },
+      ],
+    });
+    render(<ReviewPaymentsModal groupId="g1" open onOpenChange={vi.fn()} />);
+    expect(screen.getByText('nothingToReview')).toBeTruthy();
+    expect(screen.getByText('Bell VonRueden')).toBeTruthy();
+    expect(screen.getByText('Lue Graham')).toBeTruthy();
+    expect(screen.getByText('cash')).toBeTruthy();
   });
 });

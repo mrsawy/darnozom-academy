@@ -104,6 +104,8 @@ export interface IPayStatement {
   basis: IStatementBasis;
   baseAmount: number;
   bonuses: IBonusItem[];
+  /** Amounts taken off the statement; absent on statements made before deductions existed. */
+  deductions?: IBonusItem[];
   total: number;
   status: PayStatementStatus;
   approvedBy?: string;
@@ -136,6 +138,9 @@ export interface AddBonusInput {
   amount: number;
   reason?: string;
 }
+
+/** A deduction takes the same input as a bonus. */
+export type AddDeductionInput = AddBonusInput;
 
 export interface MarkPaidInput {
   id: string;

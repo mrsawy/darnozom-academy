@@ -40,12 +40,6 @@ export function MyTasksList({ tasks, isLoading, onMarkDone }: Props) {
             <dl className="text-muted-foreground grid grid-cols-[auto_1fr] gap-x-2 text-xs">
               <dt>{t('tasks.assignedTo')}</dt>
               <dd className="text-foreground">{task.assigneeName ?? t('tasks.unassigned')}</dd>
-              {task.coordinatorName ? (
-                <>
-                  <dt>{t('tasks.groupCoordinator')}</dt>
-                  <dd className="text-foreground">{task.coordinatorName}</dd>
-                </>
-              ) : null}
               <dt>{t('tasks.createdOn')}</dt>
               <dd className="text-foreground">{new Date(task.createdAt).toLocaleDateString()}</dd>
               <dt>{t('tasks.raisedBy')}</dt>

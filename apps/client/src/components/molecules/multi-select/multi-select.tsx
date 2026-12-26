@@ -729,6 +729,9 @@ const MultipleSelector = React.forwardRef<MultipleSelectorRef, MultipleSelectorP
                             <CommandItem
                               key={option.value}
                               value={option.label}
+                              keywords={
+                                typeof option.keywords === 'string' ? [option.keywords] : undefined
+                              }
                               disabled={option.disable}
                               onMouseDown={(e) => {
                                 e.preventDefault();

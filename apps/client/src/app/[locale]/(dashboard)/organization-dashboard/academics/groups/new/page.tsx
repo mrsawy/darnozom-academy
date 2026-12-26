@@ -42,7 +42,7 @@ export default function NewGroupPage() {
     setItems(
       catalog.map((course) => ({
         courseId: course._id,
-        sessionCount: course.suggestedSessions ?? 4,
+        sessionCount: course.suggestedSessions ?? 1,
       }))
     );
   }, [catalog]);
@@ -94,7 +94,6 @@ export default function NewGroupPage() {
         <GroupForm
           key={`${programId}-${levelId}`}
           initial={{
-            name: '',
             schedule: [{ dayOfWeek: 0, startTime: '17:00', durationMinutes: 60 }],
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             startDate: null,

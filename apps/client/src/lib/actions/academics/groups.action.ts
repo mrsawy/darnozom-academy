@@ -6,10 +6,13 @@ import { headers } from 'next/headers';
 import type {
   GroupFormValues,
   GroupPlacement,
+  GroupPageQuery,
   GroupQuery,
   IAttendanceMatrix,
   IGroup,
   IGroupDetail,
+  IGroupPage,
+  IGroupStudentOption,
   IStudentCandidate,
   ITeacherCandidate,
   QuickGroupValues,
@@ -18,6 +21,20 @@ import type { WorkbookImportProgress } from '@darnozom/shared-types';
 
 export async function getGroups(query: GroupQuery) {
   return createAuthorizedNatsRequest<IGroup[]>('academics.groups.findAll', query);
+}
+export async function getGroupsPage(query: GroupPageQuery) {
+  return createAuthorizedNatsRequest<IGroupPage>('academics.groups.findPage', query);
+}
+export async function getGroupTeacherOptions() {
+  return createAuthorizedNatsRequest<{ id: string; name: string }[]>(
+    'academics.groups.filterTeachers',
+    {}
+  );
+}
+export async function searchGroupStudents(q: string) {
+  return createAuthorizedNatsRequest<IGroupStudentOption[]>('academics.groups.searchStudents', {
+    q,
+  });
 }
 interface AcademicWorkbookResult {
   groupIds: string[];
@@ -82,7 +99,6 @@ export async function quickCreateGroup(data: QuickGroupValues) {
 export async function updateGroup(
   id: string,
   data: Partial<GroupFormValues> & {
-    coordinatorId?: string | null;
     supervisorId?: string | null;
     programId?: string;
     levelId?: string;
@@ -145,7 +161,7 @@ export async function setGroupCourses(
 /** Hand-edited plan of a group that has not started; an empty list goes back to the weekly schedule. */
 export async function setGroupPlannedSessions(
   id: string,
-  sessions: { date: string; startTime: string; durationMinutes: number }[]
+  sessions: { date: string; startTime: string; durationMinutes: number; courseId?: string | null }[]
 ) {
   return createAuthorizedNatsRequest<IGroup>('academics.groups.setPlannedSessions', {
     id,

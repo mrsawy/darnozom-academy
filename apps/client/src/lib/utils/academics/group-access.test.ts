@@ -6,8 +6,8 @@ const access = (roleName: Roles, status: GroupStatus, additionalRoles: Roles[] =
   groupScreenAccess({ roleName, additionalRoles }, status);
 
 describe('groupScreenAccess', () => {
-  it('lets a coordinator edit the group, start it and cancel it', () => {
-    expect(access(Roles.COORDINATOR, GroupStatus.READY_TO_START)).toEqual({
+  it('lets a manager edit the group, start it and cancel it', () => {
+    expect(access(Roles.MANAGER, GroupStatus.READY_TO_START)).toEqual({
       locked: false,
       scheduleLocked: false,
       canStart: true,
@@ -36,7 +36,7 @@ describe('groupScreenAccess', () => {
   });
 
   it('counts additional roles', () => {
-    expect(access(Roles.SUPERVISOR, GroupStatus.FORMING, [Roles.COORDINATOR])).toMatchObject({
+    expect(access(Roles.SUPERVISOR, GroupStatus.FORMING, [Roles.MANAGER])).toMatchObject({
       locked: false,
     });
   });

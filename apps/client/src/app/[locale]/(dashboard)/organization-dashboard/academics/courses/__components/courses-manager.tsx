@@ -90,7 +90,6 @@ function CourseDialog({
   const [programId, setProgramId] = useState('');
   const [levelId, setLevelId] = useState('');
   const [subjectId, setSubjectId] = useState(NONE);
-  const [suggested, setSuggested] = useState('');
   const pending = create.isPending || update.isPending;
 
   const start = () => {
@@ -98,7 +97,6 @@ function CourseDialog({
     setProgramId(course?.programId ?? defaults.programId ?? '');
     setLevelId(course?.levelId ?? defaults.levelId ?? '');
     setSubjectId(course?.subjectId ?? NONE);
-    setSuggested(course?.suggestedSessions ? String(course.suggestedSessions) : '');
   };
 
   return (
@@ -120,7 +118,6 @@ function CourseDialog({
               programId,
               levelId,
               ...(subjectId === NONE ? {} : { subjectId }),
-              ...(suggested ? { suggestedSessions: Number(suggested) } : {}),
             };
             const done = { onSuccess: () => setOpen(false) };
             if (course) update.mutate({ id: course._id, data }, done);
@@ -172,34 +169,21 @@ function CourseDialog({
                 </Select>
               </div>
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <div className="grid gap-2">
-                <Label>{t('subjects.subject')}</Label>
-                <Select value={subjectId} onValueChange={setSubjectId}>
-                  <SelectTrigger aria-label={t('subjects.subject')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>—</SelectItem>
-                    {subjects.map((s) => (
-                      <SelectItem key={s._id} value={s._id}>
-                        {s.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor={`${id}-sessions`}>{t('courses.suggestedSessions')}</Label>
-                <Input
-                  id={`${id}-sessions`}
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={suggested}
-                  onChange={(e) => setSuggested(e.target.value)}
-                />
-              </div>
+            <div className="grid gap-2">
+              <Label>{t('subjects.subject')}</Label>
+              <Select value={subjectId} onValueChange={setSubjectId}>
+                <SelectTrigger aria-label={t('subjects.subject')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE}>—</SelectItem>
+                  {subjects.map((s) => (
+                    <SelectItem key={s._id} value={s._id}>
+                      {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>
@@ -240,7 +224,7 @@ function CourseRow({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className="bg-background grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-md border p-2 text-sm sm:grid-cols-[auto_2fr_1fr_1fr_1fr_auto]">
+      className="bg-background grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-md border p-2 text-sm sm:grid-cols-[auto_2fr_1fr_1fr_auto]">
       <button
         type="button"
         className="text-muted-foreground cursor-grab disabled:cursor-not-allowed disabled:opacity-40"
@@ -255,9 +239,6 @@ function CourseRow({
         {names.program} · {names.level}
       </span>
       <span className="text-muted-foreground hidden sm:block">{names.subject ?? '—'}</span>
-      <span className="text-muted-foreground hidden tabular-nums sm:block">
-        {course.suggestedSessions ?? '—'}
-      </span>
       <div className="flex items-center">{actions}</div>
     </li>
   );

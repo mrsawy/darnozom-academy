@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { AttendanceStatus, SessionStatus } from '@darnozom/shared-types';
 import type { ISession } from '@/lib/types/academics/academics';
@@ -9,6 +9,8 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
   useLocale: () => 'en',
 }));
+vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('@/lib/actions/academics/sessions.action', () => ({ joinSession: vi.fn() }));
 
 const session = (over: Partial<ISession> = {}): ISession => ({
   _id: 's1',
@@ -93,8 +95,59 @@ describe('SessionSummaryList', () => {
     expect(screen.queryByText('sessions.attendance.statuses.ABSENT')).not.toBeInTheDocument();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows an empty message for no sessions', () => {
     render(<SessionSummaryList sessions={[]} studentId="kid" />);
     expect(screen.getByText('sessions.family.empty')).toBeInTheDocument();
+  });
+
+  it('shows a Join now button within the 1-hour tolerance window before start when callHref is provided', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-12T13:00:00.000Z'));
+    render(
+      <SessionSummaryList
+        sessions={[session({ status: SessionStatus.SCHEDULED })]}
+        studentId="kid"
+        callHref={(id) => `/student-dashboard/session-call/${id}`}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'sessions.join.joinNow' })).toBeInTheDocument();
+  });
+
+  it('hides the Join now button more than 1 hour before start', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-12T12:59:00.000Z'));
+    render(
+      <SessionSummaryList
+        sessions={[session({ status: SessionStatus.SCHEDULED })]}
+        studentId="kid"
+        callHref={(id) => `/student-dashboard/session-call/${id}`}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'sessions.join.joinNow' })).not.toBeInTheDocument();
+  });
+
+  it('hides the Join now button when callHref is omitted or session is cancelled/completed', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-12T13:30:00.000Z'));
+    const { rerender } = render(
+      <SessionSummaryList
+        sessions={[session({ status: SessionStatus.SCHEDULED })]}
+        studentId="kid"
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'sessions.join.joinNow' })).not.toBeInTheDocument();
+
+    rerender(
+      <SessionSummaryList
+        sessions={[session({ status: SessionStatus.CANCELLED })]}
+        studentId="kid"
+        callHref={(id) => `/student-dashboard/session-call/${id}`}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'sessions.join.joinNow' })).not.toBeInTheDocument();
   });
 });

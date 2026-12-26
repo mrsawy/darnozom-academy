@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
@@ -17,8 +17,12 @@ import { CertificateSheet } from '@/components/organs/certificate/certificate-sh
 import { Plus, Trash2 } from 'lucide-react';
 import { FieldInputs } from './template-field-inputs';
 import { THEMES, layoutFromTheme, type TemplateTheme } from './template-themes';
+import { getFileUrl } from '@/lib/actions/file/getPreSignedUrl';
 import { uploadFileToS3 } from '@/lib/actions/file/uploadFile';
-import { useSetCertificateTemplate } from '@/lib/hooks/certificate/use-certificate.hook';
+import {
+  useRemoveCertificateTemplate,
+  useSetCertificateTemplate,
+} from '@/lib/hooks/certificate/use-certificate.hook';
 import {
   CertificateOrientation,
   CertificateStatus,
@@ -26,6 +30,7 @@ import {
   CertificateType,
   CertificateBorderStyle,
   type ICertificateSignatureLayout,
+  type ICertificateTemplate,
   type ICertificateTextLayout,
   type ICertificatePrintData,
 } from '@/lib/types/certificate/certificate';
@@ -46,38 +51,104 @@ interface SignatureDraft extends ICertificateSignatureLayout {
   previewUrl: string;
 }
 
+function initialScopeOf(template?: ICertificateTemplate): (typeof SCOPES)[number] {
+  if (template && (SCOPES as readonly string[]).includes(template.scope)) {
+    return template.scope as (typeof SCOPES)[number];
+  }
+  return CertificateTemplateScope.ORGANIZATION;
+}
+
+function initialTargetOf(template?: ICertificateTemplate): string {
+  if (!template) return '';
+  if (template.scope === CertificateTemplateScope.PROGRAM) return template.programId ?? '';
+  if (template.scope === CertificateTemplateScope.LEVEL) return template.levelId ?? '';
+  if (template.scope === CertificateTemplateScope.GROUP) return template.groupId ?? '';
+  return '';
+}
+
 export function CertificateTemplateForm({
   programs,
   levels,
   groups,
+  initialTemplate,
   onSaved,
 }: {
   programs: Option[];
   levels: Option[];
   groups: Option[];
+  initialTemplate?: ICertificateTemplate;
   onSaved: () => void;
 }) {
   const t = useTranslations('Certificates');
   const id = useId();
   const save = useSetCertificateTemplate();
+  const remove = useRemoveCertificateTemplate();
   const starter = {
     title: t('templates.starter.title'),
     intro: t('templates.starter.intro'),
     achievement: t('templates.starter.achievement'),
   };
-  const [scope, setScope] = useState<(typeof SCOPES)[number]>(
-    CertificateTemplateScope.ORGANIZATION
+  const [scope, setScope] = useState<(typeof SCOPES)[number]>(() =>
+    initialScopeOf(initialTemplate)
   );
-  const [targetId, setTargetId] = useState('');
-  const [name, setName] = useState('');
-  const [orientation, setOrientation] = useState(CertificateOrientation.LANDSCAPE);
+  const [targetId, setTargetId] = useState(() => initialTargetOf(initialTemplate));
+  const [name, setName] = useState(() => initialTemplate?.name ?? '');
+  const [orientation, setOrientation] = useState(
+    () => initialTemplate?.orientation ?? CertificateOrientation.LANDSCAPE
+  );
   const [theme, setTheme] = useState<TemplateTheme>(THEMES[0]);
-  const [layout, setLayout] = useState(() => layoutFromTheme(THEMES[0], starter));
-  const [signatures, setSignatures] = useState<SignatureDraft[]>([]);
-  const [fileKey, setFileKey] = useState<string | null>(null);
+  const [layout, setLayout] = useState(
+    () => initialTemplate?.layout ?? layoutFromTheme(THEMES[0], starter)
+  );
+  const [signatures, setSignatures] = useState<SignatureDraft[]>(() =>
+    (initialTemplate?.layout.signatures ?? []).map((sig) => ({ ...sig, previewUrl: '' }))
+  );
+  const [fileKey, setFileKey] = useState<string | null>(() => initialTemplate?.fileKey ?? null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+
+  useEffect(() => {
+    if (!initialTemplate) return;
+    let cancelled = false;
+
+    const loadInitialAssets = async () => {
+      if (initialTemplate.fileKey) {
+        try {
+          const url = await getFileUrl({ fileKey: initialTemplate.fileKey });
+          if (!cancelled && typeof url === 'string' && url) {
+            setPreviewUrl(url);
+          }
+        } catch {
+          // Ignore preview load errors; user can still edit or re-upload.
+        }
+      }
+
+      const initialSigs = initialTemplate.layout.signatures ?? [];
+      if (initialSigs.length > 0) {
+        const urls = await Promise.all(
+          initialSigs.map(async (sig) => {
+            try {
+              const url = await getFileUrl({ fileKey: sig.fileKey });
+              return typeof url === 'string' ? url : '';
+            } catch {
+              return '';
+            }
+          })
+        );
+        if (!cancelled) {
+          setSignatures((prev) =>
+            prev.map((sig, i) => (sig.previewUrl ? sig : { ...sig, previewUrl: urls[i] ?? '' }))
+          );
+        }
+      }
+    };
+
+    void loadInitialAssets();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialTemplate]);
 
   const options =
     scope === CertificateTemplateScope.PROGRAM
@@ -165,17 +236,17 @@ export function CertificateTemplateForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('templates.new')}</CardTitle>
+        <CardTitle>{initialTemplate ? t('templates.editTitle') : t('templates.new')}</CardTitle>
         <CardDescription>{t('templates.newHint')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form
           className="space-y-6"
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
             if (!ready) return;
-            save.mutate(
-              {
+            try {
+              await save.mutateAsync({
                 scope,
                 ...(scope === CertificateTemplateScope.PROGRAM ? { programId: targetId } : {}),
                 ...(scope === CertificateTemplateScope.LEVEL ? { levelId: targetId } : {}),
@@ -184,9 +255,18 @@ export function CertificateTemplateForm({
                 fileKey,
                 orientation,
                 layout: layoutToSave,
-              },
-              { onSuccess: onSaved }
-            );
+              });
+              const scopeOrTargetChanged =
+                initialTemplate &&
+                (initialScopeOf(initialTemplate) !== scope ||
+                  initialTargetOf(initialTemplate) !== targetId);
+              if (scopeOrTargetChanged) {
+                await remove.mutateAsync(initialTemplate._id);
+              }
+              onSaved();
+            } catch {
+              // Error toast is handled by the mutation hook.
+            }
           }}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
@@ -524,12 +604,14 @@ export function CertificateTemplateForm({
               <div
                 key={signature.fileKey}
                 className="flex flex-wrap items-center gap-2 rounded-md border p-3">
-                {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the uploaded signature */}
-                <img
-                  src={signature.previewUrl}
-                  alt=""
-                  className="h-10 w-auto rounded border bg-white"
-                />
+                {signature.previewUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element -- local preview of the uploaded signature */
+                  <img
+                    src={signature.previewUrl}
+                    alt=""
+                    className="h-10 w-auto rounded border bg-white"
+                  />
+                ) : null}
                 <Input
                   className="w-56"
                   aria-label={t('templates.caption')}
@@ -562,7 +644,7 @@ export function CertificateTemplateForm({
 
           <CertificateSheet data={preview} />
 
-          <Button type="submit" disabled={!ready || save.isPending}>
+          <Button type="submit" disabled={!ready || save.isPending || remove.isPending}>
             {t('templates.save')}
           </Button>
         </form>

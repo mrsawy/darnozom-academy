@@ -3,7 +3,7 @@
 import type { WorkbookImportProgress } from '@darnozom/shared-types';
 import { useTranslations } from 'next-intl';
 import { Progress } from '@/components/atoms/progress';
-import type { GroupImportData } from '@/lib/utils/academics/group-import-file';
+import { importGroupTitle, type GroupImportData } from '@/lib/utils/academics/group-import-file';
 import { translateApiMessage } from '@/lib/utils/errors/translateApiMessage';
 
 export function GroupImportProgress({
@@ -28,7 +28,7 @@ export function GroupImportProgress({
   const details = {
     processed: outcomes.size,
     total: groups.length,
-    name: currentGroup?.name ?? '',
+    name: currentGroup ? importGroupTitle(currentGroup) : '',
   };
   const heading = connectionLost
     ? t('progress.connectionLost')
@@ -87,7 +87,7 @@ export function GroupImportProgress({
               <li
                 key={index}
                 className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-3 py-2">
-                <span className="font-medium break-words">{group.name}</span>
+                <span className="font-medium break-words">{importGroupTitle(group)}</span>
                 <span className={state === 'failed' ? 'text-destructive' : 'text-muted-foreground'}>
                   {t(`progress.row.${state}`)}
                 </span>

@@ -81,7 +81,7 @@ export default function StudentGroupDetailPage() {
 
       {/* Title + status */}
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{group.name}</h1>
+        <h1 className="text-2xl font-semibold">{group.label}</h1>
         <Badge variant={STATUS_VARIANT[group.status]}>{t(`groups.statuses.${group.status}`)}</Badge>
       </div>
 

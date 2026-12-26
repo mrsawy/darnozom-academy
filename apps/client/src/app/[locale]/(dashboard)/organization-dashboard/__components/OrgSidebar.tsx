@@ -1,11 +1,13 @@
 'use client';
 
+import type { ComponentProps } from 'react';
 import { AppSidebar } from '@/components/molecules/app-sidebar';
-import { data } from '../data';
+import { getOrgNavData } from '../data';
+import { useRoleNames } from '@/lib/hooks/admin-roles/use-admin-roles.hook';
 import { IUser } from '@/lib/types/user/user.interface';
 import { useTranslations } from 'next-intl';
 import type { NavMainChild } from '@/components/molecules/nav-bar/nav-main';
-import { isNavItemVisible } from './filter-nav';
+import { allowedNavChildren, isNavItemVisible } from './filter-nav';
 import { useQuery } from '@/lib/utils';
 import { getFileUrl } from '@/lib/actions/file/getPreSignedUrl';
 import { useOrganizationSettings } from '@/lib/hooks/organization/use-organization-settings.hook';
@@ -27,6 +29,8 @@ export function OrgSidebar({ user }: { user?: IUser }) {
   const t = useTranslations('OrgSidebar');
   const tApp = useTranslations('AppSidebar');
   const { isVisible } = useSidebarVisibility(user?._id);
+  const { data: roleNames } = useRoleNames();
+  const data = getOrgNavData(roleNames);
   const { data: settings } = useOrganizationSettings();
   const logoFileKey = settings?.logoFileKey ?? null;
   const { data: logoUrl } = useQuery({
@@ -42,27 +46,18 @@ export function OrgSidebar({ user }: { user?: IUser }) {
   const translateItem = (item: RawNavItem): NavMainChild & { children?: NavMainChild[] } => ({
     ...item,
     title: t(item.titleKey),
-    children: item.children
-      ?.filter((child) => isNavItemVisible(child, user))
-      .map((child) => translateItem(child)),
+    children: item.children?.map((child) => translateItem(child)),
   });
 
+  // Top level and every sub-item respect both permissions and the user's Settings → Sidebar choices.
+  const visibleTree = (items: readonly RawNavItem[]) =>
+    allowedNavChildren(items as (RawNavItem & { children?: readonly RawNavItem[] })[], user, isVisible);
+
   const translatedData = {
-    navMain: data.navMain
-      .filter((item) => isNavItemVisible(item, user) && isVisible(item.key))
-      .map(translateItem),
-    navSecondary: data.navSecondary
-      .filter((item) => isNavItemVisible(item, user) && isVisible(item.key))
-      .map((item) => ({
-        ...item,
-        title: t(item.titleKey),
-        children: item.children
-          ?.filter((child) => isNavItemVisible(child, user))
-          .map((child) => ({
-            ...child,
-            title: t(child.titleKey),
-          })),
-      })),
+    navMain: visibleTree(data.navMain as readonly RawNavItem[]).map(translateItem),
+    navSecondary: visibleTree(data.navSecondary as readonly RawNavItem[]).map(
+      translateItem
+    ) as NonNullable<ComponentProps<typeof AppSidebar>['data']>['navSecondary'],
   };
 
   return (

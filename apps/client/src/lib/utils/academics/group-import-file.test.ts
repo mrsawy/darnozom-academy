@@ -11,7 +11,7 @@ describe('academic group file format', () => {
       `group,g1,Academy,Reading,Beginner,Group A,Egypt,Africa/Cairo,"${escapedSchedule}"`,
     ].join('\n');
     expect(parseGroupImport(readCsvRecords(input))).toMatchObject({
-      data: [{ name: 'Group A', schedule, sessions: [] }],
+      data: [{ programName: 'Academy', schedule, sessions: [] }],
     });
   });
 
@@ -26,7 +26,6 @@ describe('academic group file format', () => {
       data: [
         {
           programName: 'Academy',
-          name: 'Group A',
           sessions: [
             { startsAt: '2026-12-20T17:00:00+02:00', endsAt: '2026-12-20T18:00:00+02:00' },
           ],
@@ -53,11 +52,10 @@ describe('academic group file format', () => {
     expect(parseGroupImport(readCsvRecords(input.join('\n')))).toMatchObject({
       data: [
         {
-          name: 'Group A',
           sessions: [{ startsAt: '2026-12-20T17:00:00+02:00' }],
           students: [{ email: 'student@example.com' }],
         },
-        { name: 'Group B', sessions: [{ startsAt: '2026-12-20T10:00:00+02:00' }], students: [] },
+        { sessions: [{ startsAt: '2026-12-20T10:00:00+02:00' }], students: [] },
       ],
     });
     expect(
@@ -87,9 +85,7 @@ describe('academic group file format', () => {
     ].join('\r\n');
     const file = { name: 'timetable.csv', text: async () => text } as File;
     expect(await readGroupImportFile(file)).toMatchObject({
-      data: [
-        { name: 'Group A', startDate: '2026-12-12', estimatedEndDate: '2026-12-19', sessions: [] },
-      ],
+      data: [{ startDate: '2026-12-12', estimatedEndDate: '2026-12-19', sessions: [] }],
     });
   });
 

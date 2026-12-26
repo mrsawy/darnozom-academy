@@ -1764,8 +1764,8 @@
     "notSelected": "غير محدد",
     "roles": {
       "PLATFORM_ADMIN": "مدير المنصة",
-      "SUPER_ADMIN": "المدير الفائق",
-      "ADMIN": "مدير",
+      "SUPER_ADMIN": "الأدمن صاحب المنصة",
+      "ADMIN": "الادمن",
       "INSTRUCTOR": "مدرس",
       "STUDENT": "طالب",
       "PARENT": "ولي أمر",
@@ -1970,31 +1970,30 @@
   },
   "AttendanceHistory": {
     "title": "سجل الحضور",
-    "subtitle": "راجع الجلسات التي حضرتها والتي فاتتك لكل دورة.",
-    "course": "الدورة",
-    "selectCourse": "اختر دورة",
+    "subtitle": "راجع جلسات مجموعاتك التي حضرتها والتي فاتتك.",
+    "group": "المجموعة",
+    "selectGroup": "اختر مجموعة",
     "from": "من",
     "to": "إلى",
     "pickDate": "اختر تاريخاً",
-    "selectRangePrompt": "اختر تاريخ البداية والنهاية لعرض الحضور.",
+    "clearDates": "مسح التواريخ",
     "errorFromAfterTo": "يجب أن يكون تاريخ البداية قبل تاريخ النهاية أو مساوياً له.",
-    "errorRangeTooLong": "لا يمكن أن تتجاوز الفترة سنة واحدة.",
     "rate": "النسبة",
     "total": "الجلسات",
     "present": "حاضر",
     "late": "متأخر",
     "excused": "معذور",
     "absent": "غائب",
+    "notRecorded": "غير مسجّل",
+    "session": "الجلسة",
     "date": "التاريخ",
     "day": "اليوم",
     "time": "الوقت",
     "status": "الحالة",
     "showingRange": "عرض {from}–{to} من {total}",
     "pageOf": "صفحة {page} من {totalPages}",
-    "noScheduledCourses": "لا توجد لديك دورات بجدول حضور بعد.",
-    "noSessions": "لا توجد جلسات سابقة لهذه الدورة بعد.",
-    "failedToLoadCourses": "تعذّر تحميل دوراتك.",
-    "failedToLoadHistory": "تعذّر تحميل سجل الحضور.",
+    "noGroups": "لست منضماً إلى أي مجموعة بعد.",
+    "noSessions": "لا توجد جلسات منعقدة لهذه المجموعة في هذه الفترة بعد.",
     "statusLabel": {
       "PRESENT": "حاضر",
       "LATE": "متأخر",
@@ -2027,8 +2026,12 @@
       "QUIZ": "اختبار",
       "LIVE_SESSION": "جلسة مباشرة",
       "PROJECT": "مشروع",
-      "ATTENDANCE": "حضور"
+      "ATTENDANCE": "حضور",
+      "SESSION": "جلسة المجموعة"
     },
+    "group": "المجموعة",
+    "status": "الحالة",
+    "joinOpensHint": "يُتاح الانضمام قبل بدء الجلسة بـ {minutes} دقيقة.",
     "loadingCalendar": "جارٍ تحميل التقويم"
   },
   "ParentSidebar": {
@@ -4135,8 +4138,8 @@
     "role": "الدور",
     "roles": {
       "PLATFORM_ADMIN": "مدير المنصة",
-      "SUPER_ADMIN": "المدير الفائق",
-      "ADMIN": "مدير",
+      "SUPER_ADMIN": "الأدمن صاحب المنصة",
+      "ADMIN": "الادمن",
       "INSTRUCTOR": "مدرس",
       "STUDENT": "طالب",
       "PARENT": "ولي أمر",
@@ -4172,8 +4175,8 @@
     "selectRole": "اختر الدور",
     "roles": {
       "PLATFORM_ADMIN": "مدير المنصة",
-      "SUPER_ADMIN": "المدير الفائق",
-      "ADMIN": "مدير",
+      "SUPER_ADMIN": "الأدمن صاحب المنصة",
+      "ADMIN": "الادمن",
       "INSTRUCTOR": "مدرس",
       "STUDENT": "طالب",
       "PARENT": "ولي أمر",
@@ -4444,6 +4447,9 @@
     "exportCsv": "تصدير CSV",
     "studentsMarked": "الطلاب المسجَّلون",
     "notRecorded": "غير مسجّل",
+    "supervisor": "المشرف",
+    "supervisorAttended": "حضر · {minutes} د",
+    "supervisorAbsent": "لم يحضر",
     "heldSessions": "الحصص المنعقدة",
     "total": "الإجمالي",
     "studentsHint": "كل طالب عبر الحصص المنعقدة في هذه الفترة. تحتسب النسبة الحضور والتأخر.",
@@ -5029,6 +5035,8 @@
     "STATEMENT_ALREADY_APPROVED": "كشف المستحقات معتمد أو مدفوع بالفعل",
     "STATEMENT_NOT_APPROVED": "يجب اعتماد كشف المستحقات أولاً قبل تسجيله كمدفوع",
     "STATEMENT_ALREADY_PAID": "كشف المستحقات مسجل كمدفوع بالفعل",
+    "DEDUCTION_AMOUNT_INVALID": "يجب أن يكون مبلغ الخصم أكبر من صفر",
+    "DEDUCTION_EXCEEDS_TOTAL": "مبلغ الخصم أكبر من إجمالي الكشف",
     "DISPUTE_ROLE_NOT_ALLOWED": "غير مصرح لك بالاعتراض على هذه الحصة",
     "DISPUTE_REASON_REQUIRED": "سبب الاعتراض مطلوب",
     "SESSION_ALREADY_DISPUTED": "تم تسجيل الاعتراض على هذه الحصة بالفعل",
@@ -6043,8 +6051,8 @@
     },
     "names": {
       "PLATFORM_ADMIN": "مسؤول المنصة",
-      "SUPER_ADMIN": "مشرف عام",
-      "ADMIN": "مسؤول",
+      "SUPER_ADMIN": "الأدمن صاحب المنصة",
+      "ADMIN": "الادمن",
       "INSTRUCTOR": "معلم",
       "STUDENT": "طالب",
       "PARENT": "ولي أمر",
@@ -7537,7 +7545,6 @@
     "ageRange": "الفئة العمرية",
     "startDate": "تاريخ البدء",
     "confirmDelete": "هل تريد حذف هذا العنصر؟",
-    "sendTemplate": "إرسال رسالة",
     "days": {
       "0": "الأحد",
       "1": "الاثنين",
@@ -7973,10 +7980,28 @@
         "editHint": "يمكنك تعديل هذا التقرير في أي وقت بعد إرساله.",
         "pendingAttendance": "سجّل حضور جميع الطلاب أولًا.",
         "submittedAt": "تاريخ الإرسال",
-        "empty": "لا يوجد تقرير بعد."
+        "empty": "لا يوجد تقرير بعد.",
+        "instructorTitle": "تقرير المعلم"
+      },
+      "supervisorReport": {
+        "title": "تقرير المشرف",
+        "label": "تقريرك عن هذه الجلسة",
+        "submit": "إرسال التقرير",
+        "saveChanges": "حفظ التعديلات",
+        "editHint": "يمكنك تعديل تقريرك في أي وقت.",
+        "empty": "لا يوجد تقرير من المشرف بعد.",
+        "errors": {
+          "required": "اكتب التقرير أولًا.",
+          "tooLong": "يجب ألا يزيد التقرير عن 2000 حرف."
+        }
+      },
+      "reports": {
+        "column": "التقارير",
+        "view": "عرض التقارير ({count})",        "title": "تقارير الجلسة {number}"
       },
       "join": {
         "button": "انضمام",
+        "joinNow": "انضم الآن",
         "noLink": "لم يتم تحديد رابط اجتماع لهذه المجموعة.",
         "failed": "تعذّر الانضمام إلى الجلسة. حاول مرة أخرى."
       },
@@ -8022,7 +8047,16 @@
       "myEvaluations": "تقييماتي",
       "empty": "لا توجد تقييمات بعد.",
       "alreadyEvaluated": "لقد قيّمت هذه الحصة بالفعل.",
+      "viewEvaluation": "عرض التقييم",
       "editWindow": "يمكنك تعديل هذا التقييم خلال 7 أيام.",
+      "starLabel": "{value} من {max}",
+      "scale": {
+        "1": "ضعيف",
+        "2": "مقبول",
+        "3": "جيد",
+        "4": "جيد جدًا",
+        "5": "ممتاز"
+      },
       "criteria": {
         "commitment": "الالتزام",
         "teaching": "التدريس",
@@ -8468,6 +8502,7 @@
     "basis": "أساس الاحتساب",
     "baseAmount": "المبلغ الأساسي",
     "bonuses": "المكافآت",
+    "deductions": "الخصومات",
     "total": "إجمالي المستحق",
     "status": "الحالة",
     "actions": "الإجراءات",
@@ -8476,6 +8511,7 @@
     "generateStatements": "إصدار الكشوف الشهرية",
     "recalculate": "إعادة احتساب المسودات",
     "addBonus": "إضافة مكافأة",
+    "addDeduction": "إضافة خصم",
     "approve": "اعتماد",
     "markPaid": "تسجيل كمدفوع",
     "payBalance": "دفع المتبقي",
@@ -8485,6 +8521,9 @@
     "bonusAmount": "مبلغ المكافأة",
     "bonusReason": "سبب المكافأة (اختياري)",
     "bonusReasonPlaceholder": "أداء متميز، تغطية حصص بديلة، إلخ",
+    "deductionAmount": "مبلغ الخصم",
+    "deductionReason": "سبب الخصم (اختياري)",
+    "deductionReasonPlaceholder": "غياب، تأخير، إلخ",
     "save": "حفظ",
     "cancel": "إلغاء",
     "loading": "جاري التحميل...",
@@ -8494,6 +8533,7 @@
     "saved": "تم الحفظ بنجاح",
     "generated": "تم إصدار الكشوف الشهرية بنجاح",
     "bonusAdded": "تمت إضافة المكافأة بنجاح",
+    "deductionAdded": "تمت إضافة الخصم بنجاح",
     "approved": "تم اعتماد الكشف بنجاح",
     "markedPaid": "تم تسجيل الكشف كمدفوع",
     "myPayStatements": "مستحقاتي الشهرية",
@@ -9221,6 +9261,26 @@
     "errors": {
       "leftAfterJoined": "يجب أن يكون وقت الخروج بعد وقت الدخول.",
       "required": "هذا الحقل مطلوب."
+    }
+  },
+  "AccountantDashboard": {
+    "title": "نظرة عامة على الحسابات",
+    "subtitle": "الإيصالات والاشتراكات ومستحقات المعلمين في لمحة.",
+    "viewAll": "عرض الكل",
+    "kpi": {
+      "receiptsAwaitingReview": "إيصالات بانتظار المراجعة",
+      "activeSubscriptions": "الاشتراكات النشطة",
+      "outstanding": "الرصيد المستحق",
+      "payrollThisMonth": "رواتب هذا الشهر",
+      "unpaidStatements": "{count, plural, =0 {تم دفع كل الكشوف} one {كشف واحد غير مدفوع} two {كشفان غير مدفوعين} few {# كشوف غير مدفوعة} many {# كشفًا غير مدفوع} other {# كشف غير مدفوع}}"
+    },
+    "lists": {
+      "receipts": "إيصالات للمراجعة",
+      "receiptsEmpty": "لا توجد إيصالات بانتظار المراجعة.",
+      "outstanding": "أكبر الأرصدة المستحقة",
+      "outstandingEmpty": "لا توجد أرصدة مستحقة.",
+      "payrollDue": "مستحقات المعلمين خلال 30 يومًا القادمة",
+      "payrollDueEmpty": "لا توجد مستحقات خلال 30 يومًا القادمة."
     }
   },
   "MyWork": {

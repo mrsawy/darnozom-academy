@@ -75,11 +75,11 @@ describe('GroupAttendanceCard', () => {
     expect(bilal.getByText('—')).toBeInTheDocument();
   });
 
-  it('shows join time, minutes and an auto marker under a status, and total minutes per person', () => {
+  it('shows join time and an auto marker under a status, and total minutes per person', () => {
     state.data = matrix;
     render(<GroupAttendanceCard groupId="g1" />);
     const amal = within(screen.getByRole('row', { name: /Amal K/ }));
-    expect(amal.getByText(/sessions.presence.minutes:{"count":55}/)).toBeInTheDocument();
+    expect(amal.queryByText(/sessions.presence.minutes/)).not.toBeInTheDocument();
     expect(amal.getByText(/sessions.presence.joinedAt/)).toBeInTheDocument();
     expect(amal.getByText('*')).toBeInTheDocument();
     expect(amal.getByText('55')).toBeInTheDocument();

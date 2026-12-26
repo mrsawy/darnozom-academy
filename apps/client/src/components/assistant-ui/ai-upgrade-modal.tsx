@@ -102,7 +102,7 @@ export function AiUpgradeModal({ open, onClose, reason = 'dailyLimit' }: AiUpgra
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <SparklesIcon className="text-primary size-5" />

@@ -704,6 +704,10 @@ export const useEditReport = () =>
   useAcademicsMutation(async (v: { id: string; data: ReportValues }) =>
     unwrap(await sessionsApi.editReport(v.id, v.data))
   );
+export const useSaveSupervisorReport = () =>
+  useAcademicsMutation(async (v: { id: string; text: string }) =>
+    unwrap(await sessionsApi.saveSupervisorReport(v.id, v.text))
+  );
 export const useUpdateFollowUp = () =>
   useAcademicsMutation(
     async (v: { id: string; data: { parentFeedback?: string; decision?: FollowUpDecision } }) =>

@@ -27,7 +27,7 @@ import {
   GraduationCap,
   Users,
 } from 'lucide-react';
-import { Link } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import {
   ROUTE_ORG_TEACHER,
   ROUTE_ORG_USERS_CREATE,
@@ -95,6 +95,7 @@ function getStatusColor(status: string) {
 }
 
 export default function UserDataTable({ role }: { role?: Roles } = {}) {
+  const router = useRouter();
   const t = useTranslations('UserDataTable');
   const tNav = useTranslations('OrgSidebar');
   const pageTitle = role ? tNav(`navMain.usersRoles.${role}`) : tNav('navMain.usersAll');
@@ -473,6 +474,7 @@ export default function UserDataTable({ role }: { role?: Roles } = {}) {
       )}
 
       <DataTable<IUser>
+        onRowClick={(user) => router.push(ROUTE_ORG_USER_EDIT(user._id))}
         data={users.docs}
         columns={columns}
         getRowId={(row) => row._id}

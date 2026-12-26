@@ -89,7 +89,7 @@ export function ReviewDialog({
       onOpenChange={(v) => {
         if (!isBusy) onOpenChange(v);
       }}>
-      <DialogContent className="max-h-[80vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t('dialog.reviewTitle', { itemName })}</DialogTitle>
           <DialogDescription>

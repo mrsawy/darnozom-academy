@@ -163,7 +163,7 @@ export function LevelActions({
             level={level}
             levels={levels}
             trigger={
-              <Button variant="ghost" size="sm">
+              <Button variant="ghost" size="sm" data-row-edit>
                 <Pencil className="size-4" />
                 <span className="hidden sm:inline">{t('programs.editLevel')}</span>
               </Button>

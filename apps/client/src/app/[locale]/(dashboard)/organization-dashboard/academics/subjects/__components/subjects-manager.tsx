@@ -33,6 +33,7 @@ import {
 import { useAuthUser } from '@/lib/hooks/user/use-user.hook';
 import useUserStore from '@/lib/store/userStore';
 import type { ISubject } from '@/lib/types/academics/academics';
+import { openRowEdit, rowActionProps } from '@/lib/utils/table/row-link';
 import { canUser } from '@/lib/utils/permissions/can';
 import { ConfirmButton } from '../../programs/[id]/__components/confirm-button';
 
@@ -154,7 +155,9 @@ export function SubjectsManager() {
           </TableHeader>
           <TableBody>
             {subjects.map((subject) => (
-              <TableRow key={subject._id}>
+              <TableRow
+                key={subject._id}
+                {...(can(Actions.UPDATE) ? rowActionProps(openRowEdit, t('subjects.edit')) : {})}>
                 <TableCell className="font-medium">{subject.name}</TableCell>
                 <TableCell className="text-muted-foreground">
                   {subject.description ?? '—'}
@@ -165,7 +168,11 @@ export function SubjectsManager() {
                       <SubjectDialog
                         subject={subject}
                         trigger={
-                          <Button variant="ghost" size="sm" aria-label={t('subjects.edit')}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            data-row-edit
+                            aria-label={t('subjects.edit')}>
                             <Pencil className="size-4" />
                           </Button>
                         }

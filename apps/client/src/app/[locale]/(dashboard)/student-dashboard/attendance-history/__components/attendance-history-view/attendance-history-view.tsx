@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { format, type Locale } from 'date-fns';
+import { addDays, format, startOfDay, type Locale } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
-import { CalendarIcon, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { CalendarIcon, ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
+import { AttendanceStatus } from '@darnozom/shared-types';
 import {
   Select,
   SelectContent,
@@ -24,9 +25,11 @@ import {
 } from '@/components/atoms/table';
 import { Button } from '@/components/atoms/button';
 import { cn } from '@/lib/utils';
-import { AttendanceStatus, StudentScheduledCourse } from '@/lib/types/attendance/attendance.types';
-import { useStudentScheduledCourses } from '@/lib/hooks/attendance/use-student-scheduled-courses.hook';
-import { useStudentCourseHistory } from '@/lib/hooks/attendance/use-student-course-history.hook';
+import { useGroups, useSessions } from '@/lib/hooks/academics/use-academics.hook';
+import { useAuthUser } from '@/lib/hooks/user/use-user.hook';
+import { useNow } from '@/lib/hooks/use-now';
+import { buildMyAttendanceHistory } from '@/lib/utils/academics/my-attendance-history';
+import { formatClock } from '@/lib/utils/academics/session-time';
 
 const PAGE_SIZE = 15;
 
@@ -39,79 +42,65 @@ const STATUS_CLASS: Record<AttendanceStatus, string> = {
   [AttendanceStatus.ABSENT]: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400',
 };
 
-/** True when `to` is more than one year after `from`. */
-function exceedsOneYear(from: Date, to: Date): boolean {
-  const maxTo = new Date(from);
-  maxTo.setFullYear(maxTo.getFullYear() + 1);
-  return to.getTime() > maxTo.getTime();
-}
-
-interface AttendanceHistoryViewProps {
-  /** Provide to view another student's history (staff). Omit for the logged-in student. */
-  studentId?: string;
-  /** When viewing as staff, supply the course list; otherwise the student's own scheduled courses are used. */
-  courses?: StudentScheduledCourse[];
-}
-
-export function AttendanceHistoryView({
-  studentId,
-  courses: coursesProp,
-}: AttendanceHistoryViewProps) {
+/** The logged-in student's attendance in the sessions of their groups. */
+export function AttendanceHistoryView() {
   const t = useTranslations('AttendanceHistory');
   const locale = useLocale();
   const dateFnsLocale = locale === 'ar' ? ar : enUS;
+  const now = useNow();
 
-  const selfCourses = useStudentScheduledCourses();
-  const courses = useMemo(
-    () => coursesProp ?? selfCourses.data ?? [],
-    [coursesProp, selfCourses.data]
-  );
-  const coursesLoading = coursesProp ? false : selfCourses.isLoading;
+  const { data: user } = useAuthUser();
+  const { data: groups = [], isLoading: groupsLoading } = useGroups({});
 
-  const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [selectedGroupId, setSelectedGroupId] = useState('');
   const [dateFrom, setDateFrom] = useState<Date | undefined>();
   const [dateTo, setDateTo] = useState<Date | undefined>();
   const [page, setPage] = useState(1);
 
-  // Default to the first available course once the list loads (dates stay empty — user must pick them).
+  // Default to the first group once the list loads.
   useEffect(() => {
-    if (!selectedCourseId && courses.length > 0) setSelectedCourseId(courses[0].courseId);
-  }, [courses, selectedCourseId]);
+    if (!selectedGroupId && groups.length > 0) setSelectedGroupId(groups[0]._id);
+  }, [groups, selectedGroupId]);
 
-  // Client-side validation before any request goes to the server.
-  const rangeError = useMemo(() => {
-    if (!dateFrom || !dateTo) return null;
-    if (dateFrom.getTime() > dateTo.getTime()) return t('errorFromAfterTo');
-    if (exceedsOneYear(dateFrom, dateTo)) return t('errorRangeTooLong');
-    return null;
-  }, [dateFrom, dateTo, t]);
+  const rangeError =
+    dateFrom && dateTo && dateFrom.getTime() > dateTo.getTime() ? t('errorFromAfterTo') : null;
 
-  const rangeReady = !!dateFrom && !!dateTo && !rangeError;
+  // Both dates are optional; `to` is exclusive on the server, so send the day after the picked one.
+  const { data: sessions = [], isLoading: sessionsLoading } = useSessions(
+    {
+      groupId: selectedGroupId,
+      from: dateFrom ? startOfDay(dateFrom).toISOString() : undefined,
+      to: dateTo ? addDays(startOfDay(dateTo), 1).toISOString() : undefined,
+    },
+    !!selectedGroupId && !rangeError
+  );
 
-  const { data, isLoading, isFetching } = useStudentCourseHistory(selectedCourseId, {
-    from: rangeReady ? dateFrom.toISOString() : undefined,
-    to: rangeReady ? dateTo.toISOString() : undefined,
-    page,
-    limit: PAGE_SIZE,
-    studentId,
-  });
+  const history = useMemo(
+    () => buildMyAttendanceHistory(sessions, user?._id ?? '', now),
+    [sessions, user?._id, now]
+  );
 
-  const handleCourseChange = (id: string) => {
-    setSelectedCourseId(id);
+  const groupTimezone = groups.find((g) => g._id === selectedGroupId)?.timezone;
+
+  const handleGroupChange = (id: string) => {
+    setSelectedGroupId(id);
     setPage(1);
   };
   const handleFromChange = (d?: Date) => {
-    if (!d) return;
     setDateFrom(d);
     setPage(1);
   };
   const handleToChange = (d?: Date) => {
-    if (!d) return;
     setDateTo(d);
     setPage(1);
   };
+  const clearDates = () => {
+    setDateFrom(undefined);
+    setDateTo(undefined);
+    setPage(1);
+  };
 
-  if (coursesLoading) {
+  if (groupsLoading) {
     return (
       <div className="flex justify-center py-12">
         <Loader2 className="text-primary h-8 w-8 animate-spin" />
@@ -119,16 +108,14 @@ export function AttendanceHistoryView({
     );
   }
 
-  if (courses.length === 0) {
-    return (
-      <p className="text-muted-foreground py-12 text-center text-sm">{t('noScheduledCourses')}</p>
-    );
+  if (groups.length === 0) {
+    return <p className="text-muted-foreground py-12 text-center text-sm">{t('noGroups')}</p>;
   }
 
-  const summary = data?.summary;
-  const items = data?.items ?? [];
-  const total = data?.total ?? 0;
-  const totalPages = data?.totalPages ?? 0;
+  const { rows, summary } = history;
+  const total = rows.length;
+  const totalPages = Math.ceil(total / PAGE_SIZE);
+  const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const showingFrom = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const showingTo = Math.min(page * PAGE_SIZE, total);
   const disableFuture = (d: Date) => d.getTime() > Date.now();
@@ -136,16 +123,16 @@ export function AttendanceHistoryView({
   return (
     <div className="w-full space-y-6">
       <div className="flex flex-wrap items-end gap-4">
-        <div className="w-[260px] space-y-1.5">
-          <span className="text-sm font-medium">{t('course')}</span>
-          <Select value={selectedCourseId} onValueChange={handleCourseChange}>
+        <div className="w-[320px] max-w-full space-y-1.5">
+          <span className="text-sm font-medium">{t('group')}</span>
+          <Select value={selectedGroupId} onValueChange={handleGroupChange}>
             <SelectTrigger>
-              <SelectValue placeholder={t('selectCourse')} />
+              <SelectValue placeholder={t('selectGroup')} />
             </SelectTrigger>
             <SelectContent>
-              {courses.map((c) => (
-                <SelectItem key={c.courseId} value={c.courseId}>
-                  {c.name}
+              {groups.map((g) => (
+                <SelectItem key={g._id} value={g._id}>
+                  {g.label}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -168,74 +155,91 @@ export function AttendanceHistoryView({
           onChange={handleToChange}
           disabled={disableFuture}
         />
+        {dateFrom || dateTo ? (
+          <Button variant="ghost" size="sm" onClick={clearDates}>
+            <X className="mr-1 h-4 w-4 rtl:mr-0 rtl:ml-1" />
+            {t('clearDates')}
+          </Button>
+        ) : null}
       </div>
 
       {rangeError ? <p className="text-destructive text-sm">{rangeError}</p> : null}
 
-      {rangeReady ? (
+      {rangeError ? null : sessionsLoading ? (
+        <div className="flex justify-center py-12">
+          <Loader2 className="text-primary h-8 w-8 animate-spin" />
+        </div>
+      ) : (
         <>
-          {summary ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              <SummaryStat label={t('rate')} value={`${summary.attendanceRate}%`} highlight />
-              <SummaryStat label={t('total')} value={summary.total} />
-              <SummaryStat label={t('present')} value={summary.present} />
-              <SummaryStat label={t('late')} value={summary.late} />
-              <SummaryStat label={t('excused')} value={summary.excused} />
-              <SummaryStat label={t('absent')} value={summary.absent} />
-            </div>
-          ) : null}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+            <SummaryStat
+              label={t('rate')}
+              value={summary.rate === null ? '—' : `${Math.round(summary.rate * 100)}%`}
+              highlight
+            />
+            <SummaryStat label={t('total')} value={summary.sessions} />
+            <SummaryStat label={t('present')} value={summary[AttendanceStatus.PRESENT]} />
+            <SummaryStat label={t('late')} value={summary[AttendanceStatus.LATE]} />
+            <SummaryStat label={t('excused')} value={summary[AttendanceStatus.EXCUSED]} />
+            <SummaryStat label={t('absent')} value={summary[AttendanceStatus.ABSENT]} />
+            <SummaryStat label={t('notRecorded')} value={summary.notRecorded} />
+          </div>
 
           <div className="bg-card rounded-lg border shadow-sm">
-            {isLoading ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="text-primary h-8 w-8 animate-spin" />
-              </div>
-            ) : items.length === 0 ? (
+            {total === 0 ? (
               <div className="text-muted-foreground py-12 text-center text-sm">
                 {t('noSessions')}
               </div>
             ) : (
               <>
-                <div
-                  className={cn(
-                    'transition-opacity',
-                    isFetching && 'pointer-events-none opacity-60'
-                  )}>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t('date')}</TableHead>
-                        <TableHead className="hidden sm:table-cell">{t('day')}</TableHead>
-                        <TableHead>{t('time')}</TableHead>
-                        <TableHead>{t('status')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {items.map((row) => (
-                        <TableRow key={`${row.slotId}-${row.date}`}>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-16">{t('session')}</TableHead>
+                      <TableHead>{t('date')}</TableHead>
+                      <TableHead className="hidden sm:table-cell">{t('day')}</TableHead>
+                      <TableHead>{t('time')}</TableHead>
+                      <TableHead>{t('status')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pageRows.map((row) => {
+                      const start = new Date(row.startsAt);
+                      return (
+                        <TableRow key={row.sessionId}>
+                          <TableCell className="text-muted-foreground tabular-nums">
+                            #{row.sequence}
+                          </TableCell>
                           <TableCell className="font-medium">
-                            {format(new Date(row.date), 'PP', { locale: dateFnsLocale })}
+                            {format(start, 'PP', { locale: dateFnsLocale })}
                           </TableCell>
                           <TableCell className="text-muted-foreground hidden sm:table-cell">
-                            {t(`weekday.${row.dayOfWeek}`)}
+                            {t(`weekday.${format(start, 'EEEE', { locale: enUS })}`)}
                           </TableCell>
                           <TableCell className="text-muted-foreground text-sm">
-                            {row.startTime} – {row.endTime}
+                            {formatClock(row.startsAt, locale, groupTimezone)} –{' '}
+                            {formatClock(row.endsAt, locale, groupTimezone)}
                           </TableCell>
                           <TableCell>
-                            <span
-                              className={cn(
-                                'rounded-full px-2.5 py-0.5 text-xs font-medium',
-                                STATUS_CLASS[row.status]
-                              )}>
-                              {t(`statusLabel.${row.status}`)}
-                            </span>
+                            {row.status ? (
+                              <span
+                                className={cn(
+                                  'rounded-full px-2.5 py-0.5 text-xs font-medium',
+                                  STATUS_CLASS[row.status]
+                                )}>
+                                {t(`statusLabel.${row.status}`)}
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground text-xs">
+                                {t('notRecorded')}
+                              </span>
+                            )}
                           </TableCell>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3">
                   <span className="text-muted-foreground text-xs">
@@ -247,7 +251,7 @@ export function AttendanceHistoryView({
                         variant="outline"
                         size="sm"
                         className="h-8 px-2"
-                        disabled={page <= 1 || isFetching}
+                        disabled={page <= 1}
                         onClick={() => setPage(page - 1)}>
                         <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
                       </Button>
@@ -258,7 +262,7 @@ export function AttendanceHistoryView({
                         variant="outline"
                         size="sm"
                         className="h-8 px-2"
-                        disabled={page >= totalPages || isFetching}
+                        disabled={page >= totalPages}
                         onClick={() => setPage(page + 1)}>
                         <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                       </Button>
@@ -269,8 +273,6 @@ export function AttendanceHistoryView({
             )}
           </div>
         </>
-      ) : (
-        <p className="text-muted-foreground py-12 text-center text-sm">{t('selectRangePrompt')}</p>
       )}
     </div>
   );

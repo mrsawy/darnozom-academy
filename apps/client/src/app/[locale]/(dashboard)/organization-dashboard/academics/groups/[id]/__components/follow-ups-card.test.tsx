@@ -41,7 +41,7 @@ describe('FollowUpsCard', () => {
     ).toBe('happy');
   });
 
-  it('saves only the fields the coordinator filled in', () => {
+  it('saves only the fields the staff member filled in', () => {
     render(<FollowUpsCard groupId="g" />);
     fireEvent.change(screen.getAllByLabelText('followUps.parentFeedback')[1], {
       target: { value: ' wants evening class ' },

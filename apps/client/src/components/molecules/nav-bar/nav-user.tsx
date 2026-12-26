@@ -41,9 +41,15 @@ export function NavUser({
 }) {
   const isMobile = useIsMobile();
   const t = useTranslations('StudentSidebar.navUser');
+  const tRoles = useTranslations('UserForm.roles');
   const { handleLogout } = useLogout();
   const accountHref = getAccountHref(user.roleName);
   const billingHref = getBillingHref(user.roleName);
+  const roleLabel = user.roleName
+    ? tRoles.has(user.roleName)
+      ? tRoles(user.roleName)
+      : user.roleName
+    : null;
 
   const handleLogoutClick = async () => {
     try {
@@ -65,16 +71,21 @@ export function NavUser({
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
+              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground h-auto py-2">
               <Avatar className="h-8 w-8 rounded-lg grayscale">
                 <AvatarImage src={user.avatar} alt={user.name} />
                 <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
               </Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
+              <div className="grid flex-1 text-start text-sm leading-tight">
                 <span className="truncate font-medium">{user.name}</span>
                 <span className="text-muted-foreground truncate text-xs">{user.email}</span>
+                {roleLabel ? (
+                  <span className="text-muted-foreground/80 truncate text-[11px] font-medium">
+                    {roleLabel}
+                  </span>
+                ) : null}
               </div>
-              <IconDotsVertical className="ml-auto size-4" />
+              <IconDotsVertical className="ms-auto size-4" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -88,9 +99,14 @@ export function NavUser({
                   <AvatarImage src={user.avatar} alt={user.name} />
                   <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
                 </Avatar>
-                <div className="grid flex-1 text-left text-sm leading-tight">
+                <div className="grid flex-1 text-start text-sm leading-tight">
                   <span className="truncate font-medium">{user.name}</span>
                   <span className="text-muted-foreground truncate text-xs">{user.email}</span>
+                  {roleLabel ? (
+                    <span className="text-muted-foreground/80 truncate text-[11px] font-medium">
+                      {roleLabel}
+                    </span>
+                  ) : null}
                 </div>
               </div>
             </DropdownMenuLabel>

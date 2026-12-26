@@ -27,8 +27,8 @@ import {
   GraduationCap,
   Users,
 } from 'lucide-react';
-import { Link } from '@/i18n/navigation';
-import { ROUTE_ORG_USERS_CREATE } from '@/lib/data/constants/routes.constants';
+import { Link, useRouter } from '@/i18n/navigation';
+import { ROUTE_ORG_USERS_CREATE, ROUTE_ORG_USER_EDIT } from '@/lib/data/constants/routes.constants';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -88,6 +88,7 @@ function getStatusColor(status: string) {
 }
 
 export default function UserDataTable() {
+  const router = useRouter();
   const t = useTranslations('UserDataTable');
   const [openRowId, setOpenRowId] = useState<string | null>(null);
   const [tempStatus, setTempStatus] = useState<UserStatus | null>(null);
@@ -326,7 +327,7 @@ export default function UserDataTable() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-full cursor-pointer">
               <Link
-                href={`/organization-dashboard/users/${row.original._id}/edit`}
+                href={ROUTE_ORG_USER_EDIT(row.original._id)}
                 className="flex w-full cursor-pointer items-center">
                 <DropdownMenuItem className="w-full cursor-pointer">
                   <Edit className="mr-2 size-4" />
@@ -460,6 +461,7 @@ export default function UserDataTable() {
       </div>
 
       <DataTable<IUser>
+        onRowClick={(user) => router.push(ROUTE_ORG_USER_EDIT(user._id))}
         data={users.docs}
         columns={columns}
         getRowId={(row) => row._id}

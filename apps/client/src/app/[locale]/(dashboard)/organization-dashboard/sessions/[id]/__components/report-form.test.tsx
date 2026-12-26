@@ -38,7 +38,55 @@ describe('ReportForm', () => {
     expect(submit).toBeEnabled();
   });
 
-  it('submits integer scores 1–5, the trimmed notes and the class summary', () => {
+  it('offers one text box, the session summary, and no per-student note', () => {
+    render(
+      <ReportForm
+        roster={['a']}
+        people={people}
+        disabled={false}
+        pending={false}
+        submitLabel="send"
+        onSubmit={vi.fn()}
+      />
+    );
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    expect(screen.queryByLabelText('sessions.report.note')).not.toBeInTheDocument();
+  });
+
+  it('prefills the summary when editing and keeps earlier per-student notes', () => {
+    const onSubmit = vi.fn();
+    render(
+      <ReportForm
+        roster={['a']}
+        people={people}
+        initial={{
+          evaluations: [
+            {
+              studentId: 'a',
+              participation: 3,
+              understanding: 3,
+              behavior: 3,
+              homework: 3,
+              note: 'old',
+            },
+          ],
+          summary: 'earlier summary',
+          submittedBy: 't',
+          submittedAt: '2026-10-12T15:00:00Z',
+        }}
+        disabled={false}
+        pending={false}
+        submitLabel="save"
+        onSubmit={onSubmit}
+      />
+    );
+    expect(screen.getByLabelText('sessions.report.summary')).toHaveValue('earlier summary');
+    fireEvent.click(screen.getByText('save'));
+    expect(onSubmit.mock.calls[0][0].summary).toBe('earlier summary');
+    expect(onSubmit.mock.calls[0][0].evaluations[0].note).toBe('old');
+  });
+
+  it('submits integer scores 1–5 and the trimmed class summary', () => {
     const onSubmit = vi.fn();
     render(
       <ReportForm
@@ -51,9 +99,6 @@ describe('ReportForm', () => {
       />
     );
     criteria.forEach((criterion, index) => score('Amal K', criterion, index + 2));
-    fireEvent.change(screen.getByLabelText('sessions.report.note'), {
-      target: { value: ' focused ' },
-    });
     fireEvent.change(screen.getByLabelText('sessions.report.summary'), {
       target: { value: ' good class ' },
     });
@@ -66,7 +111,6 @@ describe('ReportForm', () => {
           understanding: 3,
           behavior: 4,
           homework: 5,
-          note: 'focused',
         },
       ],
       summary: 'good class',

@@ -1,8 +1,11 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { useNow } from '@/lib/hooks/use-now';
 import type { ISession } from '@/lib/types/academics/academics';
+import { isJoinable } from '@/lib/utils/academics/join-window';
 import { formatSessionTime } from '@/lib/utils/academics/session-time';
+import { SessionJoinButton } from './session-join-button';
 import { SessionStatusBadge } from './session-status-badge';
 
 const CRITERIA = ['participation', 'understanding', 'behavior', 'homework'] as const;
@@ -11,12 +14,16 @@ const CRITERIA = ['participation', 'understanding', 'behavior', 'homework'] as c
 export function SessionSummaryList({
   sessions,
   studentId,
+  callHref,
 }: {
   sessions: ISession[];
   studentId: string;
+  /** When provided, shows a Join now button for sessions inside the join tolerance window. */
+  callHref?: (sessionId: string) => string;
 }) {
   const t = useTranslations('Academics');
   const locale = useLocale();
+  const now = useNow();
   if (sessions.length === 0)
     return <p className="text-muted-foreground">{t('sessions.family.empty')}</p>;
 
@@ -34,7 +41,17 @@ export function SessionSummaryList({
                 <span className="font-medium">{session.groupName}</span>
                 <span className="text-muted-foreground text-sm">· #{session.sequence}</span>
               </div>
-              <SessionStatusBadge status={session.status} />
+              <div className="flex items-center gap-2">
+                {callHref && isJoinable(session, now) ? (
+                  <SessionJoinButton
+                    sessionId={session._id}
+                    provider={session.meetingProvider}
+                    callHref={callHref(session._id)}
+                    label={t('sessions.join.joinNow')}
+                  />
+                ) : null}
+                <SessionStatusBadge status={session.status} />
+              </div>
             </div>
             <p className="text-muted-foreground text-sm">
               {formatSessionTime(session.startsAt, locale)}

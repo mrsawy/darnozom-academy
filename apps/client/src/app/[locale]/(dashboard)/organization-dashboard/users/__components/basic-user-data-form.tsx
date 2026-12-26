@@ -1,3 +1,4 @@
+import { useUserByOrganization } from '@/lib/hooks/user/use-user.hook';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
 import { Input } from '@/components/atoms/input';
 import {
@@ -47,6 +48,10 @@ export default function BasicUserDataForm({
   });
   const [selectedChildUsers, setSelectedChildUsers] = useState<Option[]>([]);
   const [selectedParentUser, setSelectedParentUser] = useState<Option[]>([]);
+  const { data: parentData } = useUserByOrganization(initialSelectedParentUser ?? '');
+  const parentLabel = parentData
+    ? [parentData.firstName, parentData.lastName].filter(Boolean).join(' ') || undefined
+    : undefined;
 
   const updateUserCategories = useCallback(
     (ids: string[]) => {
@@ -97,14 +102,18 @@ export default function BasicUserDataForm({
 
   // Sync parent user from form (only when form has value and state is empty; avoid overwriting user selection label)
   useEffect(() => {
-    if (initialSelectedParentUser && selectedParentUser.length === 0) {
-      setSelectedParentUser([
-        { value: initialSelectedParentUser, label: initialSelectedParentUser },
-      ]);
+    if (initialSelectedParentUser) {
+      const current = selectedParentUser[0];
+      // Start with the id, then swap in the parent's name once it has loaded.
+      if (!current || (current.value === initialSelectedParentUser && current.label === current.value && parentLabel)) {
+        setSelectedParentUser([
+          { value: initialSelectedParentUser, label: parentLabel ?? initialSelectedParentUser },
+        ]);
+      }
     } else if (!initialSelectedParentUser) {
       setSelectedParentUser([]);
     }
-  }, [initialSelectedParentUser, selectedParentUser.length]);
+  }, [initialSelectedParentUser, selectedParentUser, parentLabel]);
 
   // Clear categories when role changes from Instructor to another role
   const hasSelectedCategories = selectedCategoryIds.length > 0;

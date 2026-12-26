@@ -1,8 +1,14 @@
 'use client';
 
-import { toast } from 'react-toastify';
 import { useTranslations } from 'next-intl';
-import { useMutation, useQuery, useQueryClient } from '@/lib/utils';
+import { GroupPaymentStatus } from '@darnozom/shared-types';
+import { useQuery, type QueryClient } from '@/lib/utils';
+import {
+  patchQueries,
+  useOptimisticMutation,
+  type OptimisticPatch,
+} from '@/lib/utils/query/optimistic-mutation';
+import { dropGroupStudent, patchGroupStudent } from '@/lib/hooks/academics/use-academics.hook';
 import { translateApiMessage } from '@/lib/utils/errors/translateApiMessage';
 import { unwrap } from '@/lib/utils/academics/unwrap';
 import * as billingApi from '@/lib/actions/billing/billing.action';
@@ -10,6 +16,7 @@ import type {
   CreateAdjustmentFormValues,
   CreateSubscriptionFormValues,
   IBillingSubscription,
+  IGroupPaymentHistoryRow,
   IFamilyPayment,
   IFamilyStatement,
   ISubscriptionOverview,
@@ -29,6 +36,7 @@ const ROOT = 'billing';
 export const billingKeys = {
   allSubscriptions: (query: ListSubscriptionsQuery) => [ROOT, 'all-subscriptions', query] as const,
   groupSubscriptions: (groupId: string) => [ROOT, 'group-subscriptions', groupId] as const,
+  groupPaymentHistory: (groupId: string) => [ROOT, 'group-payment-history', groupId] as const,
   familySubscriptions: (familyId: string) => [ROOT, 'family-subscriptions', familyId] as const,
   statement: (familyId: string) => [ROOT, 'statement', familyId] as const,
   receiptQueue: (filter?: { status?: string; groupId?: string }) =>
@@ -40,27 +48,42 @@ export const billingKeys = {
   myFamilyPayments: [ROOT, 'my-family-payments'] as const,
 };
 
+/** Shared billing mutation: see useOptimisticMutation; `patch` makes the change show at once. */
 export function useBillingMutation<TVars, TResult>(
   fn: (vars: TVars) => Promise<TResult>,
-  extraInvalidateRoots: string[] = []
+  extraInvalidateRoots: string[] = [],
+  patch?: OptimisticPatch<TVars>
 ) {
-  const queryClient = useQueryClient();
   const t = useTranslations('Billing');
   const tErrors = useTranslations('errors');
-  return useMutation({
+  return useOptimisticMutation({
     mutationFn: fn,
-    onSuccess: () => {
-      toast.success(t('saved'));
-      void queryClient.invalidateQueries({ queryKey: [ROOT] });
-      for (const root of extraInvalidateRoots) {
-        void queryClient.invalidateQueries({ queryKey: [root] });
-      }
-    },
-    onError: (error: Error) => {
-      toast.error(translateApiMessage(error.message, tErrors));
-    },
+    roots: [ROOT, ...extraInvalidateRoots],
+    patch,
+    successMessage: t('saved'),
+    formatError: (error) => translateApiMessage(error.message, tErrors),
   });
 }
+
+const isSubscriptionList = (data: unknown): data is IBillingSubscription[] => Array.isArray(data);
+const isPaymentList = (data: unknown): data is IFamilyPayment[] => Array.isArray(data);
+
+/** Every cached subscription with this id, from the group lists. */
+const findSubscription = (queryClient: QueryClient, id: string) =>
+  queryClient
+    .getQueriesData<IBillingSubscription[]>({ queryKey: [ROOT, 'group-subscriptions'] })
+    .flatMap(([, subs]) => (Array.isArray(subs) ? subs : []))
+    .find((sub) => sub._id === id);
+
+const patchGroupSubscriptions = (
+  queryClient: QueryClient,
+  update: (subs: IBillingSubscription[]) => IBillingSubscription[]
+) => patchQueries(queryClient, [ROOT, 'group-subscriptions'], isSubscriptionList, update);
+
+const dropFromReceiptQueues = (queryClient: QueryClient, paymentId: string) =>
+  patchQueries(queryClient, [ROOT, 'receipt-queue'], isPaymentList, (payments) =>
+    payments.filter((p) => p._id !== paymentId)
+  );
 
 export const useGroupSubscriptions = (groupId: string, enabled = true) =>
   useQuery({
@@ -94,6 +117,14 @@ export const useReceiptQueue = (filter?: { status?: string; groupId?: string }, 
     enabled,
   });
 
+export const useGroupPaymentHistory = (groupId: string, enabled = true) =>
+  useQuery({
+    queryKey: billingKeys.groupPaymentHistory(groupId),
+    queryFn: async (): Promise<IGroupPaymentHistoryRow[]> =>
+      unwrap(await billingApi.getGroupPaymentHistory(groupId)),
+    enabled: enabled && Boolean(groupId),
+  });
+
 export const usePaymentMethods = (enabled = true) =>
   useQuery({
     queryKey: billingKeys.methods,
@@ -123,13 +154,23 @@ export const useEndSubscription = () =>
 export const useUpdateSubscription = () =>
   useBillingMutation(
     async (data: UpdateSubscriptionFormValues) => unwrap(await billingApi.updateSubscription(data)),
-    ['academics']
+    ['academics'],
+    (qc, { id, ...change }) =>
+      patchGroupSubscriptions(qc, (subs) =>
+        subs.map((sub) => (sub._id === id ? { ...sub, ...change } : sub))
+      )
   );
 
+/** Removing a subscription also takes its students out of their groups (server-side listener). */
 export const useDeleteSubscription = () =>
   useBillingMutation(
     async (id: string) => unwrap(await billingApi.deleteSubscription(id)),
-    ['academics']
+    ['academics'],
+    (qc, id) => {
+      const sub = findSubscription(qc, id);
+      patchGroupSubscriptions(qc, (subs) => subs.filter((s) => s._id !== id));
+      for (const item of sub?.items ?? []) dropGroupStudent(qc, item.groupId, item.studentId);
+    }
   );
 
 export const useAdjustLedger = () =>
@@ -152,21 +193,32 @@ export const useAttachReceipt = () =>
 export const useApprovePayment = () =>
   useBillingMutation(
     async (paymentId: string) => unwrap(await billingApi.approvePayment(paymentId)),
-    ['academics']
+    ['academics'],
+    (qc, paymentId) => dropFromReceiptQueues(qc, paymentId)
   );
 
+/** Settles the subscription's whole balance, so its students show as paid right away. */
 export const useRecordOfflinePayment = () =>
   useBillingMutation(
-    async (vars: { subscriptionId: string; amountMinor: number; note?: string }) =>
+    async (vars: { subscriptionId: string; amountMinor?: number; note?: string }) =>
       unwrap(await billingApi.recordOfflinePayment(vars)),
-    ['academics']
+    ['academics'],
+    (qc, vars) => {
+      const sub = findSubscription(qc, vars.subscriptionId);
+      for (const item of sub?.items ?? []) {
+        patchGroupStudent(qc, item.groupId, item.studentId, {
+          paymentStatus: GroupPaymentStatus.PAID,
+        });
+      }
+    }
   );
 
 export const useRejectPayment = () =>
   useBillingMutation(
     async (vars: { paymentId: string; reason: string }) =>
       unwrap(await billingApi.rejectPayment(vars.paymentId, vars.reason)),
-    ['academics']
+    ['academics'],
+    (qc, vars) => dropFromReceiptQueues(qc, vars.paymentId)
   );
 
 export const useBillingSettings = (enabled = true) =>

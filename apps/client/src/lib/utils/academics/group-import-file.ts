@@ -44,7 +44,6 @@ export interface GroupImportData {
   programName: string;
   courseName: string;
   levelName: string;
-  name: string;
   timezone: string;
   country: Country;
   schedule?: ScheduleSlot[];
@@ -68,6 +67,13 @@ interface GroupRows {
   group?: Omit<GroupImportData, 'sessions' | 'students'>;
   sessions: GroupImportData['sessions'];
   students: GroupImportData['students'];
+}
+
+/** A group has no name: the import lists it by program, level and course. */
+export function importGroupTitle(
+  group: Pick<GroupImportData, 'programName' | 'levelName' | 'courseName'>
+) {
+  return [group.programName, group.levelName, group.courseName].filter(Boolean).join(' · ');
 }
 
 export function parseGroupImport([header, ...rows]: SpreadsheetRecord[]): ImportResult {
@@ -102,17 +108,16 @@ export function parseGroupImport([header, ...rows]: SpreadsheetRecord[]): Import
     switch (get('type').toLowerCase()) {
       case 'group': {
         if (entry.group) return { error: 'groupDuplicate', line: row.line };
-        const [programName, courseName, levelName, name, timezone] = [
+        const [programName, courseName, levelName, timezone] = [
           get('program'),
           get('course'),
           get('level'),
-          get('group'),
           get('timezone'),
         ];
         const country = Object.values(Country).find(
           (value) => value.toLowerCase() === get('country').toLowerCase()
         );
-        if (![programName, courseName, levelName, name, timezone].every(Boolean) || !country)
+        if (![programName, courseName, levelName, timezone].every(Boolean) || !country)
           return { error: 'row', line: row.line };
         let schedule: unknown;
         const weekly = get('schedule');
@@ -147,7 +152,6 @@ export function parseGroupImport([header, ...rows]: SpreadsheetRecord[]): Import
           programName,
           courseName,
           levelName,
-          name,
           timezone,
           country,
           schedule,

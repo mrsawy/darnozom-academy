@@ -2,6 +2,7 @@
 
 import { createAuthorizedNatsRequest } from '@/lib/utils/createNatsRequest';
 import type {
+  IGroupPaymentHistoryRow,
   CreateAdjustmentFormValues,
   CreateSubscriptionFormValues,
   IBillingSubscription,
@@ -86,6 +87,12 @@ export async function getReceiptQueue(filter?: { status?: string; groupId?: stri
   return createAuthorizedNatsRequest<IFamilyPayment[]>('billing.payments.queue', filter ?? {});
 }
 
+export async function getGroupPaymentHistory(groupId: string) {
+  return createAuthorizedNatsRequest<IGroupPaymentHistoryRow[]>('billing.payments.groupHistory', {
+    groupId,
+  });
+}
+
 export async function getMyFamilyPayments() {
   return createAuthorizedNatsRequest<IFamilyPayment[]>('billing.payments.myFamily', {});
 }
@@ -96,7 +103,7 @@ export async function approvePayment(paymentId: string) {
 
 export async function recordOfflinePayment(data: {
   subscriptionId: string;
-  amountMinor: number;
+  amountMinor?: number;
   note?: string;
 }) {
   return createAuthorizedNatsRequest<{ paymentId: string }>('billing.payments.recordOffline', data);

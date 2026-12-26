@@ -21,6 +21,8 @@ import type {
   IOverviewTeacherStat,
 } from '@darnozom/shared-types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/atoms/tabs';
+import { SupervisorDashboardSection } from './supervisor-dashboard-section';
 import {
   useAdminDashboard,
   useAdminOverview,
@@ -182,7 +184,6 @@ export function AdminDashboardSection() {
   const canSeeBilling = [
     Roles.SUPER_ADMIN,
     Roles.ADMIN,
-    Roles.OWNER,
     Roles.MANAGER,
     Roles.ACCOUNTANT,
   ].some((r) => allUserRoles.has(r as Roles));
@@ -242,7 +243,13 @@ export function AdminDashboardSection() {
   const { totals } = overview;
 
   return (
-    <div className="flex flex-col gap-6">
+    <Tabs defaultValue="overview" className="space-y-6">
+      <TabsList>
+        <TabsTrigger value="overview">{t('tabs.overview')}</TabsTrigger>
+        <TabsTrigger value="supervision">{t('tabs.supervision')}</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="overview" className="flex flex-col gap-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
           title={t('overview.programs')}
@@ -382,6 +389,11 @@ export function AdminDashboardSection() {
           </CardContent>
         </Card>
       </div>
-    </div>
+      </TabsContent>
+
+      <TabsContent value="supervision">
+        <SupervisorDashboardSection defaultScope="all" embedded />
+      </TabsContent>
+    </Tabs>
   );
 }

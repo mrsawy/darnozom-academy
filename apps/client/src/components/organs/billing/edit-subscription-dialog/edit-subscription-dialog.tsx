@@ -55,14 +55,13 @@ export function EditSubscriptionDialog({
       onOpenChange(false);
       return;
     }
-    update.mutate(
-      {
-        id: subscription._id,
-        ...(amountChanged ? { amountMinor } : {}),
-        ...(noteChanged ? { note: trimmedNote } : {}),
-      },
-      { onSuccess: () => onOpenChange(false) }
-    );
+    update.mutate({
+      id: subscription._id,
+      ...(amountChanged ? { amountMinor } : {}),
+      ...(noteChanged ? { note: trimmedNote } : {}),
+    });
+    // The new values show at once; a refusal restores the old ones and shows the error.
+    onOpenChange(false);
   };
 
   return (

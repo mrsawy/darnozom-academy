@@ -7,7 +7,12 @@ import { PUBLIC_PREFIX_ROUTES, PUBLIC_ROUTES } from '@/lib/route.config';
 import { IUser } from './lib/types/user/user.interface';
 import { AUTH_COOKIE_NAME, REFRESH_TOKEN_NAME, SESSION_ID_COOKIE_NAME } from './lib/data/constants';
 import { getDashboardUrl } from './lib/utils/routes/getDashboardUrl';
-import { Roles, type ResolvedCustomDomain } from '@darnozom/shared-types';
+import {
+  LOGIN_REDIRECT_PARAM,
+  loginPathWithRedirect,
+  safeRedirectPath,
+} from './lib/utils/routes/safe-redirect-path';
+import { AuthErrors, Roles, type ResolvedCustomDomain } from '@darnozom/shared-types';
 import {
   getPlatformBaseOrigin,
   isPlatformHostname,
@@ -284,10 +289,13 @@ export default async function proxy(request: NextRequest & { user?: IUser }) {
           const contentType = userResp.headers.get('content-type') ?? '';
           if (contentType.includes('application/json')) {
             const user = (await userResp.json()) as IUser;
-            const dashboard = getDashboardUrl(user.roleName);
-            proxyLog('response', { decision: 'redirect_authenticated_from_auth_page', dashboard });
+            // A link opened from an email lands here with ?redirect=…: go there, not to the dashboard.
+            const target =
+              safeRedirectPath(request.nextUrl.searchParams.get(LOGIN_REDIRECT_PARAM)) ??
+              getDashboardUrl(user.roleName);
+            proxyLog('response', { decision: 'redirect_authenticated_from_auth_page', target });
             return NextResponse.redirect(
-              new URL(`/${locale}${dashboard}`, `${getRedirectOrigin(request)}/`)
+              new URL(`/${locale}${target}`, `${getRedirectOrigin(request)}/`)
             );
           }
         }
@@ -313,6 +321,11 @@ export default async function proxy(request: NextRequest & { user?: IUser }) {
     i18nResponse.headers.set('x-pathname', pathname);
 
     const redirectBase = `${getRedirectOrigin(request)}/`;
+    // Signed-out visitors return to the page they asked for once they log in.
+    const loginUrl = new URL(
+      `/${locale}${loginPathWithRedirect(`${pathWithoutLocale}${request.nextUrl.search}`)}`,
+      redirectBase
+    );
     const internalOrigin = getInternalAppOrigin();
     const hasAuthCookie = request.cookies.has(AUTH_COOKIE_NAME);
 
@@ -354,7 +367,7 @@ export default async function proxy(request: NextRequest & { user?: IUser }) {
         } else {
           // A 200 without JSON means the session is no longer valid.
           proxyLog('response', { decision: 'redirect_login_non_json', locale });
-          return NextResponse.redirect(new URL(`/${locale}/login`, redirectBase));
+          return NextResponse.redirect(loginUrl);
         }
       }
       // A non-ok status falls through to the silent-refresh attempt below.
@@ -366,8 +379,21 @@ export default async function proxy(request: NextRequest & { user?: IUser }) {
     resolvedUser ??= await trySilentRefresh(request, i18nResponse, internalOrigin);
 
     if (!resolvedUser) {
+      // A server action cannot follow a redirect to an HTML page (Next then throws "An unexpected
+      // response was received"). Answer with the auth error the client already handles instead.
+      if (request.headers.has('next-action')) {
+        proxyLog('response', { decision: 'action_unauthenticated', locale });
+        const actionResponse = new NextResponse(AuthErrors.AUTHENTICATION_REQUIRED, {
+          status: 401,
+          headers: { 'content-type': 'text/plain' },
+        });
+        actionResponse.cookies.delete(AUTH_COOKIE_NAME);
+        actionResponse.cookies.delete(REFRESH_TOKEN_NAME);
+        actionResponse.cookies.delete(SESSION_ID_COOKIE_NAME);
+        return actionResponse;
+      }
       proxyLog('response', { decision: 'redirect_login_no_session', locale });
-      const redirectResponse = NextResponse.redirect(new URL(`/${locale}/login`, redirectBase));
+      const redirectResponse = NextResponse.redirect(loginUrl);
       redirectResponse.cookies.delete(AUTH_COOKIE_NAME);
       redirectResponse.cookies.delete(REFRESH_TOKEN_NAME);
       redirectResponse.cookies.delete(SESSION_ID_COOKIE_NAME);

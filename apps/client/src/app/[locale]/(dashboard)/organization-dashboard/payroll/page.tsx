@@ -64,13 +64,16 @@ export default function AccountantSalariesPage() {
     !!upcomingRange
   );
 
-  const { data: lookup } = usePayrollLookup();
+  const { data: lookup, isLoading: isLoadingLookup } = usePayrollLookup();
   const { data: rules = [], isLoading: isLoadingRules } = useGroupPayRules();
   const removeRule = useRemoveGroupPayRule();
 
   const [ruleDialogOpen, setRuleDialogOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<IGroupPayRule | null>(null);
-  const [bonusStatement, setBonusStatement] = useState<IPayStatement | null>(null);
+  const [adjustment, setAdjustment] = useState<{
+    statement: IPayStatement;
+    kind: 'bonus' | 'deduction';
+  } | null>(null);
   const [paidStatement, setPaidStatement] = useState<IPayStatement | null>(null);
 
   const teacherNames = useMemo(
@@ -107,7 +110,7 @@ export default function AccountantSalariesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
+    <div className="w-full space-y-6 p-4 md:p-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
         <p className="text-muted-foreground text-sm">{t('subtitle')}</p>
@@ -223,17 +226,18 @@ export default function AccountantSalariesPage() {
           {view === 'byTeacher' ? (
             <PayStatementsTable
               statements={statements}
-              isLoading={statementsBusy || isLoadingUpcoming}
+              isLoading={statementsBusy || isLoadingUpcoming || isLoadingLookup}
               teacherNames={teacherNames}
               payments={upcomingPayments}
-              onAddBonus={(s) => setBonusStatement(s)}
+              onAddBonus={(s) => setAdjustment({ statement: s, kind: 'bonus' })}
+              onAddDeduction={(s) => setAdjustment({ statement: s, kind: 'deduction' })}
               onMarkPaid={(s) => setPaidStatement(s)}
             />
           ) : (
             <GroupPayrollTable
               statements={statements}
               teacherNames={teacherNames}
-              isLoading={statementsBusy}
+              isLoading={statementsBusy || isLoadingLookup}
             />
           )}
         </TabsContent>
@@ -269,10 +273,12 @@ export default function AccountantSalariesPage() {
       />
 
       <AddBonusDialog
-        open={Boolean(bonusStatement)}
-        onOpenChange={(open) => !open && setBonusStatement(null)}
-        statement={bonusStatement}
-        teacherName={bonusStatement ? teacherNames[bonusStatement.teacherId] : undefined}
+        key={adjustment?.kind ?? 'none'}
+        open={Boolean(adjustment)}
+        onOpenChange={(open) => !open && setAdjustment(null)}
+        statement={adjustment?.statement ?? null}
+        kind={adjustment?.kind}
+        teacherName={adjustment ? teacherNames[adjustment.statement.teacherId] : undefined}
       />
 
       <MarkPaidDialog

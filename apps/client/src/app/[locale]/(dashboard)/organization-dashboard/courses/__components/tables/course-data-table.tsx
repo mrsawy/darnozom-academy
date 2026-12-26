@@ -20,7 +20,7 @@ import {
 import { Input } from '@/components/atoms/input';
 import { Textarea } from '@/components/atoms/textarea';
 import { PlusIcon } from 'lucide-react';
-import { Link } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import {
   ROUTE_ORG_COURSES_CREATE,
   ROUTE_ORG_COURSE_DETAILS,
@@ -53,6 +53,7 @@ import { CoursePendingUpdateDialog } from '@/components/organs/modals/course-pen
 import { DeleteCourseConfirmationDialog } from '@/components/organs/modals/delete-course-confirmation-dialog/delete-course-confirmation-dialog';
 
 function CourseDataTable() {
+  const router = useRouter();
   const t = useTranslations('CourseDataTable');
   const queryClient = useQueryClient();
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
@@ -470,6 +471,7 @@ function CourseDataTable() {
       </div>
 
       <DataTable<ICourse>
+        onRowClick={(course) => router.push(ROUTE_ORG_COURSE_DETAILS(course._id))}
         data={courseDocs}
         columns={columns}
         getRowId={(row) => row._id?.toString() ?? ''}

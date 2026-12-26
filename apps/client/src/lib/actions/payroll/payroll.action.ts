@@ -3,6 +3,7 @@
 import { createAuthorizedNatsRequest } from '@/lib/utils/createNatsRequest';
 import type {
   AddBonusInput,
+  AddDeductionInput,
   DisputeSessionInput,
   FindStatementsQuery,
   IGroupPayRule,
@@ -42,6 +43,10 @@ export async function getPayStatementById(id: string) {
 
 export async function addBonusToStatement(data: AddBonusInput) {
   return createAuthorizedNatsRequest<IPayStatement>('payroll.statements.addBonus', data);
+}
+
+export async function addDeductionToStatement(data: AddDeductionInput) {
+  return createAuthorizedNatsRequest<IPayStatement>('payroll.statements.addDeduction', data);
 }
 
 export async function markPayStatementPaid(data: MarkPaidInput) {

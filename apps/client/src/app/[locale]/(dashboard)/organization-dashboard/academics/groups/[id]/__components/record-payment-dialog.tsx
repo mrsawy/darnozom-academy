@@ -1,13 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/atoms/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/atoms/dialog';
 import { Input } from '@/components/atoms/input';
 import { Label } from '@/components/atoms/label';
-import { useRecordOfflinePayment, useStatement } from '@/lib/hooks/billing/use-billing.hook';
-import { formatMoney, parseMoney } from '@/lib/utils/billing/format-money';
+import { useRecordOfflinePayment } from '@/lib/hooks/billing/use-billing.hook';
 import type { IBillingSubscription } from '@/lib/types/billing/billing';
 
 export function RecordPaymentDialog({
@@ -20,34 +19,16 @@ export function RecordPaymentDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations('Billing');
-  const locale = useLocale();
   const record = useRecordOfflinePayment();
-  const { data: statement } = useStatement(subscription.familyId, open);
-  const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
-  const [invalid, setInvalid] = useState(false);
 
-  const outstandingMinor =
-    statement?.openSubscriptions.find((s) => s.subscriptionId === subscription._id)
-      ?.outstandingMinor ?? 0;
-
+  // The server settles the subscription's whole outstanding balance: recording a payment here
+  // always means the family has already paid.
   const submit = () => {
-    const amountMinor = parseMoney(amount);
-    if (!amountMinor) {
-      setInvalid(true);
-      return;
-    }
-    record.mutate(
-      { subscriptionId: subscription._id, amountMinor, note: note.trim() || undefined },
-      {
-        onSuccess: () => {
-          setAmount('');
-          setNote('');
-          setInvalid(false);
-          onOpenChange(false);
-        },
-      }
-    );
+    // The row turns paid at once (optimistic); a refusal rolls it back and shows the error.
+    record.mutate({ subscriptionId: subscription._id, note: note.trim() || undefined });
+    setNote('');
+    onOpenChange(false);
   };
 
   return (
@@ -57,34 +38,6 @@ export function RecordPaymentDialog({
           <DialogTitle>{t('recordPaymentTitle')}</DialogTitle>
         </DialogHeader>
         <p className="text-muted-foreground text-sm">{t('recordPaymentHint')}</p>
-        <p className="text-sm">
-          {t('recordPaymentOutstanding')}:{' '}
-          <span className="font-mono font-medium">
-            {formatMoney(outstandingMinor, subscription.currency, locale)}
-          </span>
-        </p>
-        <div className="space-y-2">
-          <Label htmlFor="offline-amount">{t('recordPaymentAmount')}</Label>
-          <Input
-            id="offline-amount"
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => {
-              setAmount(e.target.value);
-              setInvalid(false);
-            }}
-          />
-          {outstandingMinor > 0 ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setAmount(String(outstandingMinor / 100))}>
-              {t('recordPaymentFull')}
-            </Button>
-          ) : null}
-          {invalid ? <p className="text-destructive text-xs">{t('recordPaymentInvalid')}</p> : null}
-        </div>
         <div className="space-y-2">
           <Label htmlFor="offline-note">{t('recordPaymentNote')}</Label>
           <Input id="offline-note" value={note} onChange={(e) => setNote(e.target.value)} />

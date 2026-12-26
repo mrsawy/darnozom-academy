@@ -14,6 +14,7 @@ import {
   IconPlayerPlay,
   IconSearch,
   IconSettings,
+  IconShieldLock,
   IconSparkles,
   IconUser,
   IconUsers,
@@ -56,6 +57,7 @@ import {
   ROUTE_ORG_SETTINGS_PAYMENTS,
   ROUTE_ORG_SETTINGS_ACADEMY,
   ROUTE_ORG_SETTINGS_SIDEBAR,
+  ROUTE_ORG_USERS_ROLES_PERMISSIONS,
   ROUTE_ORG_SETTINGS_DOMAINS,
   ROUTE_ORG_USERS,
   ROUTE_ORG_USERS_ROLE,
@@ -73,6 +75,7 @@ import {
   ROUTE_ORG_MY_AVAILABILITY,
   ROUTE_ORG_MY_GROUPS,
   ROUTE_ORG_MY_SESSIONS,
+  ROUTE_ORG_CALENDAR,
   ROUTE_ORG_MY_CALENDAR,
   ROUTE_ORG_MY_TASKS,
   ROUTE_ORG_MY_EVALUATIONS,
@@ -83,14 +86,20 @@ import {
   ROUTE_ORG_MY_CERTIFICATES,
   ROUTE_ORG_MESSAGE_TEMPLATES,
 } from '@/lib/data/constants/routes.constants';
-import { CourseContentType, ORG_WIDE_GROUP_READER_ROLES, Roles } from '@darnozom/shared-types';
+import {
+  Actions,
+  CourseContentType,
+  ORG_WIDE_GROUP_READER_ROLES,
+  ORG_WIDE_SUPERVISION_ROLES,
+  Roles,
+  Subjects,
+} from '@darnozom/shared-types';
 
 const ACADEMIC_STRUCTURE_ROLES = [
+  Roles.PLATFORM_ADMIN,
   Roles.SUPER_ADMIN,
   Roles.ADMIN,
-  Roles.OWNER,
   Roles.MANAGER,
-  Roles.COORDINATOR,
   Roles.SUPERVISOR,
 ];
 
@@ -99,11 +108,9 @@ export const USER_ROLE_NAV = [
   { role: Roles.INSTRUCTOR, icon: IconSchool },
   { role: Roles.STUDENT, icon: IconUser },
   { role: Roles.PARENT, icon: IconUsersGroup },
-  { role: Roles.OWNER, icon: IconUser },
   { role: Roles.SUPER_ADMIN, icon: IconUser },
   { role: Roles.ADMIN, icon: IconUser },
   { role: Roles.MANAGER, icon: IconUser },
-  { role: Roles.COORDINATOR, icon: IconUser },
   { role: Roles.SUPERVISOR, icon: IconUser },
   { role: Roles.SECRETARY, icon: IconUser },
   { role: Roles.CONTENT_OFFICER, icon: IconUser },
@@ -113,6 +120,38 @@ export const USER_ROLE_NAV = [
   { role: Roles.GUEST, icon: IconUser },
 ] as const;
 
+/**
+ * Sub-items of Users: Roles & permissions first, then everyone, then one entry per role that exists.
+ * Without `roleNames` (not loaded yet) every known role is listed.
+ */
+export function buildUsersChildren(roleNames?: readonly string[]) {
+  const known: { role: string; icon: typeof IconUser }[] = [...USER_ROLE_NAV];
+  const roles = roleNames
+    ? [
+        ...known.filter(({ role }) => roleNames.includes(role)),
+        ...roleNames
+          .filter((role) => role !== Roles.PLATFORM_ADMIN && !known.some((k) => k.role === role))
+          .map((role) => ({ role, icon: IconUser })),
+      ]
+    : known;
+  return [
+    {
+      titleKey: 'navMain.usersRolesPermissions',
+      url: ROUTE_ORG_USERS_ROLES_PERMISSIONS,
+      key: 'users-roles-permissions',
+      requiredPermission: { action: Actions.MANAGE, subject: Subjects.ROLE },
+      icon: IconShieldLock,
+    },
+    { titleKey: 'navMain.usersAll', url: ROUTE_ORG_USERS, key: 'users-all', icon: IconUsers },
+    ...roles.map(({ role, icon }) => ({
+      titleKey: `navMain.usersRoles.${role}`,
+      url: ROUTE_ORG_USERS_ROLE(role),
+      key: `users-role-${role.toLowerCase()}`,
+      icon,
+    })),
+  ];
+}
+
 export const data = {
   navMain: [
     {
@@ -121,6 +160,9 @@ export const data = {
       icon: IconSchool,
       key: 'academics',
       requiredRoles: ORG_WIDE_GROUP_READER_ROLES,
+      // Supervisors and accountants get a single "Groups" entry below instead.
+      hiddenFromSupervisors: true,
+      hiddenFromAccountants: true,
       children: [
         {
           titleKey: 'navMain.academicsGroups',
@@ -159,11 +201,27 @@ export const data = {
       ],
     },
     {
+      // A supervisor's groups (the server lists only the ones they supervise or teach).
+      titleKey: 'navMain.academicsGroups',
+      url: ROUTE_ORG_ACADEMICS_GROUPS,
+      icon: IconUsersGroup,
+      key: 'supervisor-groups',
+      supervisorOnly: true,
+    },
+    {
+      // An accountant's first entry: all the academy's groups, nothing else from Academics.
+      titleKey: 'navMain.academicsGroups',
+      url: ROUTE_ORG_ACADEMICS_GROUPS,
+      icon: IconUsersGroup,
+      key: 'accountant-groups',
+      accountantOnly: true,
+    },
+    {
       titleKey: 'navMain.accounting',
       url: ROUTE_ORG_BILLING_SUBSCRIPTIONS,
       icon: IconCreditCard,
       key: 'billing',
-      requiredRoles: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.OWNER, Roles.MANAGER, Roles.ACCOUNTANT],
+      requiredRoles: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.MANAGER, Roles.ACCOUNTANT],
       children: [
         {
           titleKey: 'navMain.accountingSubscriptions',
@@ -200,6 +258,15 @@ export const data = {
       requiredRoles: [Roles.INSTRUCTOR],
     },
     {
+      titleKey: 'navMain.calendar',
+      url: ROUTE_ORG_CALENDAR,
+      icon: IconCalendarEvent,
+      key: 'calendar',
+      hiddenFromAccountants: true,
+      requiredRoles: ORG_WIDE_GROUP_READER_ROLES,
+      requiredPermission: { action: Actions.READ, subject: Subjects.SESSION },
+    },
+    {
       titleKey: 'navMain.myCalendar',
       url: ROUTE_ORG_MY_CALENDAR,
       icon: IconCalendarStats,
@@ -225,21 +292,23 @@ export const data = {
       url: ROUTE_ORG_MY_TASKS,
       icon: IconListCheck,
       key: 'my-tasks',
-      requiredRoles: [Roles.INSTRUCTOR, Roles.COORDINATOR, Roles.SUPERVISOR, Roles.MANAGER, Roles.OWNER],
+      requiredRoles: [Roles.INSTRUCTOR, Roles.SUPERVISOR, ...ORG_WIDE_SUPERVISION_ROLES],
     },
     {
       titleKey: 'navMain.myEvaluations',
       url: ROUTE_ORG_MY_EVALUATIONS,
       icon: IconChecklist,
       key: 'my-evaluations',
-      requiredRoles: [Roles.INSTRUCTOR, Roles.SUPERVISOR, Roles.MANAGER, Roles.OWNER],
+      requiredRoles: [Roles.INSTRUCTOR, Roles.SUPERVISOR, ...ORG_WIDE_SUPERVISION_ROLES],
     },
     {
       titleKey: 'navMain.certificates',
       url: ROUTE_ORG_MY_CERTIFICATES,
       icon: IconCertificate,
       key: 'certificates',
+      hiddenFromAccountants: true,
       showToInstructors: true,
+      hiddenFromSupervisors: true,
       children: [
         {
           titleKey: 'navMain.myCertificates',
@@ -262,13 +331,7 @@ export const data = {
       url: ROUTE_ORG_MESSAGE_TEMPLATES,
       icon: IconMessageDots,
       key: 'message-templates',
-      requiredRoles: [
-        Roles.SUPER_ADMIN,
-        Roles.ADMIN,
-        Roles.OWNER,
-        Roles.MANAGER,
-        Roles.COORDINATOR,
-      ],
+      requiredRoles: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.MANAGER],
     },
     {
       titleKey: 'navMain.courses',
@@ -347,22 +410,16 @@ export const data = {
       url: ROUTE_ORG_SHARIA_REVIEW,
       icon: IconShieldCheck,
       key: 'sharia-review',
-      requiredRoles: [Roles.SHARIA_REVIEWER, Roles.MANAGER, Roles.OWNER],
+      requiredRoles: [Roles.SHARIA_REVIEWER, Roles.MANAGER],
     },
     {
       titleKey: 'navMain.users',
       url: ROUTE_ORG_USERS,
       icon: IconUsers,
       key: 'users',
-      children: [
-        { titleKey: 'navMain.usersAll', url: ROUTE_ORG_USERS, key: 'users-all', icon: IconUsers },
-        ...USER_ROLE_NAV.map(({ role, icon }) => ({
-          titleKey: `navMain.usersRoles.${role}`,
-          url: ROUTE_ORG_USERS_ROLE(role),
-          key: `users-role-${role.toLowerCase()}`,
-          icon,
-        })),
-      ],
+      hiddenFromAccountants: true,
+      hiddenFromSupervisors: true,
+      children: buildUsersChildren(),
     },
     {
       titleKey: 'navMain.enrollments',
@@ -375,6 +432,8 @@ export const data = {
       url: ROUTE_ORG_MY_PAGES,
       icon: IconHome2,
       key: 'home_page',
+      hiddenFromAccountants: true,
+      hiddenFromSupervisors: true,
       children: [
         {
           titleKey: 'navMain.allPages',
@@ -390,12 +449,15 @@ export const data = {
       url: ROUTE_ORG_ATTENDANCE_SESSIONS,
       icon: IconCalendarStats,
       key: 'attendance',
+      hiddenFromAccountants: true,
     },
     {
       titleKey: 'navMain.wallet',
       url: ROUTE_ORG_WALLET,
       icon: IconWallet,
       key: 'wallet',
+      hiddenFromAccountants: true,
+      hiddenFromSupervisors: true,
     },
     {
       titleKey: 'navMain.chat',
@@ -453,6 +515,7 @@ export const data = {
       url: ROUTE_ORG_SETTINGS,
       icon: IconSettings,
       key: 'settings',
+      hiddenFromAccountants: true,
       showToInstructors: true,
       children: [
         {
@@ -514,6 +577,22 @@ export const data = {
       key: 'getHelp',
       showToInstructors: true,
     },
-    { titleKey: 'navSecondary.search', url: '#', icon: IconSearch, key: 'search' },
+    {
+      titleKey: 'navSecondary.search',
+      url: '#',
+      icon: IconSearch,
+      key: 'search',
+      hiddenFromAccountants: true,
+    },
   ],
 };
+
+/** The sidebar entries, with the Users sub-items following the roles that actually exist. */
+export function getOrgNavData(roleNames?: readonly string[]) {
+  return {
+    ...data,
+    navMain: data.navMain.map((item) =>
+      item.key === 'users' ? { ...item, children: buildUsersChildren(roleNames) } : item
+    ),
+  };
+}

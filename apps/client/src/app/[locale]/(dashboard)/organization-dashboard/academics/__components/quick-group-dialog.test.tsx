@@ -30,6 +30,9 @@ vi.mock('@/lib/store/userStore', async () => {
 });
 vi.mock('@/lib/hooks/academics/use-academics.hook', () => ({
   useGroups: () => ({ data: [] }),
+  useGroupsPage: () => ({ data: { docs: [], totalDocs: 0, page: 1, limit: 20, totalPages: 0 } }),
+  useGroupTeacherOptions: () => ({ data: [] }),
+  useCourses: () => ({ data: [], isLoading: false }),
   usePrograms: () => ({
     data: [
       { _id: 'old-program', name: 'Older program', createdAt: '2026-01-01' },
@@ -87,8 +90,8 @@ it('reviews a weekly workbook, edits dates and group data, and imports only on a
     const slot = '"[{""dayOfWeek"":6,""startTime"":""09:30"",""durationMinutes"":60}]"';
     const text = [
       'type,groupKey,program,course,level,group,country,timezone,schedule',
-      `group,a,Academy,Reading,First,Saturday A,Egypt,Africa/Cairo,${slot}`,
-      `group,b,Academy,Reading,First,Saturday B,Egypt,Africa/Cairo,${slot}`,
+      `group,a,Academy,Reading,First,,Egypt,Africa/Cairo,${slot}`,
+      `group,b,Academy,Writing,First,,Egypt,Africa/Cairo,${slot}`,
     ].join('\n');
     const upload = document.querySelector<HTMLInputElement>('input[type="file"]')!;
     Object.defineProperty(upload, 'files', {
@@ -108,13 +111,13 @@ it('reviews a weekly workbook, edits dates and group data, and imports only on a
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
     await act(async () => {
-      change(t.review.name, 'Edited Saturday A');
+      change(t.review.courseName, 'Edited Reading');
       change(t.review.startDate, '2026-12-12');
       change(t.review.endDate, '2026-12-19');
     });
     expect(document.querySelector('[role="status"]')?.textContent).toBe('2 sessions');
     const otherGroup = [...document.querySelectorAll('nav button')].find((el) =>
-      el.textContent?.startsWith('Saturday B')
+      el.textContent?.startsWith('Academy · First · Writing')
     ) as HTMLButtonElement;
     await act(async () => otherGroup.click());
     await act(async () => button(t.review.reject).click());
@@ -134,7 +137,7 @@ it('reviews a weekly workbook, edits dates and group data, and imports only on a
         requestId: expect.any(String),
         groups: [
           expect.objectContaining({
-            name: 'Edited Saturday A',
+            courseName: 'Edited Reading',
             startDate: '2026-12-12',
             estimatedEndDate: '2026-12-19',
           }),
@@ -146,7 +149,9 @@ it('reviews a weekly workbook, edits dates and group data, and imports only on a
     expect(progress()?.getAttribute('aria-valuenow')).toBe('0');
     await act(async () => reportProgress({ phase: 'processing', currentIndex: 0, outcomes: [] }));
     expect(progress()?.getAttribute('aria-valuenow')).toBe('0');
-    expect(progress()?.getAttribute('aria-valuetext')).toBe('Processing Edited Saturday A');
+    expect(progress()?.getAttribute('aria-valuetext')).toBe(
+      'Processing Academy · First · Edited Reading'
+    );
     await act(async () =>
       reportProgress({ phase: 'saving', outcomes: [{ index: 0, state: 'created' }] })
     );
@@ -285,7 +290,6 @@ describe.each([
           .find((option) => option.textContent?.startsWith('Foundations'))
           ?.click()
       );
-      await act(async () => enter(dialog?.querySelector('#group-name'), 'Test group'));
       await act(async () =>
         dialog
           ?.querySelector('form')

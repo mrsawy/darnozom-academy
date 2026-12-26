@@ -14,13 +14,20 @@ import {
   DialogTitle,
 } from '@/components/atoms/dialog';
 import { useStudentCalendar } from '@/lib/hooks/calender/useStudentCalendar.hook';
-import { ICalendarAppointment, CalendarAppointmentType } from '@darnozom/shared-types';
+import { useSessions } from '@/lib/hooks/academics/use-academics.hook';
+import type { ISession } from '@/lib/types/academics/academics';
+import {
+  ICalendarAppointment,
+  CalendarAppointmentType,
+  SessionStatus,
+} from '@darnozom/shared-types';
 import { cn } from '@/lib/utils/index';
 import { format } from 'date-fns';
 import { ar as arDateFns, enUS as enUSDateFns } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { SessionEventModal } from './session-event-modal';
 
 function startOfMonth(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -48,6 +55,25 @@ function appointmentsToEvents(appointments: ICalendarAppointment[] | undefined):
     }
 
     return event;
+  });
+}
+
+/** The student's group sessions; the server already limits the list to their own groups. */
+function sessionsToEvents(sessions: ISession[] | undefined): EventInput[] {
+  if (!sessions?.length) return [];
+  return sessions.map((session) => {
+    const cancelled = session.status === SessionStatus.CANCELLED;
+    return {
+      id: `session:${session._id}`,
+      title: `${session.groupName ?? ''} · #${session.sequence}`,
+      start: session.startsAt,
+      end: session.endsAt,
+      backgroundColor: cancelled ? 'var(--muted)' : 'var(--primary)',
+      borderColor: cancelled ? 'var(--muted)' : 'var(--primary)',
+      textColor: cancelled ? 'var(--muted-foreground)' : 'var(--primary-foreground)',
+      classNames: cancelled ? ['line-through'] : [],
+      extendedProps: { session },
+    };
   });
 }
 
@@ -163,10 +189,22 @@ export default function MainCalendar() {
   const [toolbarTitle, setToolbarTitle] = useState('');
   const [selectedAppointment, setSelectedAppointment] = useState<ICalendarAppointment | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [selectedSession, setSelectedSession] = useState<ISession | null>(null);
 
   const { data: appointments, isFetching } = useStudentCalendar(visibleMonth);
+  const sessionsRange = useMemo(
+    () => ({
+      from: new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1).toISOString(),
+      to: new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1).toISOString(),
+    }),
+    [visibleMonth]
+  );
+  const { data: sessions, isFetching: sessionsFetching } = useSessions(sessionsRange);
 
-  const events = useMemo(() => appointmentsToEvents(appointments), [appointments]);
+  const events = useMemo(
+    () => [...sessionsToEvents(sessions), ...appointmentsToEvents(appointments)],
+    [sessions, appointments]
+  );
 
   const handleDatesSet = useCallback((arg: DatesSetArg) => {
     const d = arg.view.currentStart;
@@ -181,6 +219,11 @@ export default function MainCalendar() {
   }, []);
 
   const handleEventClick = useCallback((info: EventClickArg) => {
+    const session = info.event.extendedProps.session as ISession | undefined;
+    if (session) {
+      setSelectedSession(session);
+      return;
+    }
     const ap = info.event.extendedProps.appointment as ICalendarAppointment | undefined;
     if (ap) {
       setSelectedAppointment(ap);
@@ -212,8 +255,15 @@ export default function MainCalendar() {
           if (!open) setSelectedAppointment(null);
         }}
       />
+      <SessionEventModal
+        session={selectedSession}
+        open={selectedSession !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedSession(null);
+        }}
+      />
 
-      {isFetching ? (
+      {isFetching || sessionsFetching ? (
         <div
           className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center rounded-lg backdrop-blur-[1px]"
           aria-busy

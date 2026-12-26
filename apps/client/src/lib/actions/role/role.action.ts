@@ -13,6 +13,8 @@ export interface RoleResponse {
   _id: string;
   name: Roles;
   permissions: RolePermissionPayload[];
+  /** Active users holding this role (only on the list endpoint). */
+  userCount?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -31,6 +33,11 @@ export async function getRoles() {
     'role.findAll',
     {}
   );
+}
+
+/** Names of the roles that exist; readable by anyone who can read users. */
+export async function getRoleNames() {
+  return createAuthorizedNatsRequest<Roles[]>('role.listNames', {});
 }
 
 export async function createRole(data: CreateRolePayload) {

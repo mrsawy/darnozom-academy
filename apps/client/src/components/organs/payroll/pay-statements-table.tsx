@@ -17,6 +17,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/atoms/dialog';
 import { Currency, GroupPayModel, PayStatementStatus } from '@darnozom/shared-types';
 import { GroupLink } from './group-link';
+import { InstructorDetailDialog } from '@/components/molecules/instructor-detail-dialog';
 import { formatPayrollAmount } from '@/lib/utils/payroll/format-payroll';
 import type {
   IBonusItem,
@@ -29,6 +30,7 @@ export interface PayStatementsTableProps {
   statements: IPayStatement[];
   isLoading?: boolean;
   onAddBonus?: (statement: IPayStatement) => void;
+  onAddDeduction?: (statement: IPayStatement) => void;
   onMarkPaid?: (statement: IPayStatement) => void;
   isInstructorView?: boolean;
   /** Teacher display names by id; the id itself is shown when a name is unknown. */
@@ -49,10 +51,22 @@ const NO_PAYMENTS: NonNullable<PayStatementsTableProps['payments']> = [];
 
 const monthOf = (day: string) => day.slice(0, 7);
 
+function TeacherButton({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-primary text-start underline-offset-2 hover:underline">
+      {name}
+    </button>
+  );
+}
+
 export function PayStatementsTable({
   statements,
   isLoading,
   onAddBonus,
+  onAddDeduction,
   onMarkPaid,
   isInstructorView = false,
   teacherNames,
@@ -69,11 +83,14 @@ export function PayStatementsTable({
       return next;
     });
 
+  const [selectedInstructorId, setSelectedInstructorId] = useState<string | null>(null);
+
   const [selectedBonuses, setSelectedBonuses] = useState<{
     teacherId: string;
     month: string;
     currency: Currency;
     bonuses: IBonusItem[];
+    kind: 'bonus' | 'deduction';
   } | null>(null);
 
   if (isLoading) {
@@ -92,6 +109,10 @@ export function PayStatementsTable({
   );
   const formatDay = (day: string) =>
     new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC' });
+  const formatPaidAt = (s: IPayStatement) =>
+    s.status === PayStatementStatus.PAID && s.paidAt
+      ? new Date(s.paidAt).toLocaleDateString(locale)
+      : '—';
   const range = (ps: IPayrollDue[]) =>
     ps.map((p) => `${formatDay(p.periodStart)} – ${formatDay(p.periodEnd)}`);
   const colCount = isInstructorView ? 9 : 11;
@@ -166,17 +187,18 @@ export function PayStatementsTable({
 
   return (
     <>
-      <div className="bg-card overflow-x-auto rounded-lg border shadow-sm">
+      <div className="bg-card overflow-hidden rounded-lg border shadow-sm">
         <Table>
           <TableHeader>
             <TableRow>
               {!isInstructorView && <TableHead>{t('teacher')}</TableHead>}
-              <TableHead>{t('month')}</TableHead>
               <TableHead>{t('groups')}</TableHead>
               <TableHead>{t('schedule.period')}</TableHead>
-              <TableHead>{t('schedule.payDate')}</TableHead>
+              <TableHead>{t('paidOn')}</TableHead>
+              <TableHead>{t('dueOn')}</TableHead>
               <TableHead>{t('baseAmount')}</TableHead>
               <TableHead>{t('bonuses')}</TableHead>
+              <TableHead>{t('deductions')}</TableHead>
               <TableHead>{t('total')}</TableHead>
               <TableHead>{t('status')}</TableHead>
               {!isInstructorView && <TableHead className="text-end">{t('actions')}</TableHead>}
@@ -189,17 +211,21 @@ export function PayStatementsTable({
               const isOpen = expanded.has(s._id);
               const due = paymentsOf(s);
               const bonusTotal = s.bonuses.reduce((acc, b) => acc + b.amount, 0);
+              const deductions = s.deductions ?? [];
+              const deductionTotal = deductions.reduce((acc, d) => acc + d.amount, 0);
 
               return (
                 <Fragment key={s._id}>
                   <TableRow>
                     {!isInstructorView && (
-                      <TableCell className="text-sm font-medium">
-                        {teacherNames?.[s.teacherId] ?? s.teacherId}
+                      <TableCell className="max-w-[160px] text-sm font-medium whitespace-normal">
+                        <TeacherButton
+                          name={teacherNames?.[s.teacherId] ?? s.teacherId}
+                          onClick={() => setSelectedInstructorId(s.teacherId)}
+                        />
                       </TableCell>
                     )}
-                    <TableCell className="font-medium whitespace-nowrap">{s.month}</TableCell>
-                    <TableCell>
+                    <TableCell className="max-w-[220px] whitespace-normal">
                       {lines.length > 0 ? (
                         <button
                           type="button"
@@ -217,6 +243,9 @@ export function PayStatementsTable({
                     </TableCell>
                     <TableCell className="text-muted-foreground text-xs whitespace-nowrap">
                       {due.length > 0 ? range(due).map((r) => <div key={r}>{r}</div>) : '—'}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs whitespace-nowrap">
+                      {formatPaidAt(s)}
                     </TableCell>
                     <TableCell className="font-mono text-xs whitespace-nowrap">
                       {due.length > 0
@@ -238,10 +267,32 @@ export function PayStatementsTable({
                               month: s.month,
                               currency,
                               bonuses: s.bonuses,
+                              kind: 'bonus',
                             })
                           }
                           className="text-primary font-mono text-xs underline underline-offset-2 hover:opacity-80">
                           +{formatPayrollAmount(bonusTotal, currency, locale)} ({s.bonuses.length})
+                        </button>
+                      ) : (
+                        <span className="text-muted-foreground text-xs">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {deductions.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedBonuses({
+                              teacherId: teacherNames?.[s.teacherId] ?? s.teacherId,
+                              month: s.month,
+                              currency,
+                              bonuses: deductions,
+                              kind: 'deduction',
+                            })
+                          }
+                          className="font-mono text-xs text-red-600 underline underline-offset-2 hover:opacity-80">
+                          −{formatPayrollAmount(deductionTotal, currency, locale)} (
+                          {deductions.length})
                         </button>
                       ) : (
                         <span className="text-muted-foreground text-xs">—</span>
@@ -254,10 +305,24 @@ export function PayStatementsTable({
 
                     {!isInstructorView && (
                       <TableCell className="text-end whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-1.5">
                           {onAddBonus ? (
-                            <Button variant="outline" size="sm" onClick={() => onAddBonus(s)}>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 px-2.5 text-xs"
+                              onClick={() => onAddBonus(s)}>
                               {t('addBonus')}
+                            </Button>
+                          ) : null}
+
+                          {onAddDeduction ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 border-red-200 px-2.5 text-xs text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900 dark:hover:bg-red-950/30"
+                              onClick={() => onAddDeduction(s)}>
+                              {t('addDeduction')}
                             </Button>
                           ) : null}
 
@@ -265,7 +330,7 @@ export function PayStatementsTable({
                             <Button
                               variant="default"
                               size="sm"
-                              className="bg-emerald-600 text-white hover:bg-emerald-700"
+                              className="h-8 bg-emerald-600 px-2.5 text-xs text-white hover:bg-emerald-700"
                               onClick={() => onMarkPaid(s)}>
                               {s.status === PayStatementStatus.PAID
                                 ? t('payBalance')
@@ -297,22 +362,28 @@ export function PayStatementsTable({
             {upcoming.map((p) => (
               <TableRow key={`${p.teacherId}-${p.groupId}-${p.payDate}`}>
                 {!isInstructorView && (
-                  <TableCell className="text-sm font-medium">{p.teacherName}</TableCell>
+                  <TableCell className="max-w-[160px] text-sm font-medium whitespace-normal">
+                    <TeacherButton
+                      name={p.teacherName}
+                      onClick={() => setSelectedInstructorId(p.teacherId)}
+                    />
+                  </TableCell>
                 )}
-                <TableCell className="font-medium whitespace-nowrap">
-                  {monthOf(p.periodStart)}
-                </TableCell>
-                <TableCell className="text-sm">
+                <TableCell className="max-w-[220px] text-sm whitespace-normal">
                   <GroupLink groupId={p.groupId} name={p.groupName} />
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs whitespace-nowrap">
                   {range([p])[0]}
                 </TableCell>
+                <TableCell className="font-mono text-xs whitespace-nowrap">—</TableCell>
                 <TableCell className="font-mono text-xs whitespace-nowrap">
                   {formatDay(p.payDate)}
                 </TableCell>
                 <TableCell className="font-mono">
                   {formatPayrollAmount(p.amount, p.currency, locale)}
+                </TableCell>
+                <TableCell>
+                  <span className="text-muted-foreground text-xs">—</span>
                 </TableCell>
                 <TableCell>
                   <span className="text-muted-foreground text-xs">—</span>
@@ -333,7 +404,7 @@ export function PayStatementsTable({
             <TableFooter>
               {[...totals.entries()].map(([currency, total]) => (
                 <TableRow key={currency}>
-                  <TableCell colSpan={isInstructorView ? 6 : 7} className="font-medium">
+                  <TableCell colSpan={isInstructorView ? 7 : 8} className="font-medium">
                     {t('schedule.total')}
                   </TableCell>
                   <TableCell className="font-mono font-semibold whitespace-nowrap">
@@ -347,12 +418,21 @@ export function PayStatementsTable({
         </Table>
       </div>
 
+      {selectedInstructorId ? (
+        <InstructorDetailDialog
+          instructorId={selectedInstructorId}
+          onOpenChange={(open) => !open && setSelectedInstructorId(null)}
+        />
+      ) : null}
+
       <Dialog
         open={Boolean(selectedBonuses)}
         onOpenChange={(open) => !open && setSelectedBonuses(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{t('bonuses')}</DialogTitle>
+            <DialogTitle>
+              {selectedBonuses?.kind === 'deduction' ? t('deductions') : t('bonuses')}
+            </DialogTitle>
           </DialogHeader>
           {selectedBonuses ? (
             <div className="space-y-3">
@@ -365,14 +445,23 @@ export function PayStatementsTable({
                     key={idx}
                     className="bg-muted/40 flex items-center justify-between rounded border p-2 text-sm">
                     <div>
-                      <p className="font-medium">{b.reason || t('bonuses')}</p>
+                      <p className="font-medium">
+                        {b.reason ||
+                          (selectedBonuses.kind === 'deduction' ? t('deductions') : t('bonuses'))}
+                      </p>
                       <p className="text-muted-foreground text-xs">
                         {new Date(b.addedAt).toLocaleDateString(locale)}
                       </p>
                     </div>
-                    <span className="font-mono font-bold text-emerald-600">
-                      +{formatPayrollAmount(b.amount, selectedBonuses.currency, locale)}
-                    </span>
+                    {selectedBonuses.kind === 'deduction' ? (
+                      <span className="font-mono font-bold text-red-600">
+                        −{formatPayrollAmount(b.amount, selectedBonuses.currency, locale)}
+                      </span>
+                    ) : (
+                      <span className="font-mono font-bold text-emerald-600">
+                        +{formatPayrollAmount(b.amount, selectedBonuses.currency, locale)}
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>

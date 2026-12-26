@@ -59,7 +59,7 @@ const blocksOf = (courses: { courseId: string; order: number; sessionCount: numb
 
 /** The sessions of a hand-edited plan, read in the group's time zone, with the course of each position. */
 export function plannedToPreview(
-  planned: { startsAt: string; endsAt: string }[],
+  planned: { startsAt: string; endsAt: string; courseId?: string | null }[],
   timezone: string,
   courses: { courseId: string; order: number; sessionCount: number }[]
 ): PreviewSession[] {
@@ -75,14 +75,18 @@ export function plannedToPreview(
   const blocks = blocksOf(courses);
   return planned
     .toSorted((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
-    .map(({ startsAt, endsAt }, index) => {
-      const p = Object.fromEntries(parts.formatToParts(new Date(startsAt)).map((x) => [x.type, x.value]));
+    .map(({ startsAt, endsAt, courseId }, index) => {
+      const p = Object.fromEntries(
+        parts.formatToParts(new Date(startsAt)).map((x) => [x.type, x.value])
+      );
       return {
         sequence: index + 1,
         date: `${p.year}-${p.month}-${p.day}`,
         startTime: `${p.hour}:${p.minute}`,
-        durationMinutes: Math.round((new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 60_000),
-        courseId: blocks[index] ?? blocks.at(-1) ?? null,
+        durationMinutes: Math.round(
+          (new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 60_000
+        ),
+        courseId: courseId ?? blocks[index] ?? blocks.at(-1) ?? null,
       };
     });
 }

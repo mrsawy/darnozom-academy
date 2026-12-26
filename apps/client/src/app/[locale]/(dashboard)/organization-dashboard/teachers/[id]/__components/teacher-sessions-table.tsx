@@ -1,7 +1,9 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { Link } from '@/i18n/navigation';
+import { GroupLink, SessionLink } from '@/components/molecules/entity-link/entity-link';
+import { rowActionProps } from '@/lib/utils/table/row-link';
+import { useRouter } from '@/i18n/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
 import {
   Table,
@@ -22,6 +24,7 @@ export function TeacherSessionsTable({
   sessions: ITeacherOverview['recentSessions'];
 }) {
   const t = useTranslations('Academics');
+  const router = useRouter();
   const locale = useLocale();
 
   return (
@@ -47,13 +50,21 @@ export function TeacherSessionsTable({
               </TableHeader>
               <TableBody>
                 {sessions.map((session) => (
-                  <TableRow key={session.id}>
+                  <TableRow
+                    key={session.id}
+                    {...rowActionProps(() => router.push(ROUTE_ORG_SESSION(session.id)))}>
                     <TableCell>
-                      <Link
-                        href={ROUTE_ORG_SESSION(session.id)}
-                        className="font-medium hover:underline">
-                        {session.groupName ?? '—'} · {session.sequence}
-                      </Link>
+                      {session.groupName ? (
+                        <GroupLink id={session.groupId} name={session.groupName} />
+                      ) : (
+                        '—'
+                      )}{' '}
+                      ·{' '}
+                      <SessionLink
+                        id={session.id}
+                        name={String(session.sequence)}
+                        className="font-medium"
+                      />
                     </TableCell>
                     <TableCell className="text-sm">
                       {formatSessionTime(session.startsAt, locale)}

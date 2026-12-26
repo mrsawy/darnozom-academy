@@ -428,6 +428,7 @@ function PageDataTable({ organization }: { organization: Organization }) {
       </div>
 
       <DataTable<IPage>
+        onRowClick={(page) => handleEditPage(page.slug)}
         data={pageList}
         columns={columns}
         getRowId={(row) => row.slug}

@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Actions, Subjects } from '@darnozom/shared-types';
 import { Button } from '@/components/atoms/button';
 import { LoadingState } from '@/components/atoms/loading-state';
+import { openRowEdit, rowActionProps } from '@/lib/utils/table/row-link';
 import {
   Table,
   TableBody,
@@ -31,6 +33,10 @@ export function LevelsManager() {
   const { data: authUser } = useAuthUser();
   const user = storeUser ?? authUser;
   const [search, setSearch] = useState('');
+  const tableRef = useRef<HTMLTableSectionElement>(null);
+  // A link from elsewhere (`?level=<id>`) opens that level's edit dialog once, as if its row had been clicked.
+  const linkedLevelId = useSearchParams()?.get('level') ?? null;
+  const openedLinkedLevel = useRef<string | null>(null);
   const can = (action: Actions) =>
     canUser(user, action, Subjects.LEVEL) ||
     user?.ability?.some(
@@ -49,6 +55,15 @@ export function LevelsManager() {
       )
     )
     .toSorted((a, b) => a.order - b.order || a.name.localeCompare(b.name, locale));
+
+  const canOpenLinked = canUpdate && rows.length > 0;
+  useEffect(() => {
+    if (!linkedLevelId || !canOpenLinked || openedLinkedLevel.current === linkedLevelId) return;
+    const row = tableRef.current?.querySelector<HTMLElement>(`[data-level-id="${linkedLevelId}"]`);
+    if (!row) return;
+    openedLinkedLevel.current = linkedLevelId;
+    openRowEdit(row);
+  }, [linkedLevelId, canOpenLinked]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
@@ -90,9 +105,12 @@ export function LevelsManager() {
               {showActions ? <TableHead>{t('levelsManager.actions')}</TableHead> : null}
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody ref={tableRef}>
             {rows.map((level) => (
-              <TableRow key={level._id}>
+              <TableRow
+                key={level._id}
+                data-level-id={level._id}
+                {...(canUpdate ? rowActionProps(openRowEdit, t('programs.editLevel')) : {})}>
                 <TableCell className="font-medium">{level.name}</TableCell>
                 <TableCell>{level.order}</TableCell>
                 <TableCell>

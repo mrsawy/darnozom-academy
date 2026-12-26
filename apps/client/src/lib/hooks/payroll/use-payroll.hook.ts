@@ -8,6 +8,7 @@ import { unwrap } from '@/lib/utils/academics/unwrap';
 import * as payrollApi from '@/lib/actions/payroll/payroll.action';
 import type {
   AddBonusInput,
+  AddDeductionInput,
   DisputeSessionInput,
   FindStatementsQuery,
   IGroupPayRule,
@@ -105,6 +106,12 @@ export const useAddBonus = () =>
   usePayrollMutation(
     async (data: AddBonusInput) => unwrap(await payrollApi.addBonusToStatement(data)),
     'bonusAdded'
+  );
+
+export const useAddDeduction = () =>
+  usePayrollMutation(
+    async (data: AddDeductionInput) => unwrap(await payrollApi.addDeductionToStatement(data)),
+    'deductionAdded'
   );
 
 export const useMarkPayStatementPaid = () =>

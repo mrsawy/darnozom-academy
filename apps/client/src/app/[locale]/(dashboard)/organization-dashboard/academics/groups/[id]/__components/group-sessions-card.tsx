@@ -4,7 +4,14 @@ import { useState } from 'react';
 import { Lock } from 'lucide-react';
 import { LoadingState } from '@/components/atoms/loading-state';
 import { useLocale, useTranslations } from 'next-intl';
-import { SessionStatus } from '@darnozom/shared-types';
+import {
+  Actions,
+  hasAnyRole,
+  ORG_WIDE_SUPERVISION_ROLES,
+  Roles,
+  SessionStatus,
+  Subjects,
+} from '@darnozom/shared-types';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
 import {
@@ -15,9 +22,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/atoms/table';
+import { SessionJoinButton } from '@/components/organs/academics/session-join-button';
 import { SessionStatusBadge } from '@/components/organs/academics/session-status-badge';
 import { Link } from '@/i18n/navigation';
-import { ROUTE_ORG_SESSION } from '@/lib/data/constants/routes.constants';
+import { ROUTE_ORG_SESSION, ROUTE_ORG_SESSION_CALL } from '@/lib/data/constants/routes.constants';
 import {
   useCancelSession,
   useCreateSession,
@@ -27,8 +35,12 @@ import {
   useSetSessionCourse,
   useSessions,
 } from '@/lib/hooks/academics/use-academics.hook';
+import { useNow } from '@/lib/hooks/use-now';
+import { useAuthUser } from '@/lib/hooks/user/use-user.hook';
 import type { IGroupDetail } from '@/lib/types/academics/academics';
+import { isJoinable } from '@/lib/utils/academics/join-window';
 import { formatSessionTime } from '@/lib/utils/academics/session-time';
+import { canUser } from '@/lib/utils/permissions/can';
 import {
   Select,
   SelectContent,
@@ -40,6 +52,7 @@ import { AddSessionDialog } from './add-session-dialog';
 import { CancelSessionDialog } from './cancel-session-dialog';
 import { EvaluateSessionDialog } from './evaluate-session-dialog';
 import { RescheduleSessionDialog } from './reschedule-session-dialog';
+import { SessionReportsDialog } from './session-reports-dialog';
 
 export function GroupSessionsCard({
   group,
@@ -61,7 +74,15 @@ export function GroupSessionsCard({
   const setSessionCourse = useSetSessionCourse();
   // Every course of the org, so a course borrowed from another level still shows its name.
   const { data: catalog = [] } = useCourses({});
+  const { data: user } = useAuthUser();
+  const tick = useNow();
   const [view, setView] = useState<'upcoming' | 'history'>('upcoming');
+  const canObserveGroup =
+    !!user &&
+    (hasAnyRole(user, ORG_WIDE_SUPERVISION_ROLES) ||
+      (hasAnyRole(user, [Roles.SUPERVISOR]) && group.supervisorId === user._id) ||
+      (!hasAnyRole(user, [Roles.SUPERVISOR]) &&
+        canUser(user, Actions.MANAGE, Subjects.SESSION_EVALUATION)));
   const now = Date.now();
   const isUpcoming = (s: { status: SessionStatus; startsAt: string }) =>
     s.status === SessionStatus.SCHEDULED && new Date(s.startsAt).getTime() > now;
@@ -124,6 +145,7 @@ export function GroupSessionsCard({
                 <TableHead>{t('sessions.when')}</TableHead>
                 <TableHead>{t('sessions.course')}</TableHead>
                 <TableHead>{t('sessions.status')}</TableHead>
+                {view === 'history' ? <TableHead>{t('sessions.reports.column')}</TableHead> : null}
                 <TableHead />
               </TableRow>
             </TableHeader>
@@ -178,8 +200,25 @@ export function GroupSessionsCard({
                   <TableCell>
                     <SessionStatusBadge status={session.status} />
                   </TableCell>
+                  {view === 'history' ? (
+                    <TableCell>
+                      <SessionReportsDialog
+                        session={session}
+                        people={group.people}
+                        userId={user?._id}
+                      />
+                    </TableCell>
+                  ) : null}
                   <TableCell>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(canObserveGroup || user?._id === session.teacherId) &&
+                      isJoinable(session, tick) ? (
+                        <SessionJoinButton
+                          sessionId={session._id}
+                          provider={group.meetingProvider}
+                          callHref={ROUTE_ORG_SESSION_CALL(session._id)}
+                        />
+                      ) : null}
                       <Button asChild variant="outline" size="sm">
                         <Link href={ROUTE_ORG_SESSION(session._id)}>{t('sessions.open')}</Link>
                       </Button>
@@ -213,7 +252,10 @@ export function GroupSessionsCard({
                       ) : null}
                       {session.status === SessionStatus.REPORT_PENDING ||
                       session.status === SessionStatus.COMPLETED ? (
-                        <EvaluateSessionDialog session={session} />
+                        <EvaluateSessionDialog
+                          session={session}
+                          groupSupervisorId={group.supervisorId}
+                        />
                       ) : null}
                     </div>
                   </TableCell>

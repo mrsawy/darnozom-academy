@@ -31,9 +31,28 @@ import {
   TableRow,
 } from '@/components/atoms/table';
 import { Link } from '@/i18n/navigation';
+import { GroupLink } from '@/components/molecules/entity-link/entity-link';
+import { InstructorDetailDialog } from '@/components/molecules/instructor-detail-dialog';
+import { StudentDetailDialog } from '@/app/[locale]/(dashboard)/organization-dashboard/academics/groups/[id]/__components/student-detail-dialog';
+import { rowActionProps } from '@/lib/utils/table/row-link';
 import { ROUTE_ORG_BILLING_FAMILY } from '@/lib/data/constants/routes.constants';
 import { formatMoney } from '@/lib/utils/billing/format-money';
 import type { ISubscriptionOverviewRow } from '@/lib/types/billing/billing';
+
+function NameButton({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick();
+      }}
+      onKeyDown={(event) => event.stopPropagation()}
+      className="text-primary underline-offset-2 hover:underline">
+      {name}
+    </button>
+  );
+}
 
 export function SubscriptionsTable({
   rows,
@@ -50,6 +69,8 @@ export function SubscriptionsTable({
   const [editing, setEditing] = useState<ISubscriptionOverviewRow | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [paying, setPaying] = useState<ISubscriptionOverviewRow | null>(null);
+  const [studentId, setStudentId] = useState<string | null>(null);
+  const [instructorId, setInstructorId] = useState<string | null>(null);
   const recordPayment = useRecordOfflinePayment();
 
   if (isLoading) {
@@ -76,6 +97,7 @@ export function SubscriptionsTable({
             <TableHead>{t('columns.payer')}</TableHead>
             <TableHead>{t('columns.students')}</TableHead>
             <TableHead>{t('columns.groups')}</TableHead>
+            <TableHead>{t('columns.instructors')}</TableHead>
             <TableHead>{t('columns.type')}</TableHead>
             <TableHead>{t('columns.amount')}</TableHead>
             <TableHead>{t('columns.paid')}</TableHead>
@@ -88,7 +110,9 @@ export function SubscriptionsTable({
           {rows.map((row) => {
             const isActive = row.status === BillingSubscriptionStatus.ACTIVE;
             return (
-              <TableRow key={row._id}>
+              <TableRow
+                key={row._id}
+                {...(canManage ? rowActionProps(() => setEditing(row), tBilling('edit')) : {})}>
                 <TableCell>
                   <Link
                     href={ROUTE_ORG_BILLING_FAMILY(row.familyId)}
@@ -101,10 +125,38 @@ export function SubscriptionsTable({
                   </div>
                 </TableCell>
                 <TableCell className="text-sm">
-                  {row.students.map((s) => s.name || t('removed')).join(', ')}
+                  {row.students.map((s, i) => (
+                    <span key={s.id}>
+                      {i > 0 ? ', ' : ''}
+                      {s.name ? (
+                        <NameButton name={s.name} onClick={() => setStudentId(s.id)} />
+                      ) : (
+                        t('removed')
+                      )}
+                    </span>
+                  ))}
                 </TableCell>
                 <TableCell className="text-sm">
-                  {row.groups.map((g) => g.name || t('removed')).join(', ')}
+                  {row.groups.map((g, i) => (
+                    <span key={g.id}>
+                      {i > 0 ? ', ' : ''}
+                      {g.name ? <GroupLink id={g.id} name={g.name} /> : t('removed')}
+                    </span>
+                  ))}
+                </TableCell>
+                <TableCell className="text-sm">
+                  {row.instructors.length === 0
+                    ? '—'
+                    : row.instructors.map((i, idx) => (
+                        <span key={i.id}>
+                          {idx > 0 ? ', ' : ''}
+                          {i.name ? (
+                            <NameButton name={i.name} onClick={() => setInstructorId(i.id)} />
+                          ) : (
+                            t('removed')
+                          )}
+                        </span>
+                      ))}
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline" className="text-xs">
@@ -218,6 +270,18 @@ export function SubscriptionsTable({
           onOpenChange={(open) => {
             if (!open) setDeletingId(null);
           }}
+        />
+      ) : null}
+      {studentId ? (
+        <StudentDetailDialog
+          studentId={studentId}
+          onOpenChange={(open) => !open && setStudentId(null)}
+        />
+      ) : null}
+      {instructorId ? (
+        <InstructorDetailDialog
+          instructorId={instructorId}
+          onOpenChange={(open) => !open && setInstructorId(null)}
         />
       ) : null}
     </div>

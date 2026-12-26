@@ -49,7 +49,7 @@ export function GroupSummaryList({
               {/* Header row */}
               <div className="flex items-start justify-between gap-2">
                 <span className="group-hover:text-primary text-base leading-snug font-semibold">
-                  {group.name}
+                  {group.label}
                 </span>
                 <Badge variant={STATUS_VARIANT[group.status]} className="shrink-0 text-xs">
                   {t(`groups.statuses.${group.status}`)}

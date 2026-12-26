@@ -1,5 +1,6 @@
 'use client';
 
+import { GroupLink } from '@/components/molecules/entity-link/entity-link';
 import { LoadingState } from '@/components/atoms/loading-state';
 import { useLocale, useTranslations } from 'next-intl';
 import { SUPERVISION_CRITERIA } from '@darnozom/shared-types';
@@ -23,7 +24,11 @@ export function EvaluationList({
       {evaluations.map((evaluation) => (
         <li key={evaluation._id} className="space-y-1 rounded-md border p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{evaluation.groupName}</span>
+            <GroupLink
+              id={evaluation.groupId}
+              name={evaluation.groupName}
+              className="font-medium"
+            />
             <span className="text-muted-foreground text-sm">{`#${evaluation.sessionSequence}`}</span>
           </div>
           <p className="text-muted-foreground text-sm">

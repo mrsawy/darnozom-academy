@@ -28,11 +28,15 @@ import { GroupLink, SessionLink } from '@/components/molecules/entity-link/entit
 import { SessionStatusBadge } from '@/components/organs/academics/session-status-badge';
 import { useRouter } from '@/i18n/navigation';
 import { ROUTE_ORG_SESSION } from '@/lib/data/constants/routes.constants';
-import { useSessions } from '@/lib/hooks/academics/use-academics.hook';
+import { useSessions, useSupervisorVisits } from '@/lib/hooks/academics/use-academics.hook';
 import { needsAttention } from '@/lib/utils/academics/attendance-attention';
 import { downloadCsv } from '@/lib/utils/academics/attendance-csv';
 import { summarizeAttendance } from '@/lib/utils/academics/session-attendance-summary';
 import { formatSessionTime } from '@/lib/utils/academics/session-time';
+import {
+  supervisorAttendance,
+  type SupervisorAttendance,
+} from '@/lib/utils/academics/supervisor-attendance';
 import { rowActionProps } from '@/lib/utils/table/row-link';
 import { ALL, formatRate, type AttendanceFilters } from './attendance-filters';
 
@@ -40,10 +44,16 @@ import { ALL, formatRate, type AttendanceFilters } from './attendance-filters';
 export function SessionsTab({
   filters,
   instructors,
+  groupIds,
+  showSupervisor = false,
 }: {
   filters: AttendanceFilters;
   /** Instructors to filter by (taken from the groups the viewer can see). */
   instructors: { id: string; name: string }[];
+  /** When set, only sessions of these groups are listed (a supervisor's supervised groups). */
+  groupIds?: ReadonlySet<string>;
+  /** Admins: a column with whether the group's supervisor attended (from the supervisor visit log). */
+  showSupervisor?: boolean;
 }) {
   const router = useRouter();
   const t = useTranslations('Academics');
@@ -53,7 +63,7 @@ export function SessionsTab({
   const [status, setStatus] = useState(ALL);
   const [onlyAttention, setOnlyAttention] = useState(false);
 
-  const { data: sessions = [], isLoading } = useSessions({
+  const { data: fetchedSessions = [], isLoading } = useSessions({
     ...(filters.groupId ? { groupId: filters.groupId } : {}),
     ...(teacherId === ALL ? {} : { teacherId }),
     ...(status === ALL ? {} : { status: status as SessionStatus }),
@@ -61,7 +71,30 @@ export function SessionsTab({
     ...(filters.to ? { to: filters.to } : {}),
   });
 
+  // The server also returns the sessions a supervisor teaches; this list keeps the supervised groups only.
+  const sessions = useMemo(
+    () =>
+      groupIds
+        ? fetchedSessions.filter((session) => groupIds.has(session.groupId))
+        : fetchedSessions,
+    [fetchedSessions, groupIds]
+  );
+
   const now = useMemo(() => new Date(), []);
+  const { data: visits = [] } = useSupervisorVisits(
+    {
+      ...(filters.groupId ? { groupId: filters.groupId } : {}),
+      ...(filters.from ? { from: filters.from } : {}),
+      ...(filters.to ? { to: filters.to } : {}),
+    },
+    showSupervisor
+  );
+  const supervisorLabel = (value: SupervisorAttendance) =>
+    value.kind === 'ATTENDED'
+      ? tPage('supervisorAttended', { minutes: value.minutes })
+      : value.kind === 'ABSENT'
+        ? tPage('supervisorAbsent')
+        : '—';
   const shown = useMemo(
     () => (onlyAttention ? sessions.filter((session) => needsAttention(session, now)) : sessions),
     [sessions, onlyAttention, now]
@@ -83,6 +116,7 @@ export function SessionsTab({
         t('sessions.when'),
         t('sessions.status'),
         t('sessions.attendance.teacher'),
+        ...(showSupervisor ? [tPage('supervisor')] : []),
         ...Object.values(AttendanceStatus).map((s) => t(`sessions.attendance.statuses.${s}`)),
         tPage('rate'),
       ],
@@ -96,6 +130,7 @@ export function SessionsTab({
           session.teacherAttendance
             ? t(`sessions.attendance.statuses.${session.teacherAttendance}`)
             : '',
+          ...(showSupervisor ? [supervisorLabel(supervisorAttendance(session, visits, now))] : []),
           ...Object.values(AttendanceStatus).map((s) => summary[s]),
           formatRate(summary.rate),
         ];
@@ -192,6 +227,7 @@ export function SessionsTab({
                     <TableHead>{t('sessions.when')}</TableHead>
                     <TableHead>{t('sessions.status')}</TableHead>
                     <TableHead>{t('sessions.attendance.teacher')}</TableHead>
+                    {showSupervisor ? <TableHead>{tPage('supervisor')}</TableHead> : null}
                     <TableHead className="text-center">{tPage('studentsMarked')}</TableHead>
                     {Object.values(AttendanceStatus).map((value) => (
                       <TableHead key={value} className="text-center">
@@ -205,6 +241,9 @@ export function SessionsTab({
                   {shown.map((session) => {
                     const summary = summarizeAttendance(session.attendance);
                     const attention = needsAttention(session, now);
+                    const supervisor = showSupervisor
+                      ? supervisorAttendance(session, visits, now)
+                      : null;
                     return (
                       <TableRow
                         key={session._id}
@@ -240,6 +279,16 @@ export function SessionsTab({
                             '—'
                           )}
                         </TableCell>
+                        {supervisor ? (
+                          <TableCell
+                            className={
+                              supervisor.kind === 'ABSENT'
+                                ? 'text-amber-700 dark:text-amber-400'
+                                : undefined
+                            }>
+                            {supervisorLabel(supervisor)}
+                          </TableCell>
+                        ) : null}
                         <TableCell className="text-center">
                           {session.rosterSize === undefined
                             ? summary.marked

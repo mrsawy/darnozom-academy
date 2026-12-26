@@ -17,6 +17,7 @@ const groups = [
   },
 ];
 const sessionFilters: unknown[] = [];
+const sessionTabProps: { showSupervisor?: boolean; groupIds?: ReadonlySet<string> }[] = [];
 
 vi.mock('next-intl', () => ({
   // eslint-disable-next-line unicorn/consistent-function-scoping -- hoisted vi.mock factory
@@ -28,8 +29,17 @@ vi.mock('@/lib/hooks/academics/use-academics.hook', () => ({
   useGroups: () => ({ data: groups }),
 }));
 vi.mock('./sessions-tab', () => ({
-  SessionsTab: (props: { instructors: { id: string }[] }) => {
-    sessionFilters.push(props.instructors.map((i) => i.id));
+  SessionsTab: ({
+    instructors,
+    showSupervisor,
+    groupIds,
+  }: {
+    instructors: { id: string }[];
+    showSupervisor?: boolean;
+    groupIds?: ReadonlySet<string>;
+  }) => {
+    sessionFilters.push(instructors.map((i) => i.id));
+    sessionTabProps.push({ showSupervisor, groupIds });
     return <div>sessions-tab</div>;
   },
 }));
@@ -48,6 +58,7 @@ vi.mock('@/components/atoms/select', () => ({
 const as = (roleName: Roles, additionalRoles: Roles[] = []) => {
   state.user = { _id: 'u1', roleName, additionalRoles };
   sessionFilters.length = 0;
+  sessionTabProps.length = 0;
   render(<SessionsAttendanceScreen />);
 };
 const tabs = () => screen.queryAllByRole('tab').map((tab) => tab.textContent);
@@ -57,6 +68,9 @@ describe('SessionsAttendanceScreen', () => {
     as(Roles.ADMIN);
     expect(tabs()).toEqual(['tabs.sessions', 'tabs.students', 'tabs.instructors', 'tabs.visits']);
     expect(screen.getAllByTestId('group-option')).toHaveLength(3); // all groups + 2
+    // The sessions list shows the supervisor's attendance, across every group.
+    expect(sessionTabProps.at(-1)?.showSupervisor).toBe(true);
+    expect(sessionTabProps.at(-1)?.groupIds).toBeUndefined();
   });
 
   it('gives a supervisor reports for their own groups but never the visit log', () => {
@@ -64,6 +78,9 @@ describe('SessionsAttendanceScreen', () => {
     expect(tabs()).toEqual(['tabs.sessions', 'tabs.students', 'tabs.instructors']);
     expect(screen.getAllByTestId('group-option')).toHaveLength(2); // all groups + the one they supervise
     expect(sessionFilters.at(-1)).toEqual(['t1']);
+    // Only the sessions of the groups they supervise, and no supervisor column.
+    expect([...(sessionTabProps.at(-1)?.groupIds ?? [])]).toEqual(['g1']);
+    expect(sessionTabProps.at(-1)?.showSupervisor).toBe(false);
   });
 
   it('gives an instructor the sessions and their students only', () => {

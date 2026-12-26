@@ -157,7 +157,8 @@ export const URL_TIKTOK = 'https://www.tiktok.com/@darnozomlms';
 export const ROUTE_ORG_ACADEMICS_PROGRAMS = '/organization-dashboard/academics/programs';
 export const ROUTE_ORG_ACADEMICS_LEVELS = '/organization-dashboard/academics/levels';
 /** The levels list with this level's edit dialog opened. */
-export const ROUTE_ORG_ACADEMICS_LEVEL = (id: string) => `${ROUTE_ORG_ACADEMICS_LEVELS}?level=${id}`;
+export const ROUTE_ORG_ACADEMICS_LEVEL = (id: string) =>
+  `${ROUTE_ORG_ACADEMICS_LEVELS}?level=${id}`;
 export const ROUTE_ORG_ACADEMICS_PROGRAM = (id: string) => `${ROUTE_ORG_ACADEMICS_PROGRAMS}/${id}`;
 export const ROUTE_ORG_ACADEMICS_GROUPS = '/organization-dashboard/academics/groups';
 export const ROUTE_ORG_ACADEMICS_GROUP = (id: string) => `${ROUTE_ORG_ACADEMICS_GROUPS}/${id}`;
@@ -190,6 +191,8 @@ export const ROUTE_ORG_SESSION_CALL = (id: string) => `/organization-dashboard/s
 export const ROUTE_STUDENT_SESSION_CALL = (id: string) => `/student-dashboard/session-call/${id}`;
 export const ROUTE_STUDENT_MY_SESSIONS = '/student-dashboard/my-sessions';
 export const ROUTE_STUDENT_MY_TASKS = '/student-dashboard/my-tasks';
+export const ROUTE_STUDENT_CALENDAR = '/student-dashboard/calendar';
+export const ROUTE_STUDENT_PARENT_INFO = '/student-dashboard/parent-info';
 export const ROUTE_ORG_BILLING_RECEIPTS = '/organization-dashboard/billing/receipts';
 export const ROUTE_ORG_BILLING_SUBSCRIPTIONS = '/organization-dashboard/billing/subscriptions';
 export const ROUTE_ORG_BILLING_FAMILIES = '/organization-dashboard/billing/families';

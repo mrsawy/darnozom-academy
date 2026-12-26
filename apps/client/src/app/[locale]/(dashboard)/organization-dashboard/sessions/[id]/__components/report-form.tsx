@@ -12,6 +12,7 @@ type Scores = Partial<Record<Criterion, number>>;
 
 interface EvalState {
   scores: Scores;
+  /** A per-student note from an earlier report; no longer edited, but kept so saving never drops it. */
   note: string;
 }
 
@@ -50,6 +51,7 @@ export function ReportForm({
   people: Record<string, string>;
   initial?: {
     evaluations: ISessionEvaluation[];
+    summary?: string;
     submittedBy: string;
     submittedAt: string;
   };
@@ -62,20 +64,13 @@ export function ReportForm({
   const [evals, setEvals] = useState<Map<string, EvalState>>(() =>
     buildInitialEvals(roster, initial?.evaluations ?? [])
   );
-  const [summary, setSummary] = useState('');
+  const [summary, setSummary] = useState(initial?.summary ?? '');
 
   const setScore = (id: string, criterion: Criterion, value: number) =>
     setEvals((prev) => {
       const next = new Map(prev);
       const state = next.get(id)!;
       next.set(id, { ...state, scores: { ...state.scores, [criterion]: value } });
-      return next;
-    });
-
-  const setNote = (id: string, note: string) =>
-    setEvals((prev) => {
-      const next = new Map(prev);
-      next.set(id, { ...next.get(id)!, note });
       return next;
     });
 
@@ -134,24 +129,11 @@ export function ReportForm({
                 </div>
               </fieldset>
             ))}
-            <div>
-              <label htmlFor={`note-${id}`} className="sr-only">
-                {t('sessions.report.note')}
-              </label>
-              <Textarea
-                id={`note-${id}`}
-                aria-label={t('sessions.report.note')}
-                value={state.note}
-                disabled={disabled}
-                onChange={(e) => setNote(id, e.target.value)}
-                rows={2}
-              />
-            </div>
           </div>
         );
       })}
-      <div>
-        <label htmlFor="report-summary" className="sr-only">
+      <div className="space-y-1">
+        <label htmlFor="report-summary" className="text-muted-foreground text-sm">
           {t('sessions.report.summary')}
         </label>
         <Textarea

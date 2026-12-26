@@ -8,33 +8,26 @@ import useUserStore from '@/lib/store/userStore';
 import { IUser } from '@/lib/types/user/user.interface';
 import {
   IconCalendarUser,
-  IconDashboard,
-  IconHelp,
-  IconMessageCircle,
   IconQrcode,
-  IconRobot,
-  IconSearch,
-  IconSettings,
-  IconSparkles,
   IconUsers,
   IconWallet,
   IconCalendar,
   IconHistory,
-  IconBooks,
   IconUsersGroup,
   IconListCheck,
 } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import {
-  ROUTE_STUDENT_AI_SUBSCRIPTION,
   ROUTE_STUDENT_CHECK_IN,
   ROUTE_STUDENT_ATTENDANCE_WITH_SCANNER,
   ROUTE_STUDENT_ATTENDANCE_HISTORY,
-  ROUTE_BOOKS,
   ROUTE_STUDENT_MY_GROUPS,
   ROUTE_STUDENT_MY_SESSIONS,
   ROUTE_STUDENT_MY_TASKS,
+  ROUTE_STUDENT_WALLET,
+  ROUTE_STUDENT_CALENDAR,
+  ROUTE_STUDENT_PARENT_INFO,
 } from '@/lib/data/constants/routes.constants';
 
 function SidebarCalendar() {
@@ -64,12 +57,6 @@ export const useStudentSidebarData = () => {
         key: 'my-tasks',
       },
       {
-        title: t('navMain.courses'),
-        url: '/student-dashboard/courses',
-        icon: IconDashboard,
-        key: 'courses',
-      },
-      {
         title: t('navMain.myGroups'),
         url: ROUTE_STUDENT_MY_GROUPS,
         icon: IconUsersGroup,
@@ -83,33 +70,21 @@ export const useStudentSidebarData = () => {
       },
       {
         title: t('navMain.wallet'),
-        url: '/student-dashboard/wallet',
+        url: ROUTE_STUDENT_WALLET,
         icon: IconWallet,
         key: 'Wallet',
       },
       {
-        title: t('navMain.booksStore'),
-        url: ROUTE_BOOKS,
-        icon: IconBooks,
-        key: 'books-store',
-      },
-      {
         title: t('navMain.calendar'),
-        url: '/student-dashboard/calendar',
+        url: ROUTE_STUDENT_CALENDAR,
         icon: IconCalendarUser,
         key: 'calendar',
       },
       {
         title: t('navMain.parentInfo'),
-        url: '/student-dashboard/parent-info',
+        url: ROUTE_STUDENT_PARENT_INFO,
         icon: IconUsers,
         key: 'parent-info',
-      },
-      {
-        title: t('navMain.bookings'),
-        url: '/student-dashboard/bookings',
-        icon: IconCalendar,
-        key: 'bookings',
       },
       {
         title: t('navMain.Attendance'),
@@ -137,42 +112,6 @@ export const useStudentSidebarData = () => {
             key: 'attendance-history',
           },
         ],
-      },
-      {
-        title: t('navMain.aiAssistant'),
-        url: '/student-dashboard/ai-assistant',
-        icon: IconSparkles,
-        key: 'ai-assistant',
-      },
-      {
-        title: t('navMain.aiSubscription'),
-        url: ROUTE_STUDENT_AI_SUBSCRIPTION,
-        icon: IconRobot,
-        key: 'ai-subscription',
-      },
-      {
-        title: t('navMain.chat'),
-        url: '/student-dashboard/chat',
-        icon: IconMessageCircle,
-        key: 'chat',
-      },
-    ],
-
-    navSecondary: [
-      {
-        title: t('navSecondary.settings'),
-        url: '#',
-        icon: IconSettings,
-      },
-      {
-        title: t('navSecondary.getHelp'),
-        url: '#',
-        icon: IconHelp,
-      },
-      {
-        title: t('navSecondary.search'),
-        url: '#',
-        icon: IconSearch,
       },
     ],
 

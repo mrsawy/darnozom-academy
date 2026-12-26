@@ -7,6 +7,7 @@ import { getErrorMessage } from '@/lib/utils/errors/getErrorMessage';
 import { translateApiMessage } from '@/lib/utils/errors/translateApiMessage';
 import {
   getRoles,
+  getRoleNames,
   createRole,
   updateRole,
   deleteRole,
@@ -18,9 +19,19 @@ import {
 export const adminRoleKeys = {
   all: ['admin-roles'] as const,
   list: () => ['admin-roles', 'list'] as const,
+  names: () => ['admin-roles', 'names'] as const,
 };
 
 const ERRORS_NS = 'errors';
+
+/** Names of the roles that exist; refreshed whenever a role is created or deleted (same key prefix). */
+export function useRoleNames() {
+  return useQuery<string[]>({
+    queryKey: adminRoleKeys.names(),
+    queryFn: getRoleNames,
+    staleTime: 5 * 60 * 1000,
+  });
+}
 
 export function useAdminRoles() {
   return useQuery<RoleResponse[]>({

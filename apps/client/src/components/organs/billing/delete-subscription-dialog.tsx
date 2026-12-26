@@ -37,9 +37,10 @@ export function DeleteSubscriptionDialog({
           <AlertDialogAction
             disabled={remove.isPending}
             onClick={(event) => {
-              // Stay open until the server answers: a refused delete must show its error, not vanish.
+              // The row disappears at once; a refused delete puts it back and shows the error.
               event.preventDefault();
-              remove.mutate(subscriptionId, { onSuccess: () => onOpenChange(false) });
+              remove.mutate(subscriptionId);
+              onOpenChange(false);
             }}>
             {t('delete')}
           </AlertDialogAction>

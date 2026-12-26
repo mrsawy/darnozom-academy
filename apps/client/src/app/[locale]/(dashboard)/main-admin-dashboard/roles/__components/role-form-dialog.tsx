@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
-import { useForm, Controller, useFieldArray, type Control, type Resolver } from 'react-hook-form';
+import { useForm, Controller, useFieldArray, useWatch, type Control, type Resolver } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useTranslations } from 'next-intl';
 import { IconLoader2, IconPlus, IconTrash } from '@tabler/icons-react';
-import { Actions, ConditionKeys, Roles, Subjects } from '@darnozom/shared-types';
+import { ConditionKeys, Roles, Subjects } from '@darnozom/shared-types';
 import { Button } from '@/components/atoms/button';
 import { Label } from '@/components/atoms/label';
 import { Input } from '@/components/atoms/input';
@@ -32,8 +32,8 @@ import {
 } from './role-form.schema';
 import { roleToFormValues } from './role-form.mappers';
 
-const ACTIONS = Object.values(Actions);
-const SUBJECTS = Object.values(Subjects);
+import { actionOptions, subjectOptions } from './role-permission-options';
+
 const CONDITION_KEYS = Object.values(ConditionKeys);
 
 function PermissionConditionsEditor({
@@ -159,6 +159,12 @@ export function RoleFormDialog({
   });
 
   const { fields, prepend, remove } = useFieldArray({ control, name: 'permissions' });
+  const watchedRows = useWatch({ control, name: 'permissions' }) ?? [];
+  const actionLabel = (a: string) => (t.has(`actions.${a}`) ? t(`actions.${a}`) : a);
+  const subjectLabel = (s: string) => {
+    const key = s === Subjects.ALL ? 'ALL' : s;
+    return t.has(`subjects.${key}`) ? t(`subjects.${key}`) : s;
+  };
 
   /** Latest names from parent — read only inside effects so unstable array refs don’t reset the form mid-edit. */
   const latestAvailableNamesRef = useRef(availableNamesForCreate);
@@ -218,7 +224,7 @@ export function RoleFormDialog({
                     <SelectContent>
                       {availableNamesForCreate.map((n) => (
                         <SelectItem key={n} value={n}>
-                          {n}
+                          {t.has(`names.${n}`) ? t(`names.${n}`) : n}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -237,7 +243,7 @@ export function RoleFormDialog({
           {!isCreate && role ? (
             <div className="space-y-1">
               <Label>{t('form.roleName')}</Label>
-              <p className="text-sm font-medium">{role.name}</p>
+              <p className="text-sm font-medium">{t.has(`names.${role.name}`) ? t(`names.${role.name}`) : role.name}</p>
               <p className="text-muted-foreground text-xs">{t('form.nameLocked')}</p>
             </div>
           ) : null}
@@ -284,9 +290,9 @@ export function RoleFormDialog({
                               <SelectValue placeholder={t('form.selectAction')} />
                             </SelectTrigger>
                             <SelectContent className="max-h-60">
-                              {ACTIONS.map((a) => (
+                              {actionOptions(watchedRows, pi).map((a) => (
                                 <SelectItem key={a} value={a}>
-                                  {a}
+                                  {actionLabel(a)}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -308,9 +314,9 @@ export function RoleFormDialog({
                               <SelectValue placeholder={t('form.selectSubject')} />
                             </SelectTrigger>
                             <SelectContent className="max-h-60">
-                              {SUBJECTS.map((s) => (
+                              {subjectOptions(watchedRows, pi).map((s) => (
                                 <SelectItem key={s} value={s}>
-                                  {s}
+                                  {subjectLabel(s)}
                                 </SelectItem>
                               ))}
                             </SelectContent>

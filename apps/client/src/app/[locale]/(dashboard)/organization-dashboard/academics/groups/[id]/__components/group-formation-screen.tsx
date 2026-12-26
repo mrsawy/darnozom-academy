@@ -1,16 +1,16 @@
 'use client';
 
 import { LoadingState } from '@/components/atoms/loading-state';
-import { useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import {
+  GROUP_EDITOR_ROLES,
   GroupStatus,
   hasAnyRole,
   MeetingProvider,
   ReadinessKey,
   Roles,
 } from '@darnozom/shared-types';
-import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
 import {
@@ -40,11 +40,9 @@ import { GroupSessionsPreview } from './group-sessions-preview';
 import { OpenTasksCard } from './open-tasks-card';
 import { ReadinessPanel } from './readiness-panel';
 import { StaffCard } from './staff-card';
-import { StudentsCard } from './students-card';
-import { SubscriptionsCard } from './subscriptions-card';
+import { GroupRosterCard } from './group-roster-card';
 import { TeacherCard } from './teacher-card';
 import { GroupCertificatesCard } from '@/components/organs/certificate/group-certificates-card';
-import { SendTemplateDialog } from '@/components/organs/message-template/send-template-dialog';
 
 /** Hides the payments checklist item from teachers; the server still decides when the group is ready. */
 function withoutPayments(readiness: IGroupDetail['readiness']): IGroupDetail['readiness'] {
@@ -56,8 +54,6 @@ function withoutPayments(readiness: IGroupDetail['readiness']): IGroupDetail['re
 
 export function GroupFormationScreen({ groupId }: { groupId: string }) {
   const t = useTranslations('Academics');
-  const locale = useLocale();
-  const [sendTemplateOpen, setSendTemplateOpen] = useState(false);
   const { data: group, isLoading } = useGroup(groupId);
   const { data: user } = useAuthUser();
   const updateGroup = useUpdateGroup();
@@ -75,15 +71,32 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
   }));
   const { data: groupTasks = [], isLoading: tasksLoading } = useGroupTasks(groupId);
 
+  // Once every readiness step is done the group moves to READY_TO_START by itself, so Start and
+  // Cancel show up right away. One attempt per ready state: a failed call is not retried in a loop.
+  const autoReadyAttempted = useRef(false);
+  const autoReady =
+    !!group &&
+    group.status === GroupStatus.FORMING &&
+    group.readiness.ready &&
+    hasAnyRole(user, GROUP_EDITOR_ROLES);
+  useEffect(() => {
+    if (!autoReady) {
+      autoReadyAttempted.current = false;
+      return;
+    }
+    if (autoReadyAttempted.current || markReady.isPending) return;
+    autoReadyAttempted.current = true;
+    markReady.mutate(group._id);
+  }, [autoReady, group, markReady]);
+
   if (isLoading || !group) return <LoadingState fullPage />;
   const { locked, scheduleLocked, canStart, canCancel, canManage } = groupScreenAccess(
     user,
     group.status
   );
-  // Mirrors the server's PAYROLL MANAGE grant (admin, owner, manager, accountant, super admin).
+  // Mirrors the server's PAYROLL MANAGE grant (admin, manager, accountant, super admin).
   const canManagePayroll = hasAnyRole(user, [
     Roles.ADMIN,
-    Roles.OWNER,
     Roles.MANAGER,
     Roles.ACCOUNTANT,
     Roles.SUPER_ADMIN,
@@ -106,13 +119,8 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
     <div className="space-y-6 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold">{group.name}</h1>
+          <h1 className="text-2xl font-semibold">{group.label}</h1>
           <StatusBadge status={group.status} />
-          {(group.ageRanges ?? []).map((range) => (
-            <Badge key={range._id} variant="secondary" title={t('ageRange')}>
-              {locale === 'ar' ? range.nameAr : range.nameEn}
-            </Badge>
-          ))}
         </div>
         <div className="flex items-center gap-2">
           {canStart ? (
@@ -129,21 +137,15 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
               onConfirm={(reason) => cancelGroup.mutate({ id: group._id, reason })}
             />
           ) : null}
-          {started && canManage ? (
-            <Button variant="outline" onClick={() => setSendTemplateOpen(true)}>
-              {t('sendTemplate')}
-            </Button>
-          ) : null}
         </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card>
             <CardContent className="pt-6">
               <GroupForm
                 key={group._id}
                 initial={{
-                  name: group.name,
                   schedule: group.schedule,
                   timezone: group.timezone,
                   totalSessions: group.totalSessions ?? 12,
@@ -168,18 +170,14 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
           {started ? (
             <GroupSessionsCard group={group} canManage={canManage} canPickCourse={canPlanCourses} />
           ) : (
-            <GroupSessionsPreview group={group} canManage={canManage} />
+            <GroupSessionsPreview
+              group={group}
+              canManage={canManage}
+              canPickCourse={canPlanCourses}
+            />
           )}
           <GroupCurriculumCard group={group} disabled={!canPlanCourses} />
-          <Card>
-            <StudentsCard group={group} disabled={locked} embedded hidePayment={hideBilling} />
-            {hideBilling ? null : (
-              <>
-                <div className="border-t" />
-                <SubscriptionsCard group={group} disabled={locked} embedded />
-              </>
-            )}
-          </Card>
+          <GroupRosterCard group={group} disabled={locked} hidePayment={hideBilling} />
           {started ? <GroupAttendanceCard groupId={group._id} /> : null}
           {started && canManage ? <FollowUpsCard groupId={group._id} /> : null}
           {started ? <GroupCertificatesCard group={group} canManage={canManage} /> : null}
@@ -188,11 +186,10 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
           {started ? null : (
             <ReadinessPanel
               readiness={hideBilling ? withoutPayments(group.readiness) : group.readiness}
-              status={group.status}
+
               contentSent={group.contentSent.done}
-              disabled={locked || markReady.isPending}
+              disabled={locked}
               onToggleContentSent={(done) => setContentSent.mutate({ id: group._id, done })}
-              onMarkReady={() => markReady.mutate(group._id)}
             />
           )}
           <TeacherCard group={group} disabled={locked || scheduleLocked} />
@@ -223,18 +220,6 @@ export function GroupFormationScreen({ groupId }: { groupId: string }) {
           </Card>
         </div>
       </div>
-
-      {sendTemplateOpen ? (
-        <SendTemplateDialog
-          open={sendTemplateOpen}
-          onOpenChange={setSendTemplateOpen}
-          groupId={group._id}
-          students={group.students.map((s) => ({
-            _id: s.studentId,
-            name: group.people[s.studentId] ?? s.studentId,
-          }))}
-        />
-      ) : null}
     </div>
   );
 }

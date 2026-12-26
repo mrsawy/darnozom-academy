@@ -67,6 +67,31 @@ describe('PayStatementsTable', () => {
     expect(screen.getByText('emptyStatements')).toBeInTheDocument();
   });
 
+  it('shows deductions and an Add Deduction button next to Add Bonus', () => {
+    const onAddDeduction = vi.fn();
+    render(
+      <PayStatementsTable
+        statements={[
+          {
+            ...DRAFT_STATEMENT,
+            deductions: [
+              { amount: 15, reason: 'Late', addedBy: 'user-1', addedAt: '2026-10-16T00:00:00.000Z' },
+            ],
+            total: 105,
+          },
+        ]}
+        isLoading={false}
+        onAddBonus={vi.fn()}
+        onAddDeduction={onAddDeduction}
+      />
+    );
+
+    expect(screen.getByText('deductions')).toBeInTheDocument();
+    expect(screen.getByText(/−.*15.*\(1\)/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'addDeduction' }));
+    expect(onAddDeduction).toHaveBeenCalledWith(expect.objectContaining({ _id: 'stmt-1' }));
+  });
+
   it('renders an unpaid statement with Add Bonus and Mark Paid buttons, and no approve step', () => {
     const onAddBonus = vi.fn();
     const onMarkPaid = vi.fn();
@@ -82,7 +107,9 @@ describe('PayStatementsTable', () => {
     );
 
     expect(screen.getByText('Salma')).toBeInTheDocument();
-    expect(screen.getByText('2026-10')).toBeInTheDocument();
+    expect(screen.queryByText('2026-10')).not.toBeInTheDocument();
+    expect(screen.getByText('paidOn')).toBeInTheDocument();
+    expect(screen.getByText('dueOn')).toBeInTheDocument();
     expect(screen.getByText('statuses.DRAFT')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'approve' })).not.toBeInTheDocument();
 

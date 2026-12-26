@@ -47,7 +47,7 @@ interface CurriculumEditorProps {
   taught?: Record<string, number>;
 }
 
-export const DEFAULT_SESSION_COUNT = 4;
+export const DEFAULT_SESSION_COUNT = 1;
 
 function Row({
   item,

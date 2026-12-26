@@ -129,7 +129,6 @@ export function QuickGroupDialog() {
         ) : (
           <GroupForm
             initial={{
-              name: '',
               schedule: [{ dayOfWeek: 0, startTime: '17:00', durationMinutes: 60 }],
               timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
               totalSessions: 1,
@@ -202,7 +201,6 @@ export function QuickGroupDialog() {
             submitLabel={t('submit')}
             pending={create.isPending}
             onSubmit={({
-              name,
               schedule,
               timezone,
               meetingProvider,
@@ -218,7 +216,6 @@ export function QuickGroupDialog() {
                     ? { programId: names.programId }
                     : { programName: names.programName }),
                   ...(names.levelId ? { levelId: names.levelId } : { levelName: names.levelName }),
-                  name,
                   schedule,
                   timezone,
                   meetingProvider,

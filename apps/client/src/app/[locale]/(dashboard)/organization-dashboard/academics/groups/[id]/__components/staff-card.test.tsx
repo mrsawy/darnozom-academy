@@ -8,24 +8,21 @@ vi.mock('next-intl', () => ({
     values ? `${key}:${JSON.stringify(values)}` : key,
 }));
 
-const candidates = [
-  { _id: 'u1', firstName: 'Nour', lastName: 'Ali', roleName: 'COORDINATOR', additionalRoles: [] },
-  { _id: 'u2', firstName: 'Omar', lastName: 'Saad', roleName: 'SUPERVISOR', additionalRoles: [] },
-];
-
-const group = {
-  coordinatorId: 'u1',
-  supervisorId: null as string | null,
-};
+const candidates = [{ _id: 'u2', firstName: 'Omar', lastName: 'Saad', roleName: 'SUPERVISOR', additionalRoles: [] }];
 
 describe('StaffCard', () => {
-  it('shows the assigned coordinator', () => {
-    render(<StaffCard group={group} candidates={candidates} onChange={vi.fn()} />);
-    expect(screen.getAllByText('Nour Ali').length).toBeGreaterThan(0);
+  it('shows the assigned supervisor', () => {
+    render(<StaffCard group={{ supervisorId: 'u2' }} candidates={candidates} onChange={vi.fn()} />);
+    expect(screen.getAllByText('Omar Saad').length).toBeGreaterThan(0);
   });
 
   it('says the supervisor seat is empty', () => {
-    render(<StaffCard group={group} candidates={candidates} onChange={vi.fn()} />);
+    render(<StaffCard group={{ supervisorId: null }} candidates={candidates} onChange={vi.fn()} />);
     expect(screen.getAllByText('tasks.unassigned').length).toBeGreaterThan(0);
+  });
+
+  it('has no coordinator seat', () => {
+    render(<StaffCard group={{ supervisorId: null }} candidates={candidates} onChange={vi.fn()} />);
+    expect(screen.queryByText('tasks.coordinator')).toBeNull();
   });
 });

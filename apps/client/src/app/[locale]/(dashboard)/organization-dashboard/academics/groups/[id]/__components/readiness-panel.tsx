@@ -2,27 +2,22 @@
 
 import { useTranslations } from 'next-intl';
 import { IconCircleCheck, IconCircleDashed } from '@tabler/icons-react';
-import { GroupStatus, ReadinessKey, type Readiness } from '@darnozom/shared-types';
-import { Button } from '@/components/atoms/button';
+import { ReadinessKey, type Readiness } from '@darnozom/shared-types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
 import { Switch } from '@/components/atoms/switch';
 
 interface ReadinessPanelProps {
   readiness: Readiness;
-  status: GroupStatus;
   contentSent: boolean;
   disabled: boolean;
   onToggleContentSent: (done: boolean) => void;
-  onMarkReady: () => void;
 }
 
 export function ReadinessPanel({
   readiness,
-  status,
   contentSent,
   disabled,
   onToggleContentSent,
-  onMarkReady,
 }: ReadinessPanelProps) {
   const t = useTranslations('Academics');
   return (
@@ -52,16 +47,9 @@ export function ReadinessPanel({
             </li>
           ))}
         </ul>
-        {status === GroupStatus.FORMING ? (
-          <div className="space-y-2">
-            {readiness.ready ? null : (
-              <p className="text-muted-foreground text-sm">{t('readiness.notReadyHint')}</p>
-            )}
-            <Button disabled={disabled || !readiness.ready} onClick={onMarkReady}>
-              {t('readiness.markReady')}
-            </Button>
-          </div>
-        ) : null}
+        {readiness.ready ? null : (
+          <p className="text-muted-foreground text-sm">{t('readiness.notReadyHint')}</p>
+        )}
       </CardContent>
     </Card>
   );

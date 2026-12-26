@@ -46,6 +46,7 @@ import { AttendanceHistory } from './attendance-history';
 import { AttendanceTable } from './attendance-table';
 import { ReportForm } from './report-form';
 import { ReportView } from './report-view';
+import { SupervisorReportCard } from './supervisor-report-card';
 import { SupervisorVisitsCard } from './supervisor-visits-card';
 
 
@@ -249,7 +250,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
 
       <Card>
         <CardHeader>
-          <CardTitle>{t('sessions.report.title')}</CardTitle>
+          <CardTitle>{t('sessions.report.instructorTitle')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {canSubmit ? (
@@ -289,6 +290,10 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
           )}
         </CardContent>
       </Card>
+
+      {rights?.canWriteSupervisorReport || (session.supervisorReports?.length ?? 0) > 0 ? (
+        <SupervisorReportCard session={session} userId={user?._id} />
+      ) : null}
 
       <SessionDisputeModal
         open={disputeModalOpen}

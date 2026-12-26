@@ -1,5 +1,7 @@
 'use client';
 
+import { cn } from '@/lib/utils';
+import { rowActionProps } from '@/lib/utils/table/row-link';
 import * as React from 'react';
 import {
   closestCenter,
@@ -80,7 +82,13 @@ export const SortableRowHandleContext = React.createContext<{
   listeners: unknown;
 } | null>(null);
 
-function DraggableRow<TData>({ row }: { row: Row<TData> }) {
+function DraggableRow<TData>({
+  row,
+  onRowClick,
+}: {
+  row: Row<TData>;
+  onRowClick?: (row: TData) => void;
+}) {
   const { transform, transition, setNodeRef, isDragging, attributes, listeners } = useSortable({
     id: row.id,
   });
@@ -90,7 +98,11 @@ function DraggableRow<TData>({ row }: { row: Row<TData> }) {
       data-state={row.getIsSelected() && 'selected'}
       data-dragging={isDragging}
       ref={setNodeRef}
-      className="relative z-0 data-[dragging=true]:z-10 data-[dragging=true]:opacity-80"
+      {...(onRowClick ? rowActionProps(() => onRowClick(row.original)) : {})}
+      className={cn(
+        'relative z-0 data-[dragging=true]:z-10 data-[dragging=true]:opacity-80',
+        onRowClick && 'hover:bg-muted/50 cursor-pointer'
+      )}
       style={{
         transform: CSS.Transform.toString(transform),
         transition: isDragging ? 'none' : transition, // Disable transition during drag
@@ -113,6 +125,8 @@ export interface DataTableProps<TData> {
   getRowId?: (row: TData, index: number) => UniqueIdentifier;
   onUpdate?: (row: TData) => void | Promise<void>;
   onDelete?: (row: TData) => void | Promise<void>;
+  /** Makes each row clickable: opens the record (or its edit page). */
+  onRowClick?: (row: TData) => void;
   enableRowSelection?: boolean;
   pageSize?: number;
   globalFilter?: string;
@@ -132,6 +146,7 @@ export function DataTable<TData>({
   getRowId,
   onUpdate,
   onDelete,
+  onRowClick,
   enableRowSelection = true,
   pageSize = 10,
   onReorder,
@@ -416,7 +431,7 @@ export function DataTable<TData>({
                       items={dataIds}
                       strategy={verticalListSortingStrategy}>
                       {table.getRowModel().rows.map((row) => (
-                        <DraggableRow key={row.id} row={row} />
+                        <DraggableRow key={row.id} row={row} onRowClick={onRowClick} />
                       ))}
                     </SortableContext>
                   ) : (

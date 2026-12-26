@@ -46,6 +46,9 @@ export async function submitReport(id: string, data: ReportValues) {
 export async function editReport(id: string, data: ReportValues) {
   return createAuthorizedNatsRequest<ISession>('academics.sessions.editReport', { id, data });
 }
+export async function saveSupervisorReport(id: string, text: string) {
+  return createAuthorizedNatsRequest<ISession>('academics.sessions.saveSupervisorReport', { id, text });
+}
 export async function createSession(data: {
   groupId: string;
   startsAt: string;

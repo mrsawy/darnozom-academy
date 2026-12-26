@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/atoms/button';
 import { Input } from '@/components/atoms/input';
 import { Label } from '@/components/atoms/label';
-import { useAddBonus } from '@/lib/hooks/payroll/use-payroll.hook';
+import { useAddBonus, useAddDeduction } from '@/lib/hooks/payroll/use-payroll.hook';
 import type { IPayStatement } from '@/lib/types/payroll/payroll';
 
 export interface AddBonusDialogProps {
@@ -21,6 +21,8 @@ export interface AddBonusDialogProps {
   statement: IPayStatement | null;
   /** Display name of the statement's teacher; the id is shown only when it is unknown. */
   teacherName?: string;
+  /** A bonus adds to the statement's total; a deduction takes from it. */
+  kind?: 'bonus' | 'deduction';
 }
 
 export function AddBonusDialog({
@@ -28,9 +30,26 @@ export function AddBonusDialog({
   onOpenChange,
   statement,
   teacherName,
+  kind = 'bonus',
 }: AddBonusDialogProps) {
   const t = useTranslations('Payroll');
   const addBonus = useAddBonus();
+  const addDeduction = useAddDeduction();
+  const mutation = kind === 'deduction' ? addDeduction : addBonus;
+  const labels =
+    kind === 'deduction'
+      ? {
+          title: t('addDeduction'),
+          amount: t('deductionAmount'),
+          reason: t('deductionReason'),
+          placeholder: t('deductionReasonPlaceholder'),
+        }
+      : {
+          title: t('addBonus'),
+          amount: t('bonusAmount'),
+          reason: t('bonusReason'),
+          placeholder: t('bonusReasonPlaceholder'),
+        };
 
   const [amount, setAmount] = useState<number>(0);
   const [reason, setReason] = useState('');
@@ -39,7 +58,7 @@ export function AddBonusDialog({
     e.preventDefault();
     if (!statement || amount <= 0) return;
 
-    await addBonus.mutateAsync({
+    await mutation.mutateAsync({
       id: statement._id,
       amount,
       ...(reason.trim() ? { reason: reason.trim() } : {}),
@@ -54,7 +73,7 @@ export function AddBonusDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('addBonus')}</DialogTitle>
+          <DialogTitle>{labels.title}</DialogTitle>
         </DialogHeader>
 
         {statement ? (
@@ -68,7 +87,7 @@ export function AddBonusDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="bonusAmount">{t('bonusAmount')}</Label>
+              <Label htmlFor="bonusAmount">{labels.amount}</Label>
               <Input
                 id="bonusAmount"
                 type="number"
@@ -82,13 +101,13 @@ export function AddBonusDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="bonusReason">{t('bonusReason')}</Label>
+              <Label htmlFor="bonusReason">{labels.reason}</Label>
               <Input
                 id="bonusReason"
                 type="text"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder={t('bonusReasonPlaceholder')}
+                placeholder={labels.placeholder}
               />
             </div>
 
@@ -96,7 +115,7 @@ export function AddBonusDialog({
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t('cancel')}
               </Button>
-              <Button type="submit" disabled={addBonus.isPending || amount <= 0}>
+              <Button type="submit" disabled={mutation.isPending || amount <= 0}>
                 {t('save')}
               </Button>
             </DialogFooter>

@@ -54,11 +54,6 @@ export function GroupAttendanceCard({ groupId }: { groupId: string }) {
             {t('sessions.presence.joinedAt', { time: time(detail.joinedAt) })}
           </span>
         ) : null}
-        {detail?.minutes === null || detail?.minutes === undefined ? null : (
-          <span className="text-muted-foreground text-[10px] leading-tight">
-            {t('sessions.presence.minutes', { count: detail.minutes })}
-          </span>
-        )}
       </div>
     ) : (
       <span className="text-muted-foreground">—</span>

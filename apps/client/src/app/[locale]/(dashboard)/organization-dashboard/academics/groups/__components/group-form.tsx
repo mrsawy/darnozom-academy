@@ -79,7 +79,6 @@ export function GroupForm({
         event.preventDefault();
         onSubmit({
           ...values,
-          name: values.name.trim(),
           // Sessions are always held outside the platform, at this link.
           meetingProvider: MeetingProvider.EXTERNAL_URL,
           meetingLink: values.meetingLink?.trim() || null,
@@ -87,27 +86,15 @@ export function GroupForm({
         });
       }}>
       {hierarchyFields}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('form.sectionBasics')}</CardTitle>
-          <CardDescription>
-            {t(quickCreate ? 'quickGroup.groupDatesHint' : 'form.sectionBasicsHint')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="group-name">{t('name')}</Label>
-            <Input
-              id="group-name"
-              value={values.name}
-              onChange={(e) => set('name', e.target.value)}
-              maxLength={120}
-              required
-            />
-          </div>
-          {quickCreate ? dates : null}
-        </CardContent>
-      </Card>
+      {quickCreate ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('form.sectionBasics')}</CardTitle>
+            <CardDescription>{t('quickGroup.groupDatesHint')}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">{dates}</CardContent>
+        </Card>
+      ) : null}
 
       {curriculum}
 
@@ -190,10 +177,7 @@ export function GroupForm({
       </Card>
 
       <div className="flex justify-end">
-        <Button
-          type="submit"
-          size="lg"
-          disabled={pending || values.schedule.length === 0 || !values.name.trim()}>
+        <Button type="submit" size="lg" disabled={pending || values.schedule.length === 0}>
           {submitLabel}
         </Button>
       </div>

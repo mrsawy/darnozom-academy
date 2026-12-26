@@ -25,6 +25,13 @@ import {
 import { Input } from '@/components/atoms/input';
 import { Label } from '@/components/atoms/label';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/atoms/select';
+import {
   Table,
   TableBody,
   TableCell,
@@ -33,14 +40,21 @@ import {
   TableRow,
 } from '@/components/atoms/table';
 import { useCourses, useSetGroupPlannedSessions } from '@/lib/hooks/academics/use-academics.hook';
-import type { IGroup } from '@/lib/types/academics/academics';
+import type { IGroupDetail } from '@/lib/types/academics/academics';
 import {
   plannedToPreview,
   previewSessions,
   type PreviewSession,
 } from '@/lib/utils/academics/session-preview';
 
-type PlanItem = { date: string; startTime: string; durationMinutes: number };
+type PlanItem = {
+  date: string;
+  startTime: string;
+  durationMinutes: number;
+  courseId?: string | null;
+};
+
+const AUTO = 'auto';
 
 const endTime = (start: string, minutes: number) => {
   const [h, m] = start.split(':').map(Number);
@@ -48,10 +62,11 @@ const endTime = (start: string, minutes: number) => {
   return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 };
 
-const toItem = ({ date, startTime, durationMinutes }: PreviewSession): PlanItem => ({
+const toItem = ({ date, startTime, durationMinutes, courseId }: PreviewSession): PlanItem => ({
   date,
   startTime,
   durationMinutes,
+  courseId,
 });
 
 function ConfirmButton({
@@ -103,7 +118,8 @@ function EditSessionDialog({
   const [date, setDate] = useState(session.date);
   const [startTime, setStartTime] = useState(session.startTime);
   const [duration, setDuration] = useState(String(session.durationMinutes));
-  const valid = date !== '' && startTime !== '' && Number(duration) >= 15 && Number(duration) <= 480;
+  const valid =
+    date !== '' && startTime !== '' && Number(duration) >= 15 && Number(duration) <= 480;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -121,7 +137,12 @@ function EditSessionDialog({
           onSubmit={(e) => {
             e.preventDefault();
             if (!valid) return;
-            onSave({ date, startTime, durationMinutes: Number(duration) });
+            onSave({
+              date,
+              startTime,
+              durationMinutes: Number(duration),
+              courseId: session.courseId,
+            });
             setOpen(false);
           }}>
           <div className="space-y-1">
@@ -174,15 +195,40 @@ function EditSessionDialog({
 export function GroupSessionsPreview({
   group,
   canManage = false,
+  canPickCourse = canManage,
 }: {
-  group: IGroup;
+  group: IGroupDetail;
   canManage?: boolean;
+  canPickCourse?: boolean;
 }) {
   const t = useTranslations('Academics');
   const locale = useLocale();
   const { data: catalog = [] } = useCourses({});
   const savePlan = useSetGroupPlannedSessions();
-  const names = useMemo(() => new Map(catalog.map((c) => [c._id, c.name])), [catalog]);
+  const names = useMemo(
+    () =>
+      new Map([
+        ...Object.entries(group.courseNames ?? {}),
+        ...catalog.map((c) => [c._id, c.name] as const),
+      ]),
+    [catalog, group.courseNames]
+  );
+  const selectableCourses = useMemo(() => {
+    const seen = new Set<string>();
+    const list: { id: string; name: string }[] = [];
+    for (const c of group.courses ?? []) {
+      if (seen.has(c.courseId)) continue;
+      seen.add(c.courseId);
+      list.push({ id: c.courseId, name: names.get(c.courseId) ?? c.courseId });
+    }
+    for (const c of catalog) {
+      if (c.programId !== group.programId || c.levelId !== group.levelId) continue;
+      if (seen.has(c._id)) continue;
+      seen.add(c._id);
+      list.push({ id: c._id, name: c.name });
+    }
+    return list;
+  }, [catalog, group.courses, group.levelId, group.programId, names]);
   const hasPlan = (group.plannedSessions?.length ?? 0) > 0;
   const sessions = useMemo(
     () =>
@@ -252,7 +298,36 @@ export function GroupSessionsPreview({
                     {day.format(new Date(`${s.date}T00:00:00Z`))} · {s.startTime}–
                     {endTime(s.startTime, s.durationMinutes)}
                   </TableCell>
-                  <TableCell>{(s.courseId && names.get(s.courseId)) || '—'}</TableCell>
+                  <TableCell>
+                    {canPickCourse && selectableCourses.length > 0 ? (
+                      <Select
+                        value={s.courseId ?? AUTO}
+                        disabled={savePlan.isPending}
+                        onValueChange={(value) =>
+                          save(
+                            sessions.map((x, i) =>
+                              i === index
+                                ? { ...toItem(x), courseId: value === AUTO ? null : value }
+                                : toItem(x)
+                            )
+                          )
+                        }>
+                        <SelectTrigger className="w-44" aria-label={t('sessions.course')}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={AUTO}>{t('sessions.courseAuto')}</SelectItem>
+                          {selectableCourses.map((c) => (
+                            <SelectItem key={c.id} value={c.id}>
+                              {c.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      (s.courseId && names.get(s.courseId)) || '—'
+                    )}
+                  </TableCell>
                   {canManage ? (
                     <TableCell>
                       <div className="flex items-center gap-2">

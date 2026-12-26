@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
 import { IconPencil, IconTrash } from '@tabler/icons-react';
 import { Roles } from '@darnozom/shared-types';
 import { Button } from '@/components/atoms/button';
@@ -11,12 +12,19 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/atoms/tooltip';
+import { ROUTE_ORG_USERS_ROLE } from '@/lib/data/constants/routes.constants';
 import type { RoleResponse, RolePermissionPayload } from '@/lib/actions/role/role.action';
 
 const NON_DELETABLE: ReadonlySet<Roles> = new Set([
   Roles.PLATFORM_ADMIN,
   Roles.SUPER_ADMIN,
   Roles.GUEST,
+  Roles.ADMIN,
+  Roles.INSTRUCTOR,
+  Roles.ACCOUNTANT,
+  Roles.PARENT,
+  Roles.STUDENT,
+  Roles.SUPERVISOR,
 ]);
 
 function PermissionsTooltip({ permissions }: { permissions: RolePermissionPayload[] }) {
@@ -57,6 +65,7 @@ interface RolesTableProps {
 
 export function RolesTable({ roles, onEdit, onDelete }: RolesTableProps) {
   const t = useTranslations('AdminRoles');
+  const roleLabel = (name: string) => (t.has(`names.${name}`) ? t(`names.${name}`) : name);
 
   return (
     <div className="overflow-hidden rounded-lg border">
@@ -64,6 +73,7 @@ export function RolesTable({ roles, onEdit, onDelete }: RolesTableProps) {
         <thead className="bg-muted/50 border-b">
           <tr>
             <th className="px-4 py-3 text-start font-medium">{t('table.name')}</th>
+            <th className="px-4 py-3 text-start font-medium">{t('table.userCount')}</th>
             <th className="px-4 py-3 text-start font-medium">{t('table.permissionCount')}</th>
             <th className="px-4 py-3 text-start font-medium">{t('table.actions')}</th>
           </tr>
@@ -73,12 +83,22 @@ export function RolesTable({ roles, onEdit, onDelete }: RolesTableProps) {
             const permissions = role.permissions ?? [];
             const canDelete = !NON_DELETABLE.has(role.name);
             return (
-              <tr key={role._id} className="hover:bg-muted/30 border-b last:border-0">
-                <td className="px-4 py-3 font-medium">{role.name}</td>
+              <tr
+                key={role._id}
+                className="hover:bg-muted/30 cursor-pointer border-b last:border-0"
+                onClick={() => onEdit(role)}>
+                <td className="px-4 py-3 font-medium">{roleLabel(role.name)}</td>
+                <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                  <Link href={ROUTE_ORG_USERS_ROLE(role.name)}>
+                    <Badge variant="outline" className="hover:bg-muted cursor-pointer">
+                      {role.userCount ?? 0}
+                    </Badge>
+                  </Link>
+                </td>
                 <td className="px-4 py-3">
                   <PermissionsTooltip permissions={permissions} />
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center gap-2">
                     <Button
                       size="sm"

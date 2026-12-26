@@ -293,6 +293,17 @@ export interface IAttendanceRights {
   canSeeHistory: boolean;
   studentsBlockedReason?: 'CANCELLED' | 'NOT_OPEN_YET' | 'INSTRUCTOR_NOT_ATTENDED' | 'NOT_ALLOWED';
   instructorBlockedReason?: 'CANCELLED' | 'NOT_OPEN_YET' | 'SELF' | 'NOT_ALLOWED';
+  /** The group's supervisor or an admin/manager, once the session has started (never the session's teacher). */
+  canWriteSupervisorReport?: boolean;
+}
+
+/** A supervisor's (or admin's) own written report on a session; staff only. */
+export interface ISupervisorReport {
+  authorId: string;
+  authorName?: string;
+  text: string;
+  submittedAt: string;
+  updatedAt: string;
 }
 
 /** One change to a student's or the instructor's attendance (automatic or by a person). */
@@ -382,6 +393,7 @@ export interface ISession {
   attendance: ISessionAttendance[];
   /** The group's supervisor (list and detail). */
   supervisorId?: string | null;
+  meetingProvider?: MeetingProvider;
   /** Active students of the group (list rows, staff only): "8 of 10" needs the 10. */
   rosterSize?: number;
   rights?: IAttendanceRights;
@@ -393,6 +405,8 @@ export interface ISession {
     submittedBy: string;
     submittedAt: string;
   } | null;
+  /** Staff only: one report per supervisor/admin who wrote one. */
+  supervisorReports?: ISupervisorReport[];
   cancelReason?: string;
   disputed?: boolean;
   disputeReason?: string;
@@ -423,7 +437,6 @@ export interface ISessionDetail extends ISession {
   presence?: ISessionPresence[];
   /** Admins only: who observed this session. */
   supervisorVisits?: ISupervisorVisit[];
-  meetingProvider?: MeetingProvider;
 }
 
 export interface SessionQuery {

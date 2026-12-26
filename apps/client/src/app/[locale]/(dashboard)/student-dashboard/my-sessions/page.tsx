@@ -3,6 +3,7 @@
 import { LoadingState } from '@/components/atoms/loading-state';
 import { useTranslations } from 'next-intl';
 import { SessionSummaryList } from '@/components/organs/academics/session-summary-list';
+import { ROUTE_STUDENT_SESSION_CALL } from '@/lib/data/constants/routes.constants';
 import { useSessions } from '@/lib/hooks/academics/use-academics.hook';
 import { useAuthUser } from '@/lib/hooks/user/use-user.hook';
 
@@ -16,7 +17,11 @@ export default function StudentMySessionsPage() {
       {isLoading || !user ? (
         <LoadingState />
       ) : (
-        <SessionSummaryList sessions={sessions} studentId={user._id} />
+        <SessionSummaryList
+          sessions={sessions}
+          studentId={user._id}
+          callHref={ROUTE_STUDENT_SESSION_CALL}
+        />
       )}
     </div>
   );

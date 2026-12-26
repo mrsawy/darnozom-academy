@@ -18,6 +18,7 @@ interface SessionJoinButtonProps {
   callHref: string;
   disabled?: boolean;
   size?: 'default' | 'sm';
+  label?: string;
 }
 
 /**
@@ -30,6 +31,7 @@ export function SessionJoinButton({
   callHref,
   disabled,
   size = 'sm',
+  label,
 }: SessionJoinButtonProps) {
   const t = useTranslations('Academics');
   const tErrors = useTranslations('errors');
@@ -70,7 +72,7 @@ export function SessionJoinButton({
 
   return (
     <Button size={size} disabled={disabled || pending} onClick={() => void onClick()}>
-      {t('sessions.join.button')}
+      {label ?? t('sessions.join.button')}
     </Button>
   );
 }

@@ -1970,31 +1970,30 @@
   },
   "AttendanceHistory": {
     "title": "Attendance History",
-    "subtitle": "Review the sessions you attended and missed for each course.",
-    "course": "Course",
-    "selectCourse": "Select a course",
+    "subtitle": "Review the sessions of your groups that you attended and missed.",
+    "group": "Group",
+    "selectGroup": "Select a group",
     "from": "From",
     "to": "To",
     "pickDate": "Pick a date",
-    "selectRangePrompt": "Select a From and To date to view attendance.",
+    "clearDates": "Clear dates",
     "errorFromAfterTo": "The From date must be on or before the To date.",
-    "errorRangeTooLong": "The date range can't be longer than one year.",
     "rate": "Rate",
     "total": "Sessions",
     "present": "Present",
     "late": "Late",
     "excused": "Excused",
     "absent": "Absent",
+    "notRecorded": "Not recorded",
+    "session": "Session",
     "date": "Date",
     "day": "Day",
     "time": "Time",
     "status": "Status",
     "showingRange": "Showing {from}–{to} of {total}",
     "pageOf": "Page {page} of {totalPages}",
-    "noScheduledCourses": "You have no courses with a scheduled attendance roster yet.",
-    "noSessions": "No past sessions for this course yet.",
-    "failedToLoadCourses": "Failed to load your courses.",
-    "failedToLoadHistory": "Failed to load attendance history.",
+    "noGroups": "You aren't in any group yet.",
+    "noSessions": "No held sessions for this group in this period yet.",
     "statusLabel": {
       "PRESENT": "Present",
       "LATE": "Late",
@@ -2027,8 +2026,12 @@
       "QUIZ": "Quiz",
       "LIVE_SESSION": "Live session",
       "PROJECT": "Project",
-      "ATTENDANCE": "Attendance"
+      "ATTENDANCE": "Attendance",
+      "SESSION": "Group session"
     },
+    "group": "Group",
+    "status": "Status",
+    "joinOpensHint": "Join opens {minutes} minutes before the session starts.",
     "loadingCalendar": "Loading calendar"
   },
   "ParentSidebar": {
@@ -4444,6 +4447,9 @@
     "exportCsv": "Export CSV",
     "studentsMarked": "Students marked",
     "notRecorded": "Not recorded",
+    "supervisor": "Supervisor",
+    "supervisorAttended": "Attended · {minutes} min",
+    "supervisorAbsent": "Did not attend",
     "heldSessions": "Held sessions",
     "total": "Total",
     "studentsHint": "Each student across the sessions held in this period. The rate counts present and late.",
@@ -5029,6 +5035,8 @@
     "STATEMENT_ALREADY_APPROVED": "Pay statement is already approved or paid",
     "STATEMENT_NOT_APPROVED": "Pay statement must be approved before marking as paid",
     "STATEMENT_ALREADY_PAID": "Pay statement is already marked as paid",
+    "DEDUCTION_AMOUNT_INVALID": "Deduction amount must be greater than zero",
+    "DEDUCTION_EXCEEDS_TOTAL": "The deduction is larger than the statement total",
     "DISPUTE_ROLE_NOT_ALLOWED": "You are not authorized to dispute this session",
     "DISPUTE_REASON_REQUIRED": "Dispute reason is required",
     "SESSION_ALREADY_DISPUTED": "This session is already marked as disputed",
@@ -7537,7 +7545,6 @@
     "ageRange": "Age range",
     "startDate": "Start date",
     "confirmDelete": "Delete this item?",
-    "sendTemplate": "Send Message",
     "days": {
       "0": "Sunday",
       "1": "Monday",
@@ -7973,10 +7980,28 @@
         "editHint": "You can edit this report at any time after submitting it.",
         "pendingAttendance": "Record attendance for every student first.",
         "submittedAt": "Submitted",
-        "empty": "No report yet."
+        "empty": "No report yet.",
+        "instructorTitle": "Instructor report"
+      },
+      "supervisorReport": {
+        "title": "Supervisor report",
+        "label": "Your report on this session",
+        "submit": "Submit report",
+        "saveChanges": "Save changes",
+        "editHint": "You can edit your report at any time.",
+        "empty": "No supervisor report yet.",
+        "errors": {
+          "required": "Write the report first.",
+          "tooLong": "The report can be at most 2000 characters."
+        }
+      },
+      "reports": {
+        "column": "Reports",
+        "view": "View reports ({count})",        "title": "Session {number} reports"
       },
       "join": {
         "button": "Join",
+        "joinNow": "Join now",
         "noLink": "No meeting link is set for this group.",
         "failed": "Could not join the session. Please try again."
       },
@@ -8022,7 +8047,16 @@
       "myEvaluations": "My evaluations",
       "empty": "No evaluations yet.",
       "alreadyEvaluated": "You have already evaluated this session.",
+      "viewEvaluation": "View evaluation",
       "editWindow": "You can revise this evaluation for 7 days.",
+      "starLabel": "{value} of {max}",
+      "scale": {
+        "1": "Poor",
+        "2": "Fair",
+        "3": "Good",
+        "4": "Very good",
+        "5": "Excellent"
+      },
       "criteria": {
         "commitment": "Commitment",
         "teaching": "Teaching",
@@ -8468,6 +8502,7 @@
     "basis": "Calculation Basis",
     "baseAmount": "Base Amount",
     "bonuses": "Bonuses",
+    "deductions": "Deductions",
     "total": "Total Pay",
     "status": "Status",
     "actions": "Actions",
@@ -8476,6 +8511,7 @@
     "generateStatements": "Generate Statements",
     "recalculate": "Recalculate Drafts",
     "addBonus": "Add Bonus",
+    "addDeduction": "Add Deduction",
     "approve": "Approve",
     "markPaid": "Mark Paid",
     "payBalance": "Pay balance",
@@ -8485,6 +8521,9 @@
     "bonusAmount": "Bonus Amount",
     "bonusReason": "Reason for Bonus (optional)",
     "bonusReasonPlaceholder": "Performance, substitute coverage, etc.",
+    "deductionAmount": "Deduction Amount",
+    "deductionReason": "Reason for Deduction (optional)",
+    "deductionReasonPlaceholder": "Absence, late arrival, etc.",
     "save": "Save",
     "cancel": "Cancel",
     "loading": "Loading...",
@@ -8494,6 +8533,7 @@
     "saved": "Saved successfully",
     "generated": "Statements generated successfully",
     "bonusAdded": "Bonus added successfully",
+    "deductionAdded": "Deduction added successfully",
     "approved": "Statement approved successfully",
     "markedPaid": "Statement marked as paid",
     "myPayStatements": "My Pay Statements",
@@ -9221,6 +9261,26 @@
     "errors": {
       "leftAfterJoined": "The leave time must be after the join time.",
       "required": "This field is required."
+    }
+  },
+  "AccountantDashboard": {
+    "title": "Accounting overview",
+    "subtitle": "Receipts, subscriptions and teacher pay at a glance.",
+    "viewAll": "View all",
+    "kpi": {
+      "receiptsAwaitingReview": "Receipts awaiting review",
+      "activeSubscriptions": "Active subscriptions",
+      "outstanding": "Outstanding balance",
+      "payrollThisMonth": "Payroll this month",
+      "unpaidStatements": "{count, plural, =0 {All statements paid} one {# unpaid statement} other {# unpaid statements}}"
+    },
+    "lists": {
+      "receipts": "Receipts to review",
+      "receiptsEmpty": "No receipts waiting for review.",
+      "outstanding": "Largest outstanding balances",
+      "outstandingEmpty": "No outstanding balances.",
+      "payrollDue": "Teacher payments due in the next 30 days",
+      "payrollDueEmpty": "No payments due in the next 30 days."
     }
   },
   "MyWork": {

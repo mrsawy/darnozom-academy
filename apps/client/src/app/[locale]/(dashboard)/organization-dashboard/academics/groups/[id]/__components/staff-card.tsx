@@ -20,7 +20,6 @@ export interface StaffCandidate {
 }
 
 export interface StaffCardGroup {
-  coordinatorId: string | null;
   supervisorId: string | null;
 }
 
@@ -35,7 +34,7 @@ export function StaffCard({
 }: {
   group: StaffCardGroup;
   candidates: StaffCandidate[];
-  onChange: (patch: { coordinatorId?: string | null; supervisorId?: string | null }) => void;
+  onChange: (patch: { supervisorId?: string | null }) => void;
 }) {
   const t = useTranslations('Academics');
 
@@ -43,7 +42,7 @@ export function StaffCard({
     label: string,
     role: Roles,
     current: string | null,
-    emit: (value: string | null) => { coordinatorId?: string | null; supervisorId?: string | null }
+    emit: (value: string | null) => { supervisorId?: string | null }
   ) => {
     const options = candidates.filter((user) => holds(user, role));
     const assigned = options.find((user) => user._id === current);
@@ -78,9 +77,6 @@ export function StaffCard({
         <CardTitle>{t('tasks.staff')}</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
-        {seat(t('tasks.coordinator'), Roles.COORDINATOR, group.coordinatorId, (value) => ({
-          coordinatorId: value,
-        }))}
         {seat(t('tasks.supervisor'), Roles.SUPERVISOR, group.supervisorId, (value) => ({
           supervisorId: value,
         }))}
